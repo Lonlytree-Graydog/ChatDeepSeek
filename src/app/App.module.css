@@ -6,6 +6,31 @@
   background-color: var(--dsw-alias-bg-base);
 }
 
+.siderPane {
+  width: 261px;
+  flex-shrink: 0;
+  overflow: hidden;
+  visibility: visible;
+  transition:
+    width var(--ds-transition-duration-slow) cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+
+.siderPaneCollapsed {
+  width: 0;
+  visibility: hidden;
+  transition:
+    width var(--ds-transition-duration-slow) cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear var(--ds-transition-duration-slow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .siderPane,
+  .siderPaneCollapsed {
+    transition: none;
+  }
+}
+
 .main {
   position: relative;
   display: flex;

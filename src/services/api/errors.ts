@@ -27,6 +27,9 @@ export const classifyStatus = (status: number | undefined): ApiErrorCondition =>
   if (status === 429) {
     return 'rateLimited'
   }
+  if (status === 502 || status === 504) {
+    return 'network'
+  }
   if ((status ?? 0) >= 500) {
     return 'serverBusy'
   }
@@ -91,6 +94,9 @@ const PARSE_FAILED_PATTERNS = [
   /The image is too large to process/i,
   /password-protected/i,
   /Failed to recognize the file/i,
+  /Failed to parse (the )?(file|document)/i,
+  /Unable to parse (the )?(file|document)/i,
+  /Invalid (file|document) data/i,
 ]
 
 /**

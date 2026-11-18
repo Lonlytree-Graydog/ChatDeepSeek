@@ -2,9 +2,9 @@
 
 [English](README.md) | 简体中文
 
-基于 DeepSeek API 的静态聊天示例。无需应用后端，浏览器直接请求配置的 API 服务。
+基于 DeepSeek API 的聊天示例，附带一个轻量 Node 后端。浏览器只请求本地后端，由后端保存 API Key 并代理 DeepSeek 请求。
 
-点击 [在线体验](https://deepseek-ai.github.io/chat-demo/) 即可使用，也可以前往 [Releases](https://github.com/deepseek-ai/deepseek-chat-demo/releases) 下载压缩包，解压后双击 `index.html` 在本地使用，无需安装或构建。首次使用时，请在设置中填写 API Key。
+可以点击 [原始在线体验](https://deepseek-ai.github.io/chat-demo/)。当前仓库的本地版本需要随项目提供的后端，因为 API Key 不再保存在浏览器中。
 
 ## 运行
 
@@ -14,30 +14,51 @@
 git clone https://github.com/deepseek-ai/chat-demo.git
 cd chat-demo
 pnpm install
-pnpm dev
+pnpm dev:server
 ```
 
-打开 http://localhost:8090 。
+另开一个终端运行 `pnpm dev`，然后打开 http://localhost:8090 。开发服务器会把 `/api` 代理到监听 3000 端口的本地后端。
 
-生成静态产物：
+构建并启动正式版本：
 
 ```sh
 pnpm build
+pnpm start
 ```
 
-产物位于 `dist/`，可部署到静态服务器，也可直接打开 `dist/index.html`。直接打开时，浏览器和 API 服务需允许 `file://` 页面的存储与跨域请求。
+产物位于 `dist/`，打开 http://127.0.0.1:3000 。`server.js` 负责托管构建产物、代理 `/api/*` 到 `api.deepseek.com`，并把 API Key 保存到 `.data/settings.json`。如果没有本地配置，可改用 `DEEPSEEK_API_KEY` 环境变量。
+
+## Electron 桌面版
+
+从源码启动桌面版：
+
+```sh
+pnpm desktop
+```
+
+生成 Windows 解包版或便携版：
+
+```sh
+pnpm desktop:pack
+pnpm desktop:dist
+```
+
+桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.1.3-x64.exe`。Electron 会在随机本地端口启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+
+Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；下次启动时，空目录会接收当前数据的迁移副本，已有 ChatDeepSeek 数据的目录会直接复用。
 
 ## 功能
 
-- 多会话、自动标题、重命名与删除；编辑提问、重新生成和切换消息分支。
+- 多会话、自动标题、重命名与删除；编辑提问、重新生成和切换消息分支。侧边栏带收起/展开动画，`Ctrl K` 可搜索标题、消息正文和附件名。
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
+- 设置分为外观与语言、模型与对话、数据与存储、关于四栏。关于页展示应用介绍、当前版本、运行环境、平台和实际数据路径。
 
 ## 数据
 
-API Key 和设置保存在浏览器 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会提交给配置的 API 服务。
+API Key 只由本地后端保存在 `.data/settings.json`，或通过 `DEEPSEEK_API_KEY` 环境变量提供，不写入浏览器存储。其他设置保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会经本地后端提交给 DeepSeek。
 
 设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、设置或非图片附件原件。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
 
@@ -45,15 +66,20 @@ API Key 和设置保存在浏览器 localStorage，会话及附件原件保存�
 
 ## 开发
 
-| 命令          | 用途                |
-| ------------- | ------------------- |
-| `pnpm dev`    | 启动开发服务器      |
-| `pnpm build`  | 构建到 `dist/`      |
-| `pnpm type`   | TypeScript 类型检查 |
-| `pnpm lint`   | oxlint 检查         |
-| `pnpm format` | oxfmt 格式化        |
+| 命令              | 用途                         |
+| ----------------- | ---------------------------- |
+| `pnpm dev`        | 启动前端开发服务器           |
+| `pnpm dev:server` | 启动本地 API 与后端          |
+| `pnpm build`      | 构建到 `dist/`               |
+| `pnpm start`      | 托管构建产物并代理 API       |
+| `pnpm desktop`    | 构建并启动 Electron 桌面版   |
+| `pnpm desktop:pack` | 构建 Windows 解包版        |
+| `pnpm desktop:dist` | 构建 Windows 便携版        |
+| `pnpm type`       | TypeScript 类型检查          |
+| `pnpm lint`       | oxlint 检查                  |
+| `pnpm format`     | oxfmt 格式化                 |
 
-[rspack.config.ts](rspack.config.ts) 默认连接 `https://api.deepseek.com`。`createConfig({ apiOrigin, devServer })` 支持自定义 API 地址和开发服务器代理。
+[rspack.config.ts](rspack.config.ts) 默认使用同源 `/api` 前缀，并在开发时代理到 `http://127.0.0.1:3000`。
 
 聊天默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；语音使用 ASR / TTS 接口。请求使用搜索、链接阅读、标题和 `latest_reminder` 等扩展，接入服务需支持相应能力。附件实际支持的格式以服务端校验为准。
 

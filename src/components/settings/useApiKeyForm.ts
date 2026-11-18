@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { ApiError, verifyApiKey } from '../../services/api/client.js'
 import { classifyApiError } from '../../services/api/errors.js'
-import { setApiKey } from '../../services/settings.js'
+import { setApiKeyConfigured } from '../../services/settings.js'
 import { useTranslate } from '../../i18n/index.js'
 
-/** 输入 API Key 后先用 GET /models 校验，通过才保存 */
+/** 输入 API Key 后交给本地后端校验并保存，通过后才标记为已配置 */
 export const useApiKeyForm = (onSaved?: () => void) => {
   const t = useTranslate()
   const [value, setValue] = useState('')
@@ -36,7 +36,7 @@ export const useApiKeyForm = (onSaved?: () => void) => {
     setFailure(null)
     try {
       await verifyApiKey(apiKey)
-      setApiKey(apiKey)
+      setApiKeyConfigured(true)
       setValue('')
       onSaved?.()
     } catch (e) {

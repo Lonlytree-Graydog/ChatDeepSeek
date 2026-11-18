@@ -2,9 +2,9 @@
 
 English | [简体中文](README.zh-CN.md)
 
-A static chat demo powered by the DeepSeek API. No application backend is required: the browser connects directly to the configured API service.
+A chat demo powered by the DeepSeek API with a small built-in Node backend. The browser only talks to the local backend, which stores the API key and proxies DeepSeek requests.
 
-You can [try the app online](https://deepseek-ai.github.io/chat-demo/) or download the archive from [Releases](https://github.com/deepseek-ai/deepseek-chat-demo/releases), extract it, and double-click `index.html` to use it locally without installation or a build. Enter your API key in Settings before your first chat.
+You can [try the original online demo](https://deepseek-ai.github.io/chat-demo/). The local version in this repository requires the included backend because API keys are no longer stored in the browser.
 
 ## Getting started
 
@@ -14,30 +14,51 @@ Install Node.js 22.12+ and pnpm, then run:
 git clone https://github.com/deepseek-ai/chat-demo.git
 cd chat-demo
 pnpm install
-pnpm dev
+pnpm dev:server
 ```
 
-Open http://localhost:8090.
+In a second terminal, run `pnpm dev` and open http://localhost:8090. The development server proxies `/api` to the local backend on port 3000.
 
-To build the static site:
+To build and run the production version:
 
 ```sh
 pnpm build
+pnpm start
 ```
 
-The output is written to `dist/`. Deploy it to a static web server or open `dist/index.html` directly. Opening the file directly requires browser support for storage on `file://` pages and an API service that permits their cross-origin requests.
+The output is written to `dist/`. Open http://127.0.0.1:3000. `server.js` serves the built files, proxies `/api/*` to `api.deepseek.com`, and saves the API key in `.data/settings.json`. If no saved key exists, `DEEPSEEK_API_KEY` is used as a fallback environment variable.
+
+## Electron desktop app
+
+Run the desktop app from source:
+
+```sh
+pnpm desktop
+```
+
+Create an unpacked Windows build or a portable EXE:
+
+```sh
+pnpm desktop:pack
+pnpm desktop:dist
+```
+
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.1.3-x64.exe`. Electron starts the included backend on a random loopback port, loads the built frontend from that backend, and stores the API key in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+
+On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, local settings, and the API key live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly.
 
 ## Features
 
-- Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches.
+- Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
+- Settings are grouped into appearance, models and chat, data and storage, and about. The about page shows the application description, current version, runtime, platform, and active data path.
 
 ## Data and storage
 
-Your API key and settings are stored in the browser's localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content to the configured API service.
+The API key is stored only by the local backend in `.data/settings.json` or supplied through `DEEPSEEK_API_KEY`; it is not written to browser storage. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content through the local backend to DeepSeek.
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
 
@@ -47,13 +68,18 @@ Settings → Data → Delete all chats clears all local conversations, original 
 
 | Command       | Description                  |
 | ------------- | ---------------------------- |
-| `pnpm dev`    | Start the development server |
-| `pnpm build`  | Build into `dist/`           |
-| `pnpm type`   | Run TypeScript type checks   |
-| `pnpm lint`   | Lint with oxlint             |
-| `pnpm format` | Format with oxfmt            |
+| `pnpm dev`       | Start the frontend development server |
+| `pnpm dev:server` | Start the local API and backend       |
+| `pnpm build`     | Build into `dist/`                    |
+| `pnpm start`     | Serve the built app and API           |
+| `pnpm desktop`   | Build and launch the Electron app     |
+| `pnpm desktop:pack` | Build an unpacked Windows app      |
+| `pnpm desktop:dist` | Build a portable Windows EXE       |
+| `pnpm type`      | Run TypeScript type checks            |
+| `pnpm lint`      | Lint with oxlint                      |
+| `pnpm format`    | Format with oxfmt                     |
 
-[rspack.config.ts](rspack.config.ts) uses `https://api.deepseek.com` by default. Use `createConfig({ apiOrigin, devServer })` to customize the API origin and development server proxy.
+[rspack.config.ts](rspack.config.ts) uses the same-origin `/api` prefix by default and proxies it to `http://127.0.0.1:3000` during development.
 
 Chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. Speech features use ASR / TTS endpoints. Requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. Supported attachment formats are determined by server-side validation.
 

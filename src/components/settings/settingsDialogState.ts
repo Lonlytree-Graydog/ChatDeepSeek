@@ -1,13 +1,14 @@
 import { create } from 'zustand'
-import { useSettings } from '../../services/settings.js'
+import { getApiKeyStatus } from '../../services/api/client.js'
+import { setApiKeyConfigured, useSettings } from '../../services/settings.js'
 
-/** 设置弹窗的分组：通用设置 / 数据管理 */
-export type SettingsSection = 'general' | 'data'
+/** 设置弹窗的分组：外观、模型、数据与关于 */
+export type SettingsSection = 'appearance' | 'chat' | 'data' | 'about'
 
 /** 设置弹窗：侧边栏底部、没有 API Key 时的操作与 401 提示都可以打开；section 为打开时选中的分组 */
 export const useSettingsDialog = create(() => ({
   open: false,
-  section: 'general' as SettingsSection,
+  section: 'appearance' as SettingsSection,
 }))
 
 export const openSettings = (section: SettingsSection) =>
@@ -15,11 +16,21 @@ export const openSettings = (section: SettingsSection) =>
 
 export const closeSettings = () => useSettingsDialog.setState({ open: false })
 
-/** 没有 API Key 时打开设置并选中 API Key 所在的「数据管理」，返回是否已有 Key */
+/** 启动时从本地后端读取 Key 配置状态，再决定是否打开设置。 */
+export const initApiKey = async () => {
+  try {
+    setApiKeyConfigured(await getApiKeyStatus())
+  } catch {
+    setApiKeyConfigured(false)
+  }
+  return ensureApiKey()
+}
+
+/** 本地后端没有 Key 时打开设置并选中 API Key 所在的「模型与对话」 */
 export const ensureApiKey = () => {
-  if (useSettings.getState().apiKey) {
+  if (useSettings.getState().apiKeyConfigured) {
     return true
   }
-  openSettings('data')
+  openSettings('chat')
   return false
 }

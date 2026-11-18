@@ -204,6 +204,120 @@
   color: var(--dsw-alias-state-error-primary);
 }
 
+.dataLocationCell {
+  align-items: flex-start;
+}
+
+.dataLocationCell .text {
+  padding-right: 24px;
+}
+
+.dataPath {
+  display: block;
+  box-sizing: border-box;
+  max-width: 100%;
+  margin-top: 2px;
+  padding: 5px 8px;
+  overflow: hidden;
+  border-radius: 8px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  font-family: var(--ds-font-family-code);
+  font-size: 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.dataLocationActions {
+  display: flex;
+  align-items: flex-end;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dataLocationConfirm {
+  color: var(--dsw-alias-label-primary);
+
+  p {
+    margin: 10px 0 0;
+    color: var(--dsw-alias-label-secondary);
+  }
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 20px;
+}
+
+.aboutHero {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.aboutIcon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+}
+
+.aboutTitle {
+  color: var(--dsw-alias-label-primary);
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+
+.aboutVersion {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.aboutDescription {
+  max-width: 62ch;
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.aboutMeta {
+  display: flex;
+  flex-direction: column;
+  margin-top: 2px;
+}
+
+.aboutMetaRow {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+
+  & + & {
+    box-shadow: inset 0 1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
+  }
+
+  span:first-child {
+    color: var(--dsw-alias-label-tertiary);
+  }
+
+  span:last-child {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--dsw-alias-label-primary);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
 .apiKey {
   display: flex;
   flex-direction: column;
@@ -344,6 +458,37 @@
 
   .locationCell {
     gap: 12px;
+  }
+
+  .dataLocationCell {
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .dataLocationCell .text {
+    flex-basis: 100%;
+    padding-right: 0;
+  }
+
+  .dataLocationActions {
+    align-items: stretch;
+    flex-direction: row;
+    flex-wrap: wrap;
+    width: 100%;
+  }
+
+  .dataLocationActions > button {
+    flex: 1 1 auto;
+  }
+
+  .aboutMetaRow {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+
+  .aboutMetaRow span:last-child {
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .locationCell .text {

@@ -38,6 +38,8 @@ export const describeReply = (reply: AssistantMessage): Notice | null => {
         return { text: translate('replyInsufficientBalance'), action: 'topUp' }
       case 'rateLimited':
         return { text: translate('replyRateLimited') }
+      case 'network':
+        return { text: translate('commonNetworkErrorToast') }
       case 'serverBusy':
         return { text: translate('completionServerBusyToast') }
       default:

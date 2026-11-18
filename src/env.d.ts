@@ -8,6 +8,37 @@ declare module '*.css' {}
 /** 公开 API 的地址，见 rspack.config.ts 的 createConfig */
 declare const __API_ORIGIN__: string
 
+type ChatDesktopAppInfo = {
+  name: string
+  version: string
+  dataDirectory: string
+  defaultDataDirectory: string
+  platform: string
+  arch: string
+  electronVersion: string
+  chromeVersion: string
+}
+
+type ChatDesktopDirectoryResult = {
+  canceled: boolean
+  path?: string
+}
+
+type ChatDesktopApplyResult = {
+  ok: boolean
+  error?: 'overlap' | 'not-empty'
+  dataDirectory?: string
+  willMigrate?: boolean
+}
+
+interface Window {
+  chatDesktop?: {
+    getAppInfo(): Promise<ChatDesktopAppInfo>
+    chooseDataDirectory(): Promise<ChatDesktopDirectoryResult>
+    applyDataDirectory(directory: string | null): Promise<ChatDesktopApplyResult>
+  }
+}
+
 /** Prism 语言包通过副作用注册到全局 Prism */
 declare module 'prismjs/components/*' {}
 

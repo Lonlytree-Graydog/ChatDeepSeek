@@ -1,12 +1,14 @@
 import clsx from 'clsx'
-import { useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
   IconFollowsystemOutline16,
+  IconInfoOutline16,
   IconLightOutline16,
   IconSettingsOutline16,
+  IconThinkOutline16,
   IconUploadOutline14,
 } from '../base/icons.js'
 import {
@@ -17,14 +19,17 @@ import {
 } from '../../services/chat/backup.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { useChatStore } from '../../services/chat/store.js'
+import { desktopBridge, type DesktopAppInfo } from '../../services/desktop.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setDocumentParseMode,
   setLocale,
   setLocation,
   setThemePreference,
   setTtsVoice,
   useSettings,
+  type DocumentParseMode,
   type ThemePreference,
 } from '../../services/settings.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
@@ -37,7 +42,7 @@ import { closeSettings, useSettingsDialog, type SettingsSection } from './settin
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：分「通用设置」（主题、语言、朗读音色、位置）与「数据管理」（API Key、导入、导出、删除）。
+ * 设置弹窗：外观、模型、数据与关于四栏。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -47,11 +52,17 @@ export const SettingsDialog = () => {
 
 const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode }[] = [
   {
-    value: 'general',
-    label: 'settingDialogAsideGeneralOptionLabel',
+    value: 'appearance',
+    label: 'settingDialogAsideAppearanceOptionLabel',
     icon: <IconSettingsOutline16 />,
   },
+  {
+    value: 'chat',
+    label: 'settingDialogAsideChatOptionLabel',
+    icon: <IconThinkOutline16 />,
+  },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
+  { value: 'about', label: 'settingDialogAsideAboutOptionLabel', icon: <IconInfoOutline16 /> },
 ]
 
 const SettingsContent = () => {
@@ -94,16 +105,22 @@ const SettingsContent = () => {
           ))}
         </div>
         <div role="tabpanel" className={styles.content}>
-          {section === 'general' ? (
+          {section === 'appearance' ? (
             <>
               <ThemeSetting />
               <LocaleSetting />
               <TtsVoiceSetting />
-              <LocationSetting />
             </>
-          ) : (
+          ) : section === 'chat' ? (
             <>
               <ApiKeyField editor={apiKeyEditor} />
+              <DocumentParseModeSetting />
+              <LocationSetting />
+              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+            </>
+          ) : section === 'data' ? (
+            <>
+              <DataLocationSetting />
               <ImportHistory historyImport={historyImport} disabled={historyBusy} />
               <ExportHistory disabled={historyBusy} />
               <SettingCell
@@ -121,8 +138,9 @@ const SettingsContent = () => {
                   </Button>
                 }
               />
-              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
             </>
+          ) : (
+            <AboutSettings />
           )}
         </div>
       </Modal>
@@ -313,6 +331,258 @@ const TtsVoiceSetting = () => {
     />
   )
 }
+
+/** 文档上传时由 Files API 使用的云端解析方式 */
+const DocumentParseModeSetting = () => {
+  const t = useTranslate()
+  const documentParseMode = useSettings((state) => state.documentParseMode)
+  return (
+    <SettingCell
+      label={t('settingsDocumentParseMode')}
+      description={t('settingsDocumentParseModeDescription')}
+      status={null}
+      action={
+        <Select
+          ariaLabel={t('settingsDocumentParseMode')}
+          value={documentParseMode}
+          options={[
+            { value: 'text_recognition', label: t('settingsDocumentParseText') },
+            { value: 'rich_layout_recognition', label: t('settingsDocumentParseRich') },
+          ]}
+          onChange={(value) => setDocumentParseMode(value as DocumentParseMode)}
+        />
+      }
+    />
+  )
+}
+
+type PendingDataDirectory = {
+  path: string
+  request: string | null
+}
+
+const DataLocationSetting = () => {
+  const t = useTranslate()
+  const bridge = desktopBridge()
+  const [info, setInfo] = useState<DesktopAppInfo | null>(null)
+  const [pending, setPending] = useState<PendingDataDirectory | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<TranslationKey | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    if (!bridge) {
+      return
+    }
+    let cancelled = false
+    void bridge
+      .getAppInfo()
+      .then((value) => {
+        if (!cancelled) {
+          setInfo(value)
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setError('settingsDataLocationReadFailed')
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [bridge])
+
+  const chooseDirectory = async () => {
+    if (!bridge || busy) {
+      return
+    }
+    setBusy(true)
+    setError(null)
+    setSaved(false)
+    try {
+      const result = await bridge.chooseDataDirectory()
+      if (!result.canceled && result.path) {
+        setPending({
+          path: result.path,
+          request: result.path === info?.defaultDataDirectory ? null : result.path,
+        })
+      }
+    } catch {
+      setError('settingsDataLocationChangeFailed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const useDefaultDirectory = () => {
+    if (!info || info.dataDirectory === info.defaultDataDirectory) {
+      return
+    }
+    setError(null)
+    setSaved(false)
+    setPending({ path: info.defaultDataDirectory, request: null })
+  }
+
+  const applyDirectory = async () => {
+    if (!bridge || !pending || busy) {
+      return
+    }
+    setBusy(true)
+    setError(null)
+    try {
+      const result = await bridge.applyDataDirectory(pending.request)
+      if (!result.ok) {
+        setError(
+          result.error === 'overlap'
+            ? 'settingsDataLocationOverlap'
+            : result.error === 'not-empty'
+              ? 'settingsDataLocationNotEmpty'
+              : 'settingsDataLocationChangeFailed'
+        )
+        return
+      }
+      setPending(null)
+      setSaved(true)
+    } catch {
+      setError('settingsDataLocationChangeFailed')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const currentPath = info?.dataDirectory
+  const status = error
+    ? t(error)
+    : saved
+      ? t('settingsDataLocationRestart')
+      : bridge
+        ? t('settingsDataLocationDescription')
+        : t('settingsDataLocationBrowser')
+
+  return (
+    <>
+      <div className={clsx(styles.cell, styles.row, styles.dataLocationCell)}>
+        <div className={styles.text}>
+          <div className={styles.label}>{t('settingsDataLocation')}</div>
+          <div className={clsx(styles.description, error && styles.error)}>{status}</div>
+          {currentPath ? (
+            <code className={styles.dataPath} title={currentPath}>
+              {currentPath}
+            </code>
+          ) : null}
+        </div>
+        <div className={styles.dataLocationActions}>
+          <Button
+            variant="outlined"
+            size="m"
+            disabled={!bridge || busy}
+            onClick={() => void chooseDirectory()}
+          >
+            {t('settingsDataLocationChange')}
+          </Button>
+          {info && currentPath !== info.defaultDataDirectory ? (
+            <Button variant="outlined" size="m" disabled={busy} onClick={useDefaultDirectory}>
+              {t('settingsDataLocationDefault')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+      {pending ? (
+        <Modal
+          title={t('settingsDataLocationRestartTitle')}
+          onClose={() => {
+            if (!busy) {
+              setPending(null)
+            }
+          }}
+          footer={
+            <>
+              <Button variant="outlined" disabled={busy} onClick={() => setPending(null)}>
+                {t('cancel')}
+              </Button>
+              <Button disabled={busy} onClick={() => void applyDirectory()}>
+                {t('settingsDataLocationApply')}
+              </Button>
+            </>
+          }
+        >
+          <div className={styles.dataLocationConfirm}>
+            <code className={styles.dataPath} title={pending.path}>
+              {pending.path}
+            </code>
+            <p>{t('settingsDataLocationExistingDescription')}</p>
+            <p>{t('settingsDataLocationRestart')}</p>
+          </div>
+        </Modal>
+      ) : null}
+    </>
+  )
+}
+
+const AboutSettings = () => {
+  const t = useTranslate()
+  const [info, setInfo] = useState<DesktopAppInfo | null>(null)
+  const bridge = desktopBridge()
+  const version =
+    info?.version ??
+    document.querySelector('meta[name="application-version"]')?.getAttribute('content') ??
+    'dev'
+
+  useEffect(() => {
+    if (!bridge) {
+      return
+    }
+    let cancelled = false
+    void bridge
+      .getAppInfo()
+      .then((value) => {
+        if (!cancelled) {
+          setInfo(value)
+        }
+      })
+      .catch(() => {})
+    return () => {
+      cancelled = true
+    }
+  }, [bridge])
+
+  return (
+    <div className={styles.about}>
+      <div className={styles.aboutHero}>
+        <img className={styles.aboutIcon} src="/deepseek-icon.png" alt="" />
+        <div>
+          <div className={styles.aboutTitle}>{t('appName')}</div>
+          <div className={styles.aboutVersion}>{t('settingsAboutVersionValue', { version })}</div>
+        </div>
+      </div>
+      <p className={styles.aboutDescription}>{t('settingsAboutDescription')}</p>
+      <div className={styles.aboutMeta}>
+        <AboutMeta label={t('settingsAboutVersion')} value={version} />
+        {info ? (
+          <AboutMeta
+            label={t('settingsAboutRuntime')}
+            value={`Electron ${info.electronVersion} · Chromium ${info.chromeVersion}`}
+          />
+        ) : null}
+        <AboutMeta
+          label={t('settingsAboutPlatform')}
+          value={info ? `${info.platform} ${info.arch}` : 'Web'}
+        />
+        <AboutMeta
+          label={t('settingsAboutDataLocation')}
+          value={info?.dataDirectory ?? t('settingsDataLocationBrowser')}
+        />
+      </div>
+    </div>
+  )
+}
+
+const AboutMeta = ({ label, value }: { label: string; value: string }) => (
+  <div className={styles.aboutMetaRow}>
+    <span>{label}</span>
+    <span title={value}>{value}</span>
+  </div>
+)
 
 /** 覆盖导入的二次确认，叠在设置弹窗上 */
 const ImportConfirm = ({

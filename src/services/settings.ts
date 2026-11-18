@@ -7,28 +7,38 @@ export type Locale = 'zh-CN' | 'en-US'
 /** 主题偏好；默认跟随系统 */
 export type ThemePreference = 'light' | 'dark' | 'system'
 
-/** 本机设置，存 localStorage：API Key、语言、主题、位置、朗读音色、深度思考与智能搜索开关、侧边栏收起状态 */
+/** PDF、Word、PPT、Excel 上传时使用的云端解析模式 */
+export type DocumentParseMode = 'text_recognition' | 'rich_layout_recognition'
+
+/**
+ * 本机设置，存 localStorage：语言、主题、位置、朗读音色、文档解析模式、
+ * 深度思考与智能搜索开关、侧边栏收起状态。API Key 只保存在本地后端。
+ */
 type Settings = {
-  apiKey: string | null
+  /** 由本地后端返回的配置状态 */
+  apiKeyConfigured: boolean
   locale: Locale
   themePreference: ThemePreference
   location: UserLocation | null
   ttsVoice: TtsVoice
+  documentParseMode: DocumentParseMode
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
 }
 
 const KEYS = {
-  apiKey: 'chat-demo:api-key',
   locale: 'chat-demo:locale',
   location: 'chat-demo:location',
   themePreference: 'chat-demo:theme-preference',
   ttsVoice: 'chat-demo:tts-voice',
+  documentParseMode: 'chat-demo:document-parse-mode',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
 } as const
+
+const LEGACY_API_KEY = 'chat-demo:api-key'
 
 const read = (key: string) => {
   try {
@@ -47,6 +57,15 @@ const write = (key: string, value: string | null) => {
     }
   } catch {
     // 存储不可用时只在内存中生效
+  }
+}
+
+// 升级旧版本时清掉浏览器中的明文 Key；新 Key 只交给本地后端保存。
+if (typeof localStorage !== 'undefined') {
+  try {
+    localStorage.removeItem(LEGACY_API_KEY)
+  } catch {
+    // 存储不可用时没有可清理的旧值
   }
 }
 
@@ -87,12 +106,18 @@ const initialThemePreference = (): ThemePreference => {
 /** 未保存过时使用服务端默认音色 stella（海星） */
 const initialTtsVoice = (): TtsVoice => (read(KEYS.ttsVoice) === 'tide' ? 'tide' : 'stella')
 
+const initialDocumentParseMode = (): DocumentParseMode =>
+  read(KEYS.documentParseMode) === 'text_recognition'
+    ? 'text_recognition'
+    : 'rich_layout_recognition'
+
 export const useSettings = create<Settings>(() => ({
-  apiKey: read(KEYS.apiKey),
+  apiKeyConfigured: false,
   locale: initialLocale(),
   location: initialLocation(),
   themePreference: initialThemePreference(),
   ttsVoice: initialTtsVoice(),
+  documentParseMode: initialDocumentParseMode(),
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
@@ -119,9 +144,13 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
   useSettings.setState({ ttsVoice })
 }
 
-export const setApiKey = (apiKey: string | null) => {
-  write(KEYS.apiKey, apiKey)
-  useSettings.setState({ apiKey })
+export const setDocumentParseMode = (documentParseMode: DocumentParseMode) => {
+  write(KEYS.documentParseMode, documentParseMode)
+  useSettings.setState({ documentParseMode })
+}
+
+export const setApiKeyConfigured = (apiKeyConfigured: boolean) => {
+  useSettings.setState({ apiKeyConfigured })
 }
 
 export const setThinking = (thinking: boolean) => {

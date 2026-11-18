@@ -3,6 +3,7 @@ import type { LinkedMessage, TranslationMessage } from '../i18n/index.js'
 import { uploadFile } from './api/client.js'
 import { classifyApiError, getUploadErrorInfo, isRetryableApiError } from './api/errors.js'
 import type { FilePurpose } from './api/types.js'
+import { useSettings, type DocumentParseMode } from './settings.js'
 import { ACCEPT_FILE_EXTS } from './uploadExts.js'
 
 /** 允许上传的扩展名，按扩展名白名单过滤，清单见 uploadExts.ts */
@@ -25,15 +26,27 @@ export const getFileExt = (name: string) => {
 
 export const isAcceptedExt = (name: string) => ACCEPTED_EXTS.includes(getFileExt(name))
 
-/** 需要服务端做版面解析的文档；其余非图片文件（纯文本、代码、表格、电子书）无需解析 */
-const LAYOUT_RECOGNITION_EXTS = new Set(['pdf', 'doc', 'docx', 'ppt', 'pptx'])
+/** 交给 Files API 云端解析的文档；其余非图片文件（纯文本、代码、电子书）按 user_data 上传 */
+const DOCUMENT_PARSE_EXTS = new Set([
+  'pdf',
+  'doc',
+  'docx',
+  'ppt',
+  'pptx',
+  'xls',
+  'xlsx',
+])
 
-/** 上传时的 purpose：图片不传，PDF 与 Word、PPT 做版面解析，其余按 user_data 上传 */
-export const getUploadPurpose = (name: string, isImage: boolean): FilePurpose | null => {
+/** 上传时的 purpose：图片不传，文档按用户选择的模式云端解析，其余按 user_data 上传 */
+export const getUploadPurpose = (
+  name: string,
+  isImage: boolean,
+  mode: DocumentParseMode = useSettings.getState().documentParseMode
+): FilePurpose | null => {
   if (isImage) {
     return null
   }
-  return LAYOUT_RECOGNITION_EXTS.has(getFileExt(name)) ? 'rich_layout_recognition' : 'user_data'
+  return DOCUMENT_PARSE_EXTS.has(getFileExt(name)) ? mode : 'user_data'
 }
 
 /** 文件允许的最大体积（MB），按上传时的 purpose 区分 */
@@ -62,7 +75,11 @@ export const validateFiles = (files: File[], currentCount: number): TranslationM
  * 服务端原文多为英文且较长，不直接展示。
  */
 export const describeUploadError = (error: unknown): TranslationMessage => {
-  if (classifyApiError(error) === 'serverBusy') {
+  const condition = classifyApiError(error)
+  if (condition === 'network') {
+    return { key: 'uploadNetworkFailed' }
+  }
+  if (condition === 'serverBusy') {
     return { key: 'uploadServerBusy' }
   }
   if (getUploadErrorInfo(error)?.code === 'parseFailed') {
@@ -118,10 +135,9 @@ const next = () => {
 
 /** 排队上传，最多同时上传 MAX_CONCURRENT 个；排队期间中止的任务不会发出请求 */
 const enqueueUpload = (
-  apiKey: string,
   file: Blob,
   name: string,
-  isImage: boolean,
+  purpose: FilePurpose | null,
   signal: AbortSignal
 ) =>
   new Promise<string>((resolve, reject) => {
@@ -132,7 +148,7 @@ const enqueueUpload = (
       }
       try {
         const body = file instanceof File ? file : new File([file], name, { type: file.type })
-        resolve((await uploadFile(apiKey, body, getUploadPurpose(name, isImage), signal)).id)
+        resolve((await uploadFile(body, purpose, signal)).id)
       } catch (error) {
         reject(error)
       }
@@ -165,7 +181,6 @@ const pending = new Map<string, { promise: Promise<string>; controller: AbortCon
 
 /** 开始（或复用进行中的）上传，返回服务端 file_id；失败时任务记为 error 并抛出原错误 */
 export const uploadAttachment = (
-  apiKey: string,
   id: string,
   blob: Blob,
   name: string,
@@ -177,7 +192,8 @@ export const uploadAttachment = (
   }
   const controller = new AbortController()
   setTask(id, { status: 'uploading' })
-  const promise = enqueueUpload(apiKey, blob, name, isImage, controller.signal)
+  const purpose = getUploadPurpose(name, isImage)
+  const promise = enqueueUpload(blob, name, purpose, controller.signal)
     .then((serverId) => {
       setTask(id, { status: 'done', serverId })
       return serverId
