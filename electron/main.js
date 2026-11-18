@@ -7,6 +7,7 @@ import { startServer } from '../server.js'
 const MAIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 const APP_ROOT = path.resolve(MAIN_DIR, '..')
 const ICON_PATH = path.join(APP_ROOT, 'assets', 'deepseek-icon.png')
+const DEFAULT_DESKTOP_PORT = 32178
 const STABLE_DATA_DIRECTORY = path.resolve(
   process.env.CHATDEEPSEEK_DATA_ROOT?.trim() || path.join(app.getPath('appData'), 'ChatDeepSeek')
 )
@@ -43,7 +44,7 @@ const readBootstrap = () => {
   }
 }
 
-const writeBootstrap = (dataDirectory, migrateFrom) => {
+const writeBootstrap = (dataDirectory, migrateFrom, desktopPort) => {
   fs.mkdirSync(STABLE_DATA_DIRECTORY, { recursive: true })
   fs.writeFileSync(
     BOOTSTRAP_FILE,
@@ -51,6 +52,7 @@ const writeBootstrap = (dataDirectory, migrateFrom) => {
       {
         dataDirectory,
         ...(migrateFrom ? { migrateFrom } : {}),
+        ...(desktopPort ? { desktopPort } : {}),
       },
       null,
       2
@@ -68,6 +70,12 @@ const hasApplicationData = (directory) =>
   ['IndexedDB', 'Local Storage', 'settings.json'].some((name) =>
     fs.existsSync(path.join(directory, name))
   )
+
+const directorySize = (directory) =>
+  fs.readdirSync(directory, { withFileTypes: true }).reduce((total, entry) => {
+    const entryPath = path.join(directory, entry.name)
+    return total + (entry.isDirectory() ? directorySize(entryPath) : fs.statSync(entryPath).size)
+  }, 0)
 
 const copyApplicationData = (source, destination) => {
   if (source === destination) {
@@ -119,7 +127,51 @@ const initializeDataDirectory = () => {
   return destination
 }
 
+const selectDesktopPort = (directory) => {
+  const bootstrap = readBootstrap()
+  const savedPort = Number(bootstrap?.desktopPort)
+  const savedPortName = `http_127.0.0.1_${savedPort}.indexeddb.leveldb`
+  if (
+    bootstrap?.dataDirectory === directory &&
+    Number.isInteger(savedPort) &&
+    savedPort >= 1024 &&
+    savedPort <= 65535 &&
+    fs.existsSync(path.join(directory, 'IndexedDB', savedPortName))
+  ) {
+    return savedPort
+  }
+
+  const indexedDbDirectory = path.join(directory, 'IndexedDB')
+  if (!fs.existsSync(indexedDbDirectory)) {
+    writeBootstrap(directory, undefined, DEFAULT_DESKTOP_PORT)
+    return DEFAULT_DESKTOP_PORT
+  }
+  const candidates = fs
+    .readdirSync(indexedDbDirectory, { withFileTypes: true })
+    .filter(
+      (entry) =>
+        entry.isDirectory() &&
+        /^http_127\.0\.0\.1_\d+\.indexeddb\.leveldb$/.test(entry.name)
+    )
+    .map((entry) => {
+      const port = Number(entry.name.match(/_(\d+)\.indexeddb/)?.[1])
+      return {
+        name: entry.name,
+        port,
+        size: directorySize(path.join(indexedDbDirectory, entry.name)),
+        modifiedAt: fs.statSync(path.join(indexedDbDirectory, entry.name)).mtimeMs,
+      }
+    })
+    .filter((entry) => Number.isInteger(entry.port))
+    .sort((a, b) => b.size - a.size || b.modifiedAt - a.modifiedAt)
+  const latest = candidates[0]
+  const desktopPort = latest?.port ?? DEFAULT_DESKTOP_PORT
+  writeBootstrap(directory, undefined, desktopPort)
+  return desktopPort
+}
+
 const dataDirectory = initializeDataDirectory()
+const desktopPort = selectDesktopPort(dataDirectory)
 app.setName('ChatDeepSeek')
 app.setPath('userData', dataDirectory)
 
@@ -261,7 +313,7 @@ const bootstrap = async () => {
 
   backend = await startServer({
     host: '127.0.0.1',
-    port: 0,
+    port: desktopPort,
     dataDir: app.getPath('userData'),
     distDir: path.join(APP_ROOT, 'dist'),
   })

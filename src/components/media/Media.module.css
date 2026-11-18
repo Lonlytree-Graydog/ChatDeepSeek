@@ -1,0 +1,332 @@
+.harness {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 6px 10px 8px;
+  border-top: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  color: var(--dsw-alias-label-secondary);
+  cursor: default;
+}
+
+.modeIcon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.modeSelect {
+  height: 32px;
+  min-width: 82px;
+  padding-right: 34px;
+  padding-left: 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.providerSelect,
+.modelSelect {
+  height: 32px;
+  min-width: 110px;
+  max-width: 190px;
+  padding-right: 34px;
+  padding-left: 10px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.modelSelect {
+  min-width: 130px;
+  max-width: 230px;
+}
+
+.divider {
+  width: 1px;
+  height: 18px;
+  margin: 0 2px;
+  background-color: var(--dsw-alias-border-l2);
+}
+
+.libraryButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 32px;
+  margin-left: auto;
+  padding: 0 10px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-tertiary);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  outline: none;
+
+  &:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
+
+  &:focus-visible {
+    box-shadow: inset 0 0 0 2px var(--dsw-alias-brand-primary);
+  }
+}
+
+.studioDialog {
+  width: min(900px, calc(100vw - 32px));
+  min-width: min(900px, calc(100vw - 32px));
+  max-width: calc(100vw - 32px);
+  height: min(760px, calc(100vh - 32px));
+  padding: 20px 22px;
+}
+
+.studioMain {
+  display: flex;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.composer {
+  display: flex;
+  flex-shrink: 0;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.prompt {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 78px;
+  max-height: 180px;
+  padding: 11px 12px;
+  resize: vertical;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  outline: none;
+  background-color: var(--dsw-specific-input-major);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 22px;
+
+  &:focus {
+    border-color: var(--dsw-alias-brand-primary);
+  }
+
+  &::placeholder {
+    color: var(--dsw-alias-label-tertiary);
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.controlSelect {
+  height: 32px;
+  min-width: 108px;
+  max-width: 210px;
+  padding-right: 34px;
+  padding-left: 10px;
+  border-radius: 10px;
+  font-size: 12px;
+}
+
+.generateButton {
+  margin-left: auto;
+}
+
+.providerEmpty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+}
+
+.error {
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.libraryHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 20px 0 10px;
+  padding-top: 14px;
+  box-shadow: inset 0 1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
+}
+
+.libraryTitle {
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.libraryDescription {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.libraryCount {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 12px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.gallery {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  align-content: start;
+  gap: 12px;
+  min-height: 0;
+  padding: 0 2px 4px;
+  overflow-y: auto;
+  scrollbar-color: var(--scroll-color) transparent;
+}
+
+.mediaCard {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background-color: var(--dsw-alias-bg-layer-3);
+
+  > img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+  }
+}
+
+.audioPreview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 112px;
+  padding: 12px;
+  color: var(--dsw-alias-brand-primary);
+
+  audio {
+    width: 100%;
+    min-width: 0;
+  }
+}
+
+.mediaMeta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px 4px;
+}
+
+.mediaKind {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.mediaPrompt {
+  display: -webkit-box;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.mediaActions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 8px 8px 12px;
+
+  a {
+    color: var(--dsw-alias-brand-text);
+    font-size: 12px;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+}
+
+.empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 180px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 13px;
+}
+
+@media not all and (min-width: 768px) {
+  .harness {
+    flex-wrap: wrap;
+  }
+
+  .providerSelect,
+  .modelSelect {
+    flex: 1 1 120px;
+    max-width: none;
+  }
+
+  .libraryButton {
+    margin-left: 0;
+  }
+
+  .studioDialog {
+    align-self: flex-end;
+    width: 100%;
+    min-width: 0;
+    height: calc(100% - 36px);
+    max-width: none;
+    max-height: none;
+    border-radius: 24px 24px 0 0;
+  }
+
+  .generateButton {
+    margin-left: 0;
+  }
+
+  .gallery {
+    grid-template-columns: 1fr;
+  }
+}

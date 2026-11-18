@@ -270,6 +270,39 @@ export const IconInfoOutline16 = () => (
   </svg>
 )
 
+export const IconImageOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M2 2.75C2 1.7835 2.7835 1 3.75 1H12.25C13.2165 1 14 1.7835 14 2.75V13.25C14 14.2165 13.2165 15 12.25 15H3.75C2.7835 15 2 14.2165 2 13.25V2.75ZM3.75 2.3C3.5015 2.3 3.3 2.5015 3.3 2.75V10.5941L6.07273 7.82137C6.46325 7.43085 7.09642 7.43085 7.48694 7.82137L9.51717 9.85161L11.2132 8.15561C11.6037 7.76509 12.2369 7.76509 12.6274 8.15561L12.7 8.22825V2.75C12.7 2.5015 12.4985 2.3 12.25 2.3H3.75ZM12.7 10.1476L11.6723 9.11993C11.6337 9.08134 11.5872 9.06079 11.5392 9.05827C11.4943 9.05593 11.447 9.07356 11.4083 9.11215L9.246 11.2744C8.992 11.5284 8.59307 11.5433 8.32137 11.3084L8.246 11.2434L7.48694 10.4844C7.40881 10.4062 7.28212 10.4062 7.20399 10.4844L3.3 14.3884V13.25C3.3 13.4985 3.5015 13.7 3.75 13.7H12.25C12.4985 13.7 12.7 13.4985 12.7 13.25V10.1476Z"
+      fill="currentColor"
+    />
+    <path
+      d="M5.4 5.4C5.4 4.73726 5.93726 4.2 6.6 4.2C7.26274 4.2 7.8 4.73726 7.8 5.4C7.8 6.06274 7.26274 6.6 6.6 6.6C5.93726 6.6 5.4 6.06274 5.4 5.4Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
+export const IconAudioWaveOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1.4" y="6" width="2" height="4" rx="1" fill="currentColor" />
+    <rect x="5" y="3.2" width="2" height="9.6" rx="1" fill="currentColor" />
+    <rect x="8.6" y="1.4" width="2" height="13.2" rx="1" fill="currentColor" />
+    <rect x="12.2" y="4.6" width="2" height="6.8" rx="1" fill="currentColor" />
+  </svg>
+)
+
+export const IconGalleryOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1.5" y="1.5" width="5.2" height="5.2" rx="1.2" fill="currentColor" />
+    <rect x="9.3" y="1.5" width="5.2" height="5.2" rx="1.2" fill="currentColor" />
+    <rect x="1.5" y="9.3" width="5.2" height="5.2" rx="1.2" fill="currentColor" />
+    <rect x="9.3" y="9.3" width="5.2" height="5.2" rx="1.2" fill="currentColor" />
+  </svg>
+)
+
 export const IconStopFill16 = () => (
   <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

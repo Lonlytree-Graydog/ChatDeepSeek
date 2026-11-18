@@ -43,18 +43,20 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.1.3-x64.exe`. Electron starts the included backend on a random loopback port, loads the built frontend from that backend, and stores the API key in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.2.0-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
-On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, local settings, and the API key live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly.
+On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
 
 ## Features
 
 - Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
+- Manually select an image or audio provider and model from the composer harness. Media providers use OpenAI-compatible Images and Audio Speech APIs, with results stored in the local media library.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
-- Settings are grouped into appearance, models and chat, data and storage, and about. The about page shows the application description, current version, runtime, platform, and active data path.
+- Settings are grouped into appearance, models and chat, media generation, data and storage, and about. The about page shows the application description, current version, runtime, platform, and active data path.
+- Media generation has its own settings section. Provider and model selection is explicit; automatic provider fallback is not enabled in this release.
 
 ## Data and storage
 
@@ -75,6 +77,7 @@ Settings → Data → Delete all chats clears all local conversations, original 
 | `pnpm desktop`   | Build and launch the Electron app     |
 | `pnpm desktop:pack` | Build an unpacked Windows app      |
 | `pnpm desktop:dist` | Build a portable Windows EXE       |
+| `pnpm test`      | Run the backend integration tests     |
 | `pnpm type`      | Run TypeScript type checks            |
 | `pnpm lint`      | Lint with oxlint                      |
 | `pnpm format`    | Format with oxfmt                     |

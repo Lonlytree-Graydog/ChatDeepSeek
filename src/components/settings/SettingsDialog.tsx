@@ -6,6 +6,7 @@ import {
   IconDownloadOutline16,
   IconFollowsystemOutline16,
   IconInfoOutline16,
+  IconBrowseOutline16,
   IconLightOutline16,
   IconSettingsOutline16,
   IconThinkOutline16,
@@ -38,6 +39,7 @@ import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
+import { MediaProviderSettings } from './MediaProviderSettings.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
@@ -60,6 +62,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     value: 'chat',
     label: 'settingDialogAsideChatOptionLabel',
     icon: <IconThinkOutline16 />,
+  },
+  {
+    value: 'media',
+    label: 'settingDialogAsideMediaOptionLabel',
+    icon: <IconBrowseOutline16 />,
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
   { value: 'about', label: 'settingDialogAsideAboutOptionLabel', icon: <IconInfoOutline16 /> },
@@ -118,6 +125,8 @@ const SettingsContent = () => {
               <LocationSetting />
               {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
             </>
+          ) : section === 'media' ? (
+            <MediaProviderSettings />
           ) : section === 'data' ? (
             <>
               <DataLocationSetting />

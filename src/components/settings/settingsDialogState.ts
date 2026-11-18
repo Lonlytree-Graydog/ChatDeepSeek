@@ -3,7 +3,7 @@ import { getApiKeyStatus } from '../../services/api/client.js'
 import { setApiKeyConfigured, useSettings } from '../../services/settings.js'
 
 /** 设置弹窗的分组：外观、模型、数据与关于 */
-export type SettingsSection = 'appearance' | 'chat' | 'data' | 'about'
+export type SettingsSection = 'appearance' | 'chat' | 'media' | 'data' | 'about'
 
 /** 设置弹窗：侧边栏底部、没有 API Key 时的操作与 401 提示都可以打开；section 为打开时选中的分组 */
 export const useSettingsDialog = create(() => ({

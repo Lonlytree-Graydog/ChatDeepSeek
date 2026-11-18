@@ -4,13 +4,17 @@ import http from 'node:http'
 import path from 'node:path'
 import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
+import { randomUUID } from 'node:crypto'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DIST_DIR = path.join(ROOT, 'dist')
 const DEFAULT_DATA_DIR = path.join(ROOT, '.data')
 const DEFAULT_UPSTREAM_ORIGIN = 'https://api.deepseek.com'
 const DEFAULT_API_KEY_PATH = '/api/config/key'
-const MAX_CONFIG_BODY = 32 * 1024
+const MEDIA_PROVIDERS_PATH = '/api/media/providers'
+const MEDIA_GENERATE_PATH = '/api/media/generate'
+const MAX_JSON_BODY = 128 * 1024
+const MAX_MEDIA_BYTES = 64 * 1024 * 1024
 
 const runtime = {
   distDir: DEFAULT_DIST_DIR,
@@ -81,7 +85,7 @@ const readJsonBody = async (request) => {
   let size = 0
   for await (const chunk of request) {
     size += chunk.length
-    if (size > MAX_CONFIG_BODY) {
+    if (size > MAX_JSON_BODY) {
       throw new Error('Request body is too large')
     }
     chunks.push(chunk)
@@ -89,25 +93,33 @@ const readJsonBody = async (request) => {
   return JSON.parse(Buffer.concat(chunks).toString('utf8'))
 }
 
-const readStoredKey = async () => {
+const readStoredConfig = async () => {
   try {
     const config = JSON.parse(await readFile(runtime.configFile, 'utf8'))
-    return typeof config.apiKey === 'string' && config.apiKey.trim()
-      ? config.apiKey.trim()
-      : null
+    return config && typeof config === 'object' ? config : {}
   } catch {
-    return null
+    return {}
   }
+}
+
+const writeStoredConfig = async (config) => {
+  await mkdir(runtime.dataDir, { recursive: true })
+  await writeFile(runtime.configFile, `${JSON.stringify(config, null, 2)}\n`, {
+    encoding: 'utf8',
+    mode: 0o600,
+  })
+}
+
+const readStoredKey = async () => {
+  const config = await readStoredConfig()
+  return typeof config.apiKey === 'string' && config.apiKey.trim() ? config.apiKey.trim() : null
 }
 
 const readApiKey = async () => (await readStoredKey()) || process.env.DEEPSEEK_API_KEY?.trim() || null
 
 const saveApiKey = async (apiKey) => {
-  await mkdir(runtime.dataDir, { recursive: true })
-  await writeFile(runtime.configFile, `${JSON.stringify({ apiKey }, null, 2)}\n`, {
-    encoding: 'utf8',
-    mode: 0o600,
-  })
+  const config = await readStoredConfig()
+  await writeStoredConfig({ ...config, apiKey })
 }
 
 const verifyApiKey = async (apiKey) => {
@@ -178,6 +190,312 @@ const handleApiKey = async (request, response) => {
 
   await saveApiKey(apiKey)
   sendJson(response, 200, { configured: true })
+}
+
+const normalizeProviderUrl = (value) => {
+  const url = new URL(value)
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new Error('Provider URL must use HTTP or HTTPS')
+  }
+  url.search = ''
+  url.hash = ''
+  return url.toString().replace(/\/+$/, '')
+}
+
+const publicMediaProvider = ({ id, name, kind, baseUrl, models, apiKey }) => ({
+  id,
+  name,
+  kind,
+  baseUrl,
+  models,
+  configured: Boolean(apiKey),
+})
+
+const readMediaProviders = async () => {
+  const config = await readStoredConfig()
+  return Array.isArray(config.mediaProviders)
+    ? config.mediaProviders.filter((provider) => provider && typeof provider.id === 'string')
+    : []
+}
+
+const saveMediaProviders = async (providers) => {
+  const config = await readStoredConfig()
+  await writeStoredConfig({ ...config, mediaProviders: providers })
+}
+
+const parseProviderBody = (body, existing) => {
+  const name = typeof body.name === 'string' ? body.name.trim() : ''
+  const kind = body.kind === 'image' || body.kind === 'audio' ? body.kind : ''
+  const baseUrl = typeof body.baseUrl === 'string' ? normalizeProviderUrl(body.baseUrl.trim()) : ''
+  const models = [
+    ...new Set(
+      (Array.isArray(body.models) ? body.models : [])
+        .flatMap((model) => (typeof model === 'string' ? model.split(',') : []))
+        .map((model) => model.trim())
+        .filter(Boolean)
+    ),
+  ]
+  const apiKey =
+    typeof body.apiKey === 'string' && body.apiKey.trim()
+      ? body.apiKey.trim()
+      : existing?.apiKey || ''
+  if (!name || !kind || !baseUrl || models.length === 0 || !apiKey) {
+    throw new Error('Provider name, type, URL, model, and API Key are required')
+  }
+  return {
+    id: existing?.id || `media-${randomUUID()}`,
+    name,
+    kind,
+    baseUrl,
+    models,
+    apiKey,
+  }
+}
+
+const handleMediaProviders = async (request, response, url) => {
+  const providers = await readMediaProviders()
+  if (request.method === 'GET' && url.pathname === MEDIA_PROVIDERS_PATH) {
+    sendJson(response, 200, {
+      providers: providers.map(publicMediaProvider),
+    })
+    return
+  }
+  if (request.method === 'POST' && url.pathname === MEDIA_PROVIDERS_PATH) {
+    let body
+    try {
+      body = await readJsonBody(request)
+    } catch {
+      sendError(response, 400, 'Invalid JSON body', 'invalid_request')
+      return
+    }
+    const requestedId = typeof body.id === 'string' ? body.id : ''
+    const existing = requestedId ? providers.find((provider) => provider.id === requestedId) : null
+    if (requestedId && !existing) {
+      sendError(response, 404, 'Provider not found', 'provider_not_found')
+      return
+    }
+    try {
+      const provider = parseProviderBody(body, existing)
+      const next = existing
+        ? providers.map((item) => (item.id === provider.id ? provider : item))
+        : [...providers, provider]
+      await saveMediaProviders(next)
+      sendJson(response, 200, { provider: publicMediaProvider(provider) })
+    } catch (error) {
+      sendError(
+        response,
+        400,
+        error instanceof Error ? error.message : 'Invalid provider configuration',
+        'invalid_provider'
+      )
+    }
+    return
+  }
+  if (request.method === 'DELETE' && url.pathname.startsWith(`${MEDIA_PROVIDERS_PATH}/`)) {
+    const providerId = decodeURIComponent(url.pathname.slice(MEDIA_PROVIDERS_PATH.length + 1))
+    const next = providers.filter((provider) => provider.id !== providerId)
+    if (next.length === providers.length) {
+      sendError(response, 404, 'Provider not found', 'provider_not_found')
+      return
+    }
+    await saveMediaProviders(next)
+    sendJson(response, 200, { deleted: true })
+    return
+  }
+  response.setHeader('Allow', 'GET, POST, DELETE')
+  sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+}
+
+const readLimitedBody = async (stream, limit = MAX_MEDIA_BYTES) => {
+  const chunks = []
+  let size = 0
+  for await (const chunk of stream) {
+    size += chunk.length
+    if (size > limit) {
+      throw new Error('Media response is too large')
+    }
+    chunks.push(chunk)
+  }
+  return Buffer.concat(chunks)
+}
+
+const mediaErrorMessage = async (upstream) => {
+  const text = await upstream.text().catch(() => '')
+  try {
+    const body = JSON.parse(text)
+    if (typeof body?.error?.message === 'string') {
+      return body.error.message
+    }
+    if (typeof body?.message === 'string') {
+      return body.message
+    }
+  } catch {
+    // Preserve the provider text below.
+  }
+  return text || upstream.statusText || 'Media provider request failed'
+}
+
+const imageMime = (bytes, contentType = '') => {
+  if (bytes.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
+    return 'image/png'
+  }
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) {
+    return 'image/jpeg'
+  }
+  if (bytes.subarray(0, 6).toString() === 'GIF87a' || bytes.subarray(0, 6).toString() === 'GIF89a') {
+    return 'image/gif'
+  }
+  if (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') {
+    return 'image/webp'
+  }
+  return contentType.startsWith('image/') ? contentType.split(';')[0] : 'application/octet-stream'
+}
+
+const mediaEndpoint = (baseUrl, endpoint) => `${baseUrl.replace(/\/+$/, '')}/${endpoint}`
+
+const handleMediaGenerate = async (request, response) => {
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+    return
+  }
+  let body
+  try {
+    body = await readJsonBody(request)
+  } catch {
+    sendError(response, 400, 'Invalid JSON body', 'invalid_request')
+    return
+  }
+  const providerId = typeof body.providerId === 'string' ? body.providerId : ''
+  const provider = (await readMediaProviders()).find((item) => item.id === providerId)
+  const model = typeof body.model === 'string' ? body.model.trim() : ''
+  const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
+  if (!provider || !provider.models.includes(model)) {
+    sendError(response, 400, 'Select a valid media provider and model', 'invalid_provider')
+    return
+  }
+  if (!prompt || prompt.length > 20_000) {
+    sendError(response, 400, 'Prompt is required and must be under 20000 characters', 'invalid_prompt')
+    return
+  }
+
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), 120_000)
+  const abort = () => controller.abort()
+  request.once('aborted', abort)
+  response.once('close', () => {
+    if (!response.writableEnded) {
+      abort()
+    }
+  })
+
+  try {
+    const isImage = provider.kind === 'image'
+    const upstream = await fetch(
+      mediaEndpoint(provider.baseUrl, isImage ? 'images/generations' : 'audio/speech'),
+      {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${provider.apiKey}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(
+          isImage
+            ? {
+                model,
+                prompt,
+                n: 1,
+                ...(typeof body.size === 'string' ? { size: body.size } : {}),
+              }
+            : {
+                model,
+                input: prompt,
+                voice:
+                  typeof body.voice === 'string' && body.voice.trim()
+                    ? body.voice.trim()
+                    : 'alloy',
+                response_format: 'mp3',
+              }
+        ),
+        signal: controller.signal,
+      }
+    )
+    if (!upstream.ok) {
+      sendError(
+        response,
+        upstream.status,
+        await mediaErrorMessage(upstream),
+        'media_provider_error'
+      )
+      return
+    }
+
+    const upstreamType = upstream.headers.get('content-type') || ''
+    let bytes
+    let contentType
+    if (isImage && upstreamType.includes('application/json')) {
+      const payload = await upstream.json()
+      const item = payload?.data?.[0]
+      if (typeof item?.b64_json === 'string') {
+        bytes = Buffer.from(item.b64_json, 'base64')
+      } else if (typeof item?.url === 'string') {
+        const imageUrl = new URL(item.url, `${provider.baseUrl}/`)
+        const sameOrigin = imageUrl.origin === new URL(provider.baseUrl).origin
+        const imageResponse = await fetch(imageUrl, {
+          headers: sameOrigin ? { Authorization: `Bearer ${provider.apiKey}` } : undefined,
+          signal: controller.signal,
+        })
+        if (!imageResponse.ok) {
+          sendError(
+            response,
+            imageResponse.status,
+            await mediaErrorMessage(imageResponse),
+            'media_provider_error'
+          )
+          return
+        }
+        bytes = await readLimitedBody(imageResponse.body)
+        contentType = imageResponse.headers.get('content-type') || ''
+      } else {
+        sendError(response, 502, 'Image provider returned no image data', 'invalid_media_response')
+        return
+      }
+      contentType = imageMime(bytes, contentType)
+    } else {
+      bytes = await readLimitedBody(upstream.body)
+      contentType =
+        isImage
+          ? imageMime(bytes, upstreamType)
+          : upstreamType.startsWith('audio/')
+            ? upstreamType.split(';')[0]
+            : 'audio/mpeg'
+      if (!isImage && upstreamType.includes('application/json')) {
+        const message = bytes.toString('utf8')
+        sendError(response, 502, message, 'invalid_media_response')
+        return
+      }
+    }
+
+    response.writeHead(200, {
+      'Content-Type': contentType,
+      'Content-Length': bytes.length,
+      'Cache-Control': 'no-store',
+      'X-Media-Provider': encodeURIComponent(provider.name),
+      'X-Media-Model': encodeURIComponent(model),
+    })
+    response.end(bytes)
+  } catch (error) {
+    if (!controller.signal.aborted && !response.destroyed) {
+      sendError(
+        response,
+        502,
+        error instanceof Error ? error.message : 'Unable to reach the media provider',
+        'media_provider_network'
+      )
+    }
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 const copyProxyHeaders = (request, apiKey, upstreamPath) => {
@@ -341,6 +659,18 @@ const createChatServer = () =>
     try {
       if (url.pathname === runtime.apiKeyPath) {
         await handleApiKey(request, response)
+        return
+      }
+      if (
+        url.pathname === MEDIA_PROVIDERS_PATH ||
+        url.pathname.startsWith(`${MEDIA_PROVIDERS_PATH}/`) ||
+        url.pathname === MEDIA_GENERATE_PATH
+      ) {
+        if (url.pathname === MEDIA_GENERATE_PATH) {
+          await handleMediaGenerate(request, response)
+        } else {
+          await handleMediaProviders(request, response, url)
+        }
         return
       }
       if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {

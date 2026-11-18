@@ -2,12 +2,24 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb'
 import { toSessionSummary, type Session, type SessionSummary } from './types.js'
 
 /** IndexedDB 存储结构版本；新增或调整存储、索引时递增。 */
-const DB_VERSION = 11
+const DB_VERSION = 12
 
 /** 文件原件按附件的本地 id 存储，所有引用同一 id 的消息共用一份；用于缩略图、打开查看，以及没有 serverId 时补传。 */
 export type StoredFile = {
   id: string
   blob: Blob
+}
+
+export type GeneratedMedia = {
+  id: string
+  kind: 'image' | 'audio'
+  providerId: string
+  providerName: string
+  model: string
+  prompt: string
+  mimeType: string
+  blob: Blob
+  createdAt: number
 }
 
 /** 文件引用留在摘要中，删除会话时通过索引判断原件是否仍被引用。 */
@@ -23,6 +35,8 @@ interface ChatDB extends DBSchema {
   }
   /** 当前使用的文件原件 */
   files: { key: string; value: StoredFile }
+  /** 手动生成的图片与音频，独立于聊天附件和历史导出 */
+  media: { key: string; value: GeneratedMedia }
   /**
    * 历史导入的暂存：导入过程中会话与原件只写入这两个存储，`sessions` / `files` 保持不变；
    * 全部校验通过后在一个事务中替换正式数据并清空暂存，失败时只清空暂存。
@@ -57,7 +71,13 @@ const getDB = () =>
   (dbPromise ??= openDB<ChatDB>('chat-demo', DB_VERSION, {
     upgrade(db, _oldVersion, _newVersion, tx) {
       // 初始化当前格式需要的存储与索引，不迁移旧消息。
-      for (const name of ['sessions', 'files', 'sessionsStaging', 'filesStaging'] as const) {
+      for (const name of [
+        'sessions',
+        'files',
+        'media',
+        'sessionsStaging',
+        'filesStaging',
+      ] as const) {
         if (!db.objectStoreNames.contains(name)) {
           db.createObjectStore(name, { keyPath: 'id' })
         }
@@ -160,6 +180,19 @@ export const saveFiles = (files: StoredFile[]): Promise<void> => putFiles('files
 
 export const loadFile = async (id: string): Promise<Blob | undefined> =>
   (await (await getDB()).get('files', id))?.blob
+
+export const saveGeneratedMedia = async (media: GeneratedMedia): Promise<void> => {
+  await (await getDB()).put('media', media)
+}
+
+export const loadGeneratedMedia = async (): Promise<GeneratedMedia[]> => {
+  const items = await (await getDB()).getAll('media')
+  return items.sort((a, b) => b.createdAt - a.createdAt)
+}
+
+export const deleteGeneratedMedia = async (id: string): Promise<void> => {
+  await (await getDB()).delete('media', id)
+}
 
 /** 清空导入暂存：开始导入前清除上次中断（如关闭页面）遗留的数据，导入失败后清除本次写入。 */
 export const clearStaging = async (): Promise<void> => {
