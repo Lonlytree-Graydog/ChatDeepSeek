@@ -14,7 +14,13 @@ const audio = Buffer.from('ID3mock-audio-data')
 const video = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex')
 
 test('manages media providers and returns image/audio/video without exposing keys', async (t) => {
-  const receivedBodies = { image: null, audio: null, video: null, zhipuVideo: null }
+  const receivedBodies = {
+    image: null,
+    audio: null,
+    video: null,
+    zhipuVideo: null,
+    minimaxVideo: null,
+  }
   const mockProvider = http.createServer(async (request, response) => {
     const chunks = []
     for await (const _chunk of request) {
@@ -74,6 +80,45 @@ test('manages media providers and returns image/audio/video without exposing key
       return
     }
     if (request.url === '/v1/glm-video.mp4') {
+      response.writeHead(200, { 'Content-Type': 'video/mp4' })
+      response.end(video)
+      return
+    }
+    if (request.url === '/v1/video_generation' && request.method === 'POST') {
+      receivedBodies.minimaxVideo = requestBody
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          task_id: 'minimax-task-1',
+          base_resp: { status_code: 0, status_msg: 'success' },
+        })
+      )
+      return
+    }
+    if (request.url === '/v1/query/video_generation?task_id=minimax-task-1') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          status: 'Success',
+          file_id: 'minimax-file-1',
+          base_resp: { status_code: 0, status_msg: 'success' },
+        })
+      )
+      return
+    }
+    if (request.url === '/v1/files/retrieve?file_id=minimax-file-1') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          file: {
+            download_url: `http://${request.headers.host}/v1/minimax-video.mp4`,
+          },
+          base_resp: { status_code: 0, status_msg: 'success' },
+        })
+      )
+      return
+    }
+    if (request.url === '/v1/minimax-video.mp4') {
       response.writeHead(200, { 'Content-Type': 'video/mp4' })
       response.end(video)
       return
@@ -147,10 +192,20 @@ test('manages media providers and returns image/audio/video without exposing key
     videoDuration: '8',
     videoFormat: 'mp4',
   })
+  const minimaxVideoProvider = await createProvider(
+    'MiniMax Video',
+    'video',
+    'MiniMax-H3-Lite',
+    {
+      videoSize: '1280x720',
+      videoDuration: '8',
+      videoFormat: 'mp4',
+    }
+  )
 
   const providersResponse = await fetch(`${origin}/api/media/providers`)
   const providers = await providersResponse.json()
-  assert.equal(providers.providers.length, 5)
+  assert.equal(providers.providers.length, 6)
   assert.equal(JSON.stringify(providers).includes('image-key'), false)
   assert.equal(JSON.stringify(providers).includes('audio-key'), false)
 
@@ -239,7 +294,25 @@ test('manages media providers and returns image/audio/video without exposing key
   assert.equal(receivedBodies.zhipuVideo.size, '720x480')
   assert.equal(receivedBodies.zhipuVideo.duration, 8)
 
+  const minimaxVideoResponse = await fetch(`${origin}/api/media/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      providerId: minimaxVideoProvider.id,
+      model: 'MiniMax-H3-Lite',
+      kind: 'video',
+      prompt: 'a short moving landscape',
+      size: '720x480',
+    }),
+  })
+  assert.equal(minimaxVideoResponse.status, 200)
+  assert.match(minimaxVideoResponse.headers.get('content-type') ?? '', /^video\/mp4/)
+  assert.deepEqual(Buffer.from(await minimaxVideoResponse.arrayBuffer()), video)
+  assert.equal(receivedBodies.minimaxVideo.model, 'MiniMax-H3-Lite')
+  assert.equal(receivedBodies.minimaxVideo.resolution, '768P')
+  assert.equal(receivedBodies.minimaxVideo.duration, 6)
+
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
-  assert.equal(stored.mediaProviders.length, 5)
+  assert.equal(stored.mediaProviders.length, 6)
 })

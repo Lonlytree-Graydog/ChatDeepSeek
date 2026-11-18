@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.1 - 2026-11-18
+
+- Added native MiniMax video generation using `video_generation`, `query/video_generation`, and `files/retrieve`.
+- Mapped composer resolutions to MiniMax `768P`/`1080P` and normalized duration values.
+
 ## 0.7.0 - 2026-11-18
 
 - Added chat multi-select with bulk pin, unpin, select-all, and permanent delete.

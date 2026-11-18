@@ -602,9 +602,122 @@ const generateZhipuVideoMedia = async ({ provider, model, prompt, size, signal }
   }
 }
 
+const isMiniMaxVideoProvider = (provider, model) => {
+  if (/^minimax-h3/i.test(model)) {
+    return true
+  }
+  const hostname = new URL(provider.baseUrl).hostname
+  return hostname === 'minimaxi.com' || hostname.endsWith('.minimaxi.com')
+}
+
+const minimaxVideoResolution = (value) => {
+  const match = /^(\d+)x(\d+)$/i.exec(value)
+  if (!match) {
+    return '768P'
+  }
+  const shorterSide = Math.min(Number(match[1]), Number(match[2]))
+  return shorterSide >= 1080 ? '1080P' : '768P'
+}
+
+const minimaxVideoDuration = (value) => (Number(value) > 8 ? 10 : 6)
+
+const parseMiniMaxPayload = async (response) => {
+  if (!response.ok) {
+    throw new MediaProviderRequestError(response.status, await mediaErrorMessage(response))
+  }
+  const payload = await response.json()
+  const base = payload?.base_resp
+  if (base && Number(base.status_code) !== 0) {
+    throw new MediaProviderRequestError(
+      502,
+      base.status_msg || `MiniMax error ${base.status_code}`,
+      'media_provider_error'
+    )
+  }
+  return payload
+}
+
+const generateMiniMaxVideoMedia = async ({ provider, model, prompt, size, signal }) => {
+  const headers = { Authorization: `Bearer ${provider.apiKey}` }
+  const requestedSize =
+    typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize
+  const createPayload = await parseMiniMaxPayload(
+    await fetch(mediaEndpoint(provider.baseUrl, 'video_generation'), {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        prompt,
+        duration: minimaxVideoDuration(provider.videoDuration),
+        resolution: minimaxVideoResolution(requestedSize),
+      }),
+      signal,
+    })
+  )
+  const taskId = typeof createPayload?.task_id === 'string' ? createPayload.task_id.trim() : ''
+  if (!taskId) {
+    throw new MediaProviderRequestError(
+      502,
+      'MiniMax video provider returned no task ID',
+      'invalid_media_response'
+    )
+  }
+
+  let fileId = ''
+  for (;;) {
+    const statusPayload = await parseMiniMaxPayload(
+      await fetch(
+        mediaEndpoint(
+          provider.baseUrl,
+          `query/video_generation?task_id=${encodeURIComponent(taskId)}`
+        ),
+        { headers, signal }
+      )
+    )
+    const status = String(statusPayload?.status ?? '').toLowerCase()
+    if (status === 'success') {
+      fileId = typeof statusPayload.file_id === 'string' ? statusPayload.file_id.trim() : ''
+      if (!fileId) {
+        throw new MediaProviderRequestError(
+          502,
+          'MiniMax video task completed without a file ID',
+          'invalid_media_response'
+        )
+      }
+      break
+    }
+    if (status === 'fail' || status === 'failed') {
+      throw new MediaProviderRequestError(502, 'MiniMax video generation failed')
+    }
+    await wait(2_000, signal)
+  }
+
+  const filePayload = await parseMiniMaxPayload(
+    await fetch(
+      mediaEndpoint(
+        provider.baseUrl,
+        `files/retrieve?file_id=${encodeURIComponent(fileId)}`
+      ),
+      { headers, signal }
+    )
+  )
+  const downloadUrl = filePayload?.file?.download_url
+  if (typeof downloadUrl !== 'string' || !downloadUrl.trim()) {
+    throw new MediaProviderRequestError(
+      502,
+      'MiniMax video file has no download URL',
+      'invalid_media_response'
+    )
+  }
+  return fetchVideoAsset(downloadUrl, provider, signal, 'video/mp4')
+}
+
 const generateVideoMedia = async ({ provider, model, prompt, size, signal }) => {
   if (isZhipuVideoProvider(provider, model)) {
     return generateZhipuVideoMedia({ provider, model, prompt, size, signal })
+  }
+  if (isMiniMaxVideoProvider(provider, model)) {
+    return generateMiniMaxVideoMedia({ provider, model, prompt, size, signal })
   }
   const headers = {
     Authorization: `Bearer ${provider.apiKey}`,
