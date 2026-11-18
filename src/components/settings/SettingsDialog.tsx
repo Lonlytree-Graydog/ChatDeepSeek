@@ -5,8 +5,8 @@ import {
   IconDataOutline16,
   IconDownloadOutline16,
   IconFollowsystemOutline16,
+  IconHelpOutline16,
   IconInfoOutline16,
-  IconBrowseOutline16,
   IconLightOutline16,
   IconSettingsOutline16,
   IconThinkOutline16,
@@ -25,6 +25,7 @@ import { regionCodes, getRegionName, provinces } from '../../services/location.j
 import {
   isChineseBrowser,
   setDocumentParseMode,
+  setMediaLabelsExpanded,
   setLocale,
   setLocation,
   setThemePreference,
@@ -40,6 +41,7 @@ import { Select } from '../base/Select.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
+import { HelpSettings } from './HelpSettings.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
@@ -63,12 +65,8 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     label: 'settingDialogAsideChatOptionLabel',
     icon: <IconThinkOutline16 />,
   },
-  {
-    value: 'media',
-    label: 'settingDialogAsideMediaOptionLabel',
-    icon: <IconBrowseOutline16 />,
-  },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
+  { value: 'help', label: 'settingDialogAsideHelpOptionLabel', icon: <IconHelpOutline16 /> },
   { value: 'about', label: 'settingDialogAsideAboutOptionLabel', icon: <IconInfoOutline16 /> },
 ]
 
@@ -117,16 +115,16 @@ const SettingsContent = () => {
               <ThemeSetting />
               <LocaleSetting />
               <TtsVoiceSetting />
+              <MediaLibraryLabelsSetting />
             </>
           ) : section === 'chat' ? (
             <>
               <ApiKeyField editor={apiKeyEditor} />
               <DocumentParseModeSetting />
               <LocationSetting />
+              <MediaProviderSettings />
               {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
             </>
-          ) : section === 'media' ? (
-            <MediaProviderSettings />
           ) : section === 'data' ? (
             <>
               <DataLocationSetting />
@@ -148,6 +146,8 @@ const SettingsContent = () => {
                 }
               />
             </>
+          ) : section === 'help' ? (
+            <HelpSettings />
           ) : (
             <AboutSettings />
           )}
@@ -335,6 +335,29 @@ const TtsVoiceSetting = () => {
             { value: 'tide', label: t('settingsTtsVoiceTide') },
           ]}
           onChange={setTtsVoice}
+        />
+      }
+    />
+  )
+}
+
+const MediaLibraryLabelsSetting = () => {
+  const t = useTranslate()
+  const labelsExpanded = useSettings((state) => state.mediaLabelsExpanded)
+  return (
+    <SettingCell
+      label={t('mediaLibraryLabels')}
+      description={t('mediaLibraryLabelsDescription')}
+      status={null}
+      action={
+        <Select
+          value={labelsExpanded ? 'expanded' : 'compact'}
+          ariaLabel={t('mediaLibraryLabels')}
+          options={[
+            { value: 'compact', label: t('mediaLibraryLabelsCompact') },
+            { value: 'expanded', label: t('mediaLibraryLabelsExpanded') },
+          ]}
+          onChange={(value) => setMediaLabelsExpanded(value === 'expanded')}
         />
       }
     />

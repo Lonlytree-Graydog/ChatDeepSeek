@@ -207,10 +207,25 @@
   gap: 12px;
   min-height: 0;
   padding: 0 6px 8px 2px;
-  overflow-y: auto;
+  overflow-y: scroll;
   scrollbar-gutter: stable;
   scrollbar-width: thin;
   scrollbar-color: var(--scroll-color) transparent;
+}
+
+.gallery::-webkit-scrollbar {
+  width: 10px;
+}
+
+.gallery::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.gallery::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-color: var(--scroll-color-hover);
+  background-clip: padding-box;
 }
 
 .galleryExpanded {
@@ -280,17 +295,11 @@
 
 .mediaKind {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 5px;
-  overflow: hidden;
   color: var(--dsw-alias-label-tertiary);
   font-size: 11px;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.mediaKindExpanded {
-  align-items: flex-start;
+  line-height: 17px;
   white-space: normal;
   overflow-wrap: anywhere;
 }
@@ -303,13 +312,6 @@
   white-space: normal;
 }
 
-.mediaPromptClamped {
-  display: -webkit-box;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
 .mediaActions {
   display: flex;
   align-items: center;
@@ -317,6 +319,9 @@
   padding: 4px 8px 8px 12px;
 
   a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     color: var(--dsw-alias-brand-text);
     font-size: 12px;
     text-decoration: none;
@@ -324,6 +329,45 @@
     &:hover {
       text-decoration: underline;
     }
+  }
+}
+
+.mediaCardCompact {
+  position: relative;
+
+  .mediaActions {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    z-index: 2;
+    padding: 4px;
+    border-radius: 10px;
+    background-color: rgba(0, 0, 0, 0.52);
+    opacity: 0;
+    transition: opacity var(--ds-transition-duration) var(--ds-ease-in-out);
+
+    a {
+      color: var(--dsw-static-neutral-bluish-00);
+    }
+
+    a span {
+      display: none;
+    }
+
+    button {
+      color: var(--dsw-static-neutral-bluish-00);
+    }
+  }
+
+  &:hover .mediaActions,
+  &:focus-within .mediaActions {
+    opacity: 1;
+  }
+}
+
+@media (hover: none) {
+  .mediaCardCompact .mediaActions {
+    opacity: 1;
   }
 }
 

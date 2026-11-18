@@ -115,9 +115,25 @@ export const en = {
   settingDialogAsideGeneralOptionLabel: 'General',
   settingDialogAsideAppearanceOptionLabel: 'Appearance',
   settingDialogAsideChatOptionLabel: 'Models & chat',
-  settingDialogAsideMediaOptionLabel: 'Media generation',
   settingDialogAsideDataOptionLabel: 'Data & storage',
+  settingDialogAsideHelpOptionLabel: 'Help',
   settingDialogAsideAboutOptionLabel: 'About',
+  helpIntro: 'A quick reference for the main features, settings, and common actions.',
+  helpQuickStartTitle: 'Getting started',
+  helpQuickStartBody:
+    'Use the harness below the composer to switch between chat, image generation, and audio generation. Chat uses DeepSeek; image and audio use providers configured under Models & chat. Press Enter to send and Shift+Enter for a new line.',
+  helpApiTitle: 'API and model settings',
+  helpApiBody:
+    'The DeepSeek API Key and media provider APIs are under Models & chat. Keys stay in the local backend. Media providers support models, image size, audio format, available voices, and a default voice.',
+  helpFilesTitle: 'Files and media',
+  helpFilesBody:
+    'PDF, Word, PowerPoint, and Excel files are parsed in the cloud through the DeepSeek Files API. Generate 1–4 images at once; successful results appear in the conversation and are saved automatically to the media library. Click an image to enlarge it.',
+  helpShortcutsTitle: 'Keyboard shortcuts',
+  helpShortcutsBody:
+    'Ctrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
+  helpDataTitle: 'Data and updates',
+  helpDataBody:
+    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage. Restart the app after changing the location; selecting an empty folder migrates the current data.',
   settingsDataLocation: 'Data location',
   settingsDataLocationDescription:
     'Chats, attachments, settings, and the API Key are stored here',
@@ -148,9 +164,9 @@ export const en = {
     'Configure providers compatible with OpenAI Images or Audio Speech APIs. Keys stay in the local backend.',
   mediaProviderAdd: 'Add provider',
   mediaLibraryLabels: 'Media library labels',
-  mediaLibraryLabelsDescription: 'Choose whether long prompts and model details are truncated or fully shown.',
-  mediaLibraryLabelsCompact: 'Compact labels',
-  mediaLibraryLabelsExpanded: 'Show full labels',
+  mediaLibraryLabelsDescription: 'Show media only, or include the full prompt and model details.',
+  mediaLibraryLabelsCompact: 'Media only',
+  mediaLibraryLabelsExpanded: 'Show text labels',
   mediaProviderEmpty: 'No image or audio provider is configured',
   mediaProviderName: 'Provider name',
   mediaProviderNamePlaceholder: 'For example, OpenAI or a compatible service',

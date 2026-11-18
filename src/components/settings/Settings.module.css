@@ -253,6 +253,44 @@
   padding: 4px 0 20px;
 }
 
+.help {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 2px 0 20px;
+  color: var(--dsw-alias-label-secondary);
+}
+
+.helpIntro {
+  max-width: 64ch;
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  line-height: 22px;
+}
+
+.helpSection {
+  padding-top: 16px;
+  box-shadow: inset 0 1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
+
+  h3 {
+    margin: 0;
+    color: var(--dsw-alias-label-primary);
+    font-size: 14px;
+    line-height: 22px;
+    font-weight: 500;
+  }
+
+  p {
+    max-width: 64ch;
+    margin: 6px 0 0;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 13px;
+    line-height: 21px;
+    white-space: pre-wrap;
+  }
+}
+
 .aboutHero {
   display: flex;
   align-items: center;
@@ -321,26 +359,6 @@
 .mediaProviders {
   display: flex;
   flex-direction: column;
-}
-
-.mediaDisplaySetting {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 4px 0 16px;
-  box-shadow: inset 0 -1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
-
-  > div:first-child {
-    display: flex;
-    flex-direction: column;
-    gap: 4px;
-    min-width: 0;
-  }
-}
-
-.mediaLabelSelect {
-  flex-shrink: 0;
 }
 
 .mediaProviderHeader {
@@ -634,11 +652,6 @@
   }
 
   .mediaProviderHeader {
-    align-items: stretch;
-    flex-direction: column;
-  }
-
-  .mediaDisplaySetting {
     align-items: stretch;
     flex-direction: column;
   }

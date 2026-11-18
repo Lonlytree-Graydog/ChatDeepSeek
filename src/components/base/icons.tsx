@@ -270,6 +270,25 @@ export const IconInfoOutline16 = () => (
   </svg>
 )
 
+export const IconHelpOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      fillRule="evenodd"
+      clipRule="evenodd"
+      d="M8 1.2C4.24446 1.2 1.2 4.24446 1.2 8C1.2 11.7555 4.24446 14.8 8 14.8C11.7555 14.8 14.8 11.7555 14.8 8C14.8 4.24446 11.7555 1.2 8 1.2ZM0 8C0 3.58172 3.58172 0 8 0C12.4183 0 16 3.58172 16 8C16 12.4183 12.4183 16 8 16C3.58172 16 0 12.4183 0 8Z"
+      fill="currentColor"
+    />
+    <path
+      d="M6.13 5.62C6.31 4.95 6.91 4.48 7.62 4.48C8.45 4.48 9.15 5.02 9.15 5.89C9.15 6.53 8.79 6.85 8.31 7.23C7.87 7.58 7.52 7.94 7.52 8.68V8.92H8.93V8.76C8.93 8.26 9.18 8.02 9.68 7.64C10.27 7.2 10.66 6.65 10.66 5.85C10.66 4.4 9.43 3.3 7.66 3.3C6.12 3.3 5 4.19 4.85 5.64L6.13 5.62Z"
+      fill="currentColor"
+    />
+    <path
+      d="M7.46 10.55C7.95 10.55 8.34 10.94 8.34 11.43C8.34 11.92 7.95 12.31 7.46 12.31C6.97 12.31 6.58 11.92 6.58 11.43C6.58 10.94 6.97 10.55 7.46 10.55Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
 export const IconImageOutline16 = () => (
   <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

@@ -110,7 +110,7 @@ export const MediaHarness = () => {
             ]}
             onChange={(value) => {
               if (value === CONFIGURE_VALUE) {
-                openSettings('media')
+                openSettings('chat')
                 return
               }
               const provider = available.find((item) => item.id === value)

@@ -11,6 +11,7 @@ import {
 import {
   IconAudioWaveOutline16,
   IconCloseOutline16,
+  IconDownloadOutline16,
   IconGalleryOutline16,
   IconImageOutline16,
   IconTrashOutline16,
@@ -128,7 +129,10 @@ export const MediaLibrary = () => {
       ) : (
         <div className={clsx(styles.gallery, labelsExpanded && styles.galleryExpanded)}>
           {gallery.map((media) => (
-            <article key={media.id} className={styles.mediaCard}>
+            <article
+              key={media.id}
+              className={clsx(styles.mediaCard, !labelsExpanded && styles.mediaCardCompact)}
+            >
               {media.kind === 'image' ? (
                 <button
                   type="button"
@@ -144,27 +148,22 @@ export const MediaLibrary = () => {
                   <audio controls preload="metadata" src={media.url} />
                 </div>
               )}
-              <div className={styles.mediaMeta}>
-                <span
-                  className={clsx(styles.mediaKind, labelsExpanded && styles.mediaKindExpanded)}
-                >
-                  {media.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
-                  {media.providerName} · {media.model}
-                  {media.kind === 'audio' && media.voice ? ` · ${media.voice}` : ''}
-                </span>
-                <span
-                  className={clsx(
-                    styles.mediaPrompt,
-                    !labelsExpanded && styles.mediaPromptClamped
-                  )}
-                  title={media.prompt}
-                >
-                  {media.prompt}
-                </span>
-              </div>
+              {labelsExpanded ? (
+                <div className={styles.mediaMeta}>
+                  <span className={styles.mediaKind}>
+                    {media.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
+                    {media.providerName} · {media.model}
+                    {media.kind === 'audio' && media.voice ? ` · ${media.voice}` : ''}
+                  </span>
+                  <span className={styles.mediaPrompt} title={media.prompt}>
+                    {media.prompt}
+                  </span>
+                </div>
+              ) : null}
               <div className={styles.mediaActions}>
                 <a href={media.url} download={downloadName(media)}>
-                  {t('mediaDownload')}
+                  <IconDownloadOutline16 />
+                  <span>{t('mediaDownload')}</span>
                 </a>
                 <IconButton
                   icon={<IconTrashOutline16 />}

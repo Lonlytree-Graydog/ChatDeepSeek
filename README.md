@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.5.0-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.5.2-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
 
@@ -55,11 +55,11 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Manually select an image or audio provider and model from the composer harness. Media providers use OpenAI-compatible Images and Audio Speech APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
 - Click generated images in the conversation or media library to open a full-screen preview.
 - Generate up to four images at once. Successful images are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
-- The media library uses stable scrolling, and long prompt/provider/model labels can be compacted or shown in full from media settings.
+- The media library uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
-- Settings are grouped into appearance, models and chat, media generation, data and storage, and about. The about page shows the application description, current version, runtime, platform, and active data path.
-- Media generation has its own settings section. Provider and model selection is explicit; automatic provider fallback is not enabled in this release.
+- Settings are grouped into appearance, models and chat, data and storage, help, and about. Media provider APIs live under Models & chat; media library display preferences live under Appearance.
+- A Help section summarizes quick start, API configuration, file/media features, keyboard shortcuts, and data storage.
 - Image size, audio format, and default voice are provider settings. GLM-compatible hosts default to `wav` and `female`; other OpenAI-compatible hosts default to `mp3` and `alloy`.
 - Audio providers can define a list of available voices. The composer harness lets users switch the voice for each generation, while the selected voice is recorded with the saved result.
 

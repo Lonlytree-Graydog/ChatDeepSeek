@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.2 - 2026-11-18
+
+- Added a dedicated Help section covering quick start, API settings, file/media workflows, shortcuts, and data storage.
+
+## 0.5.1 - 2026-11-18
+
+- Moved media provider API configuration into Models & chat.
+- Moved media library label preferences into Appearance.
+- Changed compact media library mode to show media only, with no text labels.
+- Made the media library scrollbar permanently visible and kept cards at content height.
+
 ## 0.5.0 - 2026-11-18
 
 - Added image count selection from 1 to 4 in the composer harness.
