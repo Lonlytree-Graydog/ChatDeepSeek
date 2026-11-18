@@ -202,13 +202,35 @@ const normalizeProviderUrl = (value) => {
   return url.toString().replace(/\/+$/, '')
 }
 
-const publicMediaProvider = ({ id, name, kind, baseUrl, models, apiKey }) => ({
-  id,
-  name,
-  kind,
-  baseUrl,
-  models,
-  configured: Boolean(apiKey),
+const mediaProviderDefaults = (provider) => {
+  const isBigModel = new URL(provider.baseUrl).hostname.endsWith('bigmodel.cn')
+  return {
+    imageSize:
+      typeof provider.imageSize === 'string' && provider.imageSize.trim()
+        ? provider.imageSize.trim()
+        : '1024x1024',
+    audioFormat: ['mp3', 'wav', 'pcm'].includes(provider.audioFormat)
+      ? provider.audioFormat
+      : isBigModel
+        ? 'wav'
+        : 'mp3',
+    defaultVoice:
+      typeof provider.defaultVoice === 'string' && provider.defaultVoice.trim()
+        ? provider.defaultVoice.trim()
+        : isBigModel
+          ? 'female'
+          : 'alloy',
+  }
+}
+
+const publicMediaProvider = (provider) => ({
+  id: provider.id,
+  name: provider.name,
+  kind: provider.kind,
+  baseUrl: provider.baseUrl,
+  models: provider.models,
+  ...mediaProviderDefaults(provider),
+  configured: Boolean(provider.apiKey),
 })
 
 const readMediaProviders = async () => {
@@ -248,6 +270,20 @@ const parseProviderBody = (body, existing) => {
     kind,
     baseUrl,
     models,
+    imageSize:
+      typeof body.imageSize === 'string' && body.imageSize.trim()
+        ? body.imageSize.trim()
+        : existing?.imageSize || '1024x1024',
+    audioFormat:
+      body.audioFormat === 'mp3' || body.audioFormat === 'wav' || body.audioFormat === 'pcm'
+        ? body.audioFormat
+        : existing?.audioFormat ||
+          mediaProviderDefaults({ baseUrl }).audioFormat,
+    defaultVoice:
+      typeof body.defaultVoice === 'string' && body.defaultVoice.trim()
+        ? body.defaultVoice.trim()
+        : existing?.defaultVoice ||
+          mediaProviderDefaults({ baseUrl }).defaultVoice,
     apiKey,
   }
 }
@@ -367,7 +403,10 @@ const handleMediaGenerate = async (request, response) => {
     return
   }
   const providerId = typeof body.providerId === 'string' ? body.providerId : ''
-  const provider = (await readMediaProviders()).find((item) => item.id === providerId)
+  const storedProvider = (await readMediaProviders()).find((item) => item.id === providerId)
+  const provider = storedProvider
+    ? { ...storedProvider, ...mediaProviderDefaults(storedProvider) }
+    : null
   const model = typeof body.model === 'string' ? body.model.trim() : ''
   const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : ''
   if (!provider || !provider.models.includes(model)) {
@@ -404,8 +443,10 @@ const handleMediaGenerate = async (request, response) => {
             ? {
                 model,
                 prompt,
-                n: 1,
-                ...(typeof body.size === 'string' ? { size: body.size } : {}),
+                size:
+                  typeof body.size === 'string' && body.size.trim()
+                    ? body.size.trim()
+                    : provider.imageSize,
               }
             : {
                 model,
@@ -413,8 +454,8 @@ const handleMediaGenerate = async (request, response) => {
                 voice:
                   typeof body.voice === 'string' && body.voice.trim()
                     ? body.voice.trim()
-                    : 'alloy',
-                response_format: 'mp3',
+                    : provider.defaultVoice,
+                response_format: provider.audioFormat,
               }
         ),
         signal: controller.signal,

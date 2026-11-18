@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
+import { mediaFileExtension } from '../../services/api/media.js'
 import { loadGeneratedMediaById, type GeneratedMedia } from '../../services/chat/db.js'
 import type { GeneratedMediaPart } from '../../services/chat/types.js'
 import {
@@ -74,7 +75,7 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
     return null
   }
 
-  const fileName = `chatdeepseek-${stored.kind}-${stored.createdAt}.${stored.mimeType.includes('png') ? 'png' : stored.mimeType.includes('jpeg') ? 'jpg' : stored.mimeType.includes('wav') ? 'wav' : 'mp3'}`
+  const fileName = `chatdeepseek-${stored.kind}-${stored.createdAt}.${mediaFileExtension(stored)}`
 
   return (
     <>

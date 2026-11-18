@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
+import { mediaFileExtension } from '../../services/api/media.js'
 import {
   deleteGeneratedMedia,
   loadGeneratedMedia,
@@ -21,14 +22,7 @@ import styles from './Media.module.css'
 type DisplayMedia = GeneratedMedia & { url: string }
 
 const downloadName = (media: GeneratedMedia) => {
-  const extension = media.mimeType.includes('png')
-    ? 'png'
-    : media.mimeType.includes('jpeg')
-      ? 'jpg'
-      : media.mimeType.includes('wav')
-        ? 'wav'
-        : 'mp3'
-  return `chatdeepseek-${media.kind}-${media.createdAt}.${extension}`
+  return `chatdeepseek-${media.kind}-${media.createdAt}.${mediaFileExtension(media)}`
 }
 
 export const MediaLibrary = () => {

@@ -24,6 +24,9 @@ type ProviderDraft = {
   baseUrl: string
   models: string
   apiKey: string
+  imageSize: string
+  audioFormat: 'mp3' | 'wav' | 'pcm'
+  defaultVoice: string
 }
 
 const emptyDraft = (): ProviderDraft => ({
@@ -32,6 +35,9 @@ const emptyDraft = (): ProviderDraft => ({
   baseUrl: '',
   models: '',
   apiKey: '',
+  imageSize: '1024x1024',
+  audioFormat: 'mp3',
+  defaultVoice: 'alloy',
 })
 
 export const MediaProviderSettings = () => {
@@ -58,6 +64,9 @@ export const MediaProviderSettings = () => {
       baseUrl: provider.baseUrl,
       models: provider.models.join(', '),
       apiKey: '',
+      imageSize: provider.imageSize,
+      audioFormat: provider.audioFormat,
+      defaultVoice: provider.defaultVoice,
     })
   }
 
@@ -75,6 +84,9 @@ export const MediaProviderSettings = () => {
         .map((model) => model.trim())
         .filter(Boolean),
       apiKey: draft.apiKey.trim() || undefined,
+      imageSize: draft.imageSize.trim(),
+      audioFormat: draft.audioFormat,
+      defaultVoice: draft.defaultVoice.trim(),
     }
     setBusy(true)
     setError(null)
@@ -219,6 +231,43 @@ export const MediaProviderSettings = () => {
                 onChange={(event) => setDraft({ ...draft, models: event.target.value })}
               />
             </label>
+            {draft.kind === 'image' ? (
+              <label>
+                <span>{t('mediaProviderImageSize')}</span>
+                <input
+                  value={draft.imageSize}
+                  placeholder="1024x1024"
+                  onChange={(event) => setDraft({ ...draft, imageSize: event.target.value })}
+                />
+              </label>
+            ) : (
+              <>
+                <label>
+                  <span>{t('mediaProviderAudioFormat')}</span>
+                  <Select
+                    value={draft.audioFormat}
+                    ariaLabel={t('mediaProviderAudioFormat')}
+                    className={styles.mediaProviderSelect}
+                    options={[
+                      { value: 'mp3', label: 'MP3' },
+                      { value: 'wav', label: 'WAV' },
+                      { value: 'pcm', label: 'PCM' },
+                    ]}
+                    onChange={(audioFormat) => setDraft({ ...draft, audioFormat })}
+                  />
+                </label>
+                <label>
+                  <span>{t('mediaProviderDefaultVoice')}</span>
+                  <input
+                    value={draft.defaultVoice}
+                    placeholder="alloy / female"
+                    onChange={(event) =>
+                      setDraft({ ...draft, defaultVoice: event.target.value })
+                    }
+                  />
+                </label>
+              </>
+            )}
             <label>
               <span>{t('mediaProviderApiKey')}</span>
               <input

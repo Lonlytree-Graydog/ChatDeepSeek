@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.1 - 2026-11-18
+
+- Added provider-specific image size, audio format, and default voice settings.
+- Added automatic GLM defaults (`wav` and `female`) while preserving OpenAI-compatible defaults.
+- Removed the unnecessary image `n` request field.
+- Added detailed media generation errors with provider, model, HTTP status, and upstream message.
+- Corrected downloaded file extensions for WebP, GIF, WAV, PCM, and OGG.
+
 ## 0.3.0 - 2026-11-18
 
 - Moved image and audio generation into the active conversation flow.

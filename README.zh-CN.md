@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.3.0-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.3.1-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、生成媒体、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；下次启动时，空目录会接收当前数据的迁移副本，已有 ChatDeepSeek 数据的目录会直接复用。首次升级还会自动沿用已有 IndexedDB 的 Origin，避免端口变化后丢失旧数据。
 
@@ -58,6 +58,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
 - 设置分为外观与语言、模型与对话、媒体生成、数据与存储、关于五栏。关于页展示应用介绍、当前版本、运行环境、平台和实际数据路径。
 - 媒体生成设置独立于聊天设置；当前版本只支持手动选择，不会自动切换厂商。
+- 图片尺寸、音频格式和默认音色可按厂商配置；GLM 兼容地址默认使用 `wav + female`，其他 OpenAI 兼容地址默认使用 `mp3 + alloy`。
 
 ## 数据
 

@@ -9,6 +9,9 @@ export type MediaProvider = {
   kind: MediaKind
   baseUrl: string
   models: string[]
+  imageSize: string
+  audioFormat: 'mp3' | 'wav' | 'pcm'
+  defaultVoice: string
   configured: boolean
 }
 
@@ -19,6 +22,9 @@ export type MediaProviderInput = {
   baseUrl: string
   models: string[]
   apiKey?: string
+  imageSize?: string
+  audioFormat?: 'mp3' | 'wav' | 'pcm'
+  defaultVoice?: string
 }
 
 const PROVIDERS_URL = `${API_ORIGIN}/media/providers`
@@ -38,8 +44,40 @@ const isProvider = (value: unknown): value is MediaProvider =>
   'models' in value &&
   Array.isArray(value.models) &&
   value.models.every((model) => typeof model === 'string') &&
+  'imageSize' in value &&
+  typeof value.imageSize === 'string' &&
+  'audioFormat' in value &&
+  ['mp3', 'wav', 'pcm'].includes(value.audioFormat as string) &&
+  'defaultVoice' in value &&
+  typeof value.defaultVoice === 'string' &&
   'configured' in value &&
   typeof value.configured === 'boolean'
+
+export const mediaFileExtension = (media: { kind: 'image' | 'audio'; mimeType: string }) => {
+  const type = media.mimeType.toLowerCase()
+  if (type.includes('png')) {
+    return 'png'
+  }
+  if (type.includes('jpeg') || type.includes('jpg')) {
+    return 'jpg'
+  }
+  if (type.includes('gif')) {
+    return 'gif'
+  }
+  if (type.includes('webp')) {
+    return 'webp'
+  }
+  if (type.includes('wav')) {
+    return 'wav'
+  }
+  if (type.includes('pcm')) {
+    return 'pcm'
+  }
+  if (type.includes('ogg')) {
+    return 'ogg'
+  }
+  return media.kind === 'image' ? 'png' : 'mp3'
+}
 
 export const listMediaProviders = async (): Promise<MediaProvider[]> => {
   const response = await request(PROVIDERS_URL, { method: 'GET' })

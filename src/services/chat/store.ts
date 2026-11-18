@@ -671,7 +671,6 @@ const generateMediaReply = async (
         model: request.model,
         kind: request.kind,
         prompt: request.prompt,
-        ...(request.kind === 'image' ? { size: '1024x1024' } : { voice: 'alloy' }),
       },
       controller.signal
     )
@@ -715,8 +714,9 @@ const generateMediaReply = async (
     } else {
       reply = {
         ...settleReply(reply, 'error', Date.now(), {
-          kind: 'http',
+          kind: error instanceof ApiError ? error.kind : 'protocol',
           message: error instanceof Error ? error.message : String(error),
+          status: error instanceof ApiError ? error.status : undefined,
           localMessage: { key: 'mediaGenerationFailed' },
         }),
         media: reply.media ? { ...reply.media, status: 'error' } : undefined,

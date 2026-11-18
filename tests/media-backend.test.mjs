@@ -13,17 +13,22 @@ const png = Buffer.from(
 const audio = Buffer.from('ID3mock-audio-data')
 
 test('manages media providers and returns generated image/audio without exposing keys', async (t) => {
+  const receivedBodies = { image: null, audio: null }
   const mockProvider = http.createServer(async (request, response) => {
+    const chunks = []
     for await (const _chunk of request) {
-      // Drain the request body.
+      chunks.push(_chunk)
     }
+    const requestBody = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}')
     if (request.url === '/v1/images/generations') {
+      receivedBodies.image = requestBody
       response.writeHead(200, { 'Content-Type': 'application/json' })
       response.end(JSON.stringify({ data: [{ b64_json: png.toString('base64') }] }))
       return
     }
     if (request.url === '/v1/audio/speech') {
-      response.writeHead(200, { 'Content-Type': 'audio/mpeg' })
+      receivedBodies.audio = requestBody
+      response.writeHead(200, { 'Content-Type': 'audio/wav' })
       response.end(audio)
       return
     }
@@ -49,7 +54,7 @@ test('manages media providers and returns generated image/audio without exposing
   t.after(() => new Promise((resolve) => backend.server.close(resolve)))
   const origin = `http://${backend.host}:${backend.port}`
 
-  const createProvider = async (name, kind, model) => {
+  const createProvider = async (name, kind, model, advanced = {}) => {
     const response = await fetch(`${origin}/api/media/providers`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -59,18 +64,29 @@ test('manages media providers and returns generated image/audio without exposing
         baseUrl,
         models: [model],
         apiKey: `${kind}-key`,
+        ...advanced,
       }),
     })
     assert.equal(response.status, 200)
     return (await response.json()).provider
   }
 
-  const imageProvider = await createProvider('Mock Image', 'image', 'mock-image')
-  const audioProvider = await createProvider('Mock Audio', 'audio', 'mock-tts')
+  const imageProvider = await createProvider('Mock Image', 'image', 'mock-image', {
+    imageSize: '768x1344',
+  })
+  const audioProvider = await createProvider('Mock Audio', 'audio', 'mock-tts', {
+    audioFormat: 'wav',
+    defaultVoice: 'female',
+  })
+  const glmProvider = await createProvider('GLM', 'audio', 'glm-tts', {
+    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
+  })
+  assert.equal(glmProvider.audioFormat, 'wav')
+  assert.equal(glmProvider.defaultVoice, 'female')
 
   const providersResponse = await fetch(`${origin}/api/media/providers`)
   const providers = await providersResponse.json()
-  assert.equal(providers.providers.length, 2)
+  assert.equal(providers.providers.length, 3)
   assert.equal(JSON.stringify(providers).includes('image-key'), false)
   assert.equal(JSON.stringify(providers).includes('audio-key'), false)
 
@@ -82,12 +98,13 @@ test('manages media providers and returns generated image/audio without exposing
       model: 'mock-image',
       kind: 'image',
       prompt: 'a tiny test image',
-      size: '1024x1024',
     }),
   })
   assert.equal(imageResponse.status, 200)
   assert.match(imageResponse.headers.get('content-type') ?? '', /^image\/png/)
   assert.deepEqual(Buffer.from(await imageResponse.arrayBuffer()), png)
+  assert.equal(receivedBodies.image.size, '768x1344')
+  assert.equal('n' in receivedBodies.image, false)
 
   const audioResponse = await fetch(`${origin}/api/media/generate`, {
     method: 'POST',
@@ -97,14 +114,15 @@ test('manages media providers and returns generated image/audio without exposing
       model: 'mock-tts',
       kind: 'audio',
       prompt: 'hello from the test',
-      voice: 'alloy',
     }),
   })
   assert.equal(audioResponse.status, 200)
-  assert.match(audioResponse.headers.get('content-type') ?? '', /^audio\/mpeg/)
+  assert.match(audioResponse.headers.get('content-type') ?? '', /^audio\/wav/)
   assert.deepEqual(Buffer.from(await audioResponse.arrayBuffer()), audio)
+  assert.equal(receivedBodies.audio.voice, 'female')
+  assert.equal(receivedBodies.audio.response_format, 'wav')
 
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
-  assert.equal(stored.mediaProviders.length, 2)
+  assert.equal(stored.mediaProviders.length, 3)
 })

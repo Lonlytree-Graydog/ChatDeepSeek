@@ -19,6 +19,13 @@ const getTemplateText = (reply: AssistantMessage) =>
 export const describeReply = (reply: AssistantMessage): Notice | null => {
   if (reply.status === 'error' && reply.error) {
     const { kind, status, localMessage } = reply.error
+    if (reply.media) {
+      const location = `${reply.media.providerName} / ${reply.media.model}${status ? ` · HTTP ${status}` : ''}`
+      const detail = reply.error.message || translate('unknownError')
+      return {
+        text: `${translate('mediaGenerationFailed')}\n${location}\n${detail}`,
+      }
+    }
     // 导入的历史可能来自不同版本；不识别的文案沿用保存时的原文。
     const message =
       localMessage && isTranslationKey(localMessage.key)
