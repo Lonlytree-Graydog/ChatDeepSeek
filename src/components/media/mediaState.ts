@@ -7,12 +7,14 @@ type MediaState = {
   mode: ComposerMode
   providerId: string
   model: string
+  voice: string
   libraryOpen: boolean
 }
 
 const MODE_KEY = 'chat-deepseek:media-mode'
 const PROVIDER_KEY = 'chat-deepseek:media-provider'
 const MODEL_KEY = 'chat-deepseek:media-model'
+const VOICE_KEY = 'chat-deepseek:media-voice'
 
 const read = (key: string) => {
   try {
@@ -39,6 +41,7 @@ export const useMediaComposer = create<MediaState>(() => ({
   mode: initialMode(),
   providerId: read(PROVIDER_KEY),
   model: read(MODEL_KEY),
+  voice: read(VOICE_KEY),
   libraryOpen: false,
 }))
 
@@ -55,6 +58,11 @@ export const setMediaProvider = (providerId: string) => {
 export const setMediaModel = (model: string) => {
   write(MODEL_KEY, model)
   useMediaComposer.setState({ model })
+}
+
+export const setMediaVoice = (voice: string) => {
+  write(VOICE_KEY, voice)
+  useMediaComposer.setState({ voice })
 }
 
 export const openMediaLibrary = () => {

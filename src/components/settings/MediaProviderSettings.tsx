@@ -26,6 +26,7 @@ type ProviderDraft = {
   apiKey: string
   imageSize: string
   audioFormat: 'mp3' | 'wav' | 'pcm'
+  voices: string
   defaultVoice: string
 }
 
@@ -37,7 +38,8 @@ const emptyDraft = (): ProviderDraft => ({
   apiKey: '',
   imageSize: '1024x1024',
   audioFormat: 'mp3',
-  defaultVoice: 'alloy',
+  voices: '',
+  defaultVoice: '',
 })
 
 export const MediaProviderSettings = () => {
@@ -66,6 +68,7 @@ export const MediaProviderSettings = () => {
       apiKey: '',
       imageSize: provider.imageSize,
       audioFormat: provider.audioFormat,
+      voices: provider.voices.join(', '),
       defaultVoice: provider.defaultVoice,
     })
   }
@@ -86,7 +89,11 @@ export const MediaProviderSettings = () => {
       apiKey: draft.apiKey.trim() || undefined,
       imageSize: draft.imageSize.trim(),
       audioFormat: draft.audioFormat,
-      defaultVoice: draft.defaultVoice.trim(),
+      voices: draft.voices
+        .split(',')
+        .map((voice) => voice.trim())
+        .filter(Boolean),
+      defaultVoice: draft.defaultVoice.trim() || undefined,
     }
     setBusy(true)
     setError(null)
@@ -257,13 +264,39 @@ export const MediaProviderSettings = () => {
                   />
                 </label>
                 <label>
-                  <span>{t('mediaProviderDefaultVoice')}</span>
+                  <span>{t('mediaProviderVoices')}</span>
                   <input
+                    value={draft.voices}
+                    placeholder="female, male / alloy, echo, nova"
+                    onChange={(event) => {
+                      const voices = event.target.value
+                      const options = voices
+                        .split(',')
+                        .map((voice) => voice.trim())
+                        .filter(Boolean)
+                      setDraft({
+                        ...draft,
+                        voices,
+                        defaultVoice: options.includes(draft.defaultVoice)
+                          ? draft.defaultVoice
+                          : (options[0] ?? ''),
+                      })
+                    }}
+                  />
+                </label>
+                <label>
+                  <span>{t('mediaProviderDefaultVoice')}</span>
+                  <Select
                     value={draft.defaultVoice}
-                    placeholder="alloy / female"
-                    onChange={(event) =>
-                      setDraft({ ...draft, defaultVoice: event.target.value })
-                    }
+                    ariaLabel={t('mediaProviderDefaultVoice')}
+                    className={styles.mediaProviderSelect}
+                    placeholder={t('mediaProviderDefaultVoiceAuto')}
+                    options={draft.voices
+                      .split(',')
+                      .map((voice) => voice.trim())
+                      .filter(Boolean)
+                      .map((voice) => ({ value: voice, label: voice }))}
+                    onChange={(defaultVoice) => setDraft({ ...draft, defaultVoice })}
                   />
                 </label>
               </>

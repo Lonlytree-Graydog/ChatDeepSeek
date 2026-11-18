@@ -14,6 +14,7 @@ import {
   setComposerMode,
   setMediaModel,
   setMediaProvider,
+  setMediaVoice,
   useMediaComposer,
   type ComposerMode,
 } from './mediaState.js'
@@ -26,6 +27,7 @@ export const MediaHarness = () => {
   const mode = useMediaComposer((state) => state.mode)
   const providerId = useMediaComposer((state) => state.providerId)
   const model = useMediaComposer((state) => state.model)
+  const voice = useMediaComposer((state) => state.voice)
   const providers = useMediaProviders((state) => state.providers)
   const loaded = useMediaProviders((state) => state.loaded)
   const available = useMemo(
@@ -48,12 +50,22 @@ export const MediaHarness = () => {
       const first = available[0]
       setMediaProvider(first?.id ?? '')
       setMediaModel(first?.models[0] ?? '')
+      if (mode === 'audio') {
+        setMediaVoice(first?.defaultVoice ?? '')
+      }
       return
     }
     if (!selectedProvider.models.includes(model)) {
       setMediaModel(selectedProvider.models[0] ?? '')
     }
-  }, [available, mode, model, selectedProvider])
+    if (
+      mode === 'audio' &&
+      selectedProvider.voices.length > 0 &&
+      !selectedProvider.voices.includes(voice)
+    ) {
+      setMediaVoice(selectedProvider.defaultVoice)
+    }
+  }, [available, mode, model, selectedProvider, voice])
 
   const modeIcon =
     mode === 'image' ? (
@@ -102,6 +114,9 @@ export const MediaHarness = () => {
               const provider = available.find((item) => item.id === value)
               setMediaProvider(value)
               setMediaModel(provider?.models[0] ?? '')
+              if (mode === 'audio') {
+                setMediaVoice(provider?.defaultVoice ?? '')
+              }
             }}
           />
           <Select
@@ -115,6 +130,23 @@ export const MediaHarness = () => {
             }
             onChange={setMediaModel}
           />
+          {mode === 'audio' && selectedProvider ? (
+            <Select
+              value={
+                selectedProvider.voices.includes(voice)
+                  ? voice
+                  : selectedProvider.defaultVoice
+              }
+              ariaLabel={t('mediaAudioVoice')}
+              placeholder={t('mediaAudioVoice')}
+              className={styles.modelSelect}
+              options={selectedProvider.voices.map((item) => ({
+                value: item,
+                label: item,
+              }))}
+              onChange={setMediaVoice}
+            />
+          ) : null}
         </>
       ) : null}
       <button

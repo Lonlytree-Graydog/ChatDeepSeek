@@ -76,6 +76,7 @@ test('manages media providers and returns generated image/audio without exposing
   })
   const audioProvider = await createProvider('Mock Audio', 'audio', 'mock-tts', {
     audioFormat: 'wav',
+    voices: ['female', 'male'],
     defaultVoice: 'female',
   })
   const glmProvider = await createProvider('GLM', 'audio', 'glm-tts', {
@@ -83,6 +84,7 @@ test('manages media providers and returns generated image/audio without exposing
   })
   assert.equal(glmProvider.audioFormat, 'wav')
   assert.equal(glmProvider.defaultVoice, 'female')
+  assert.deepEqual(glmProvider.voices, ['female'])
 
   const providersResponse = await fetch(`${origin}/api/media/providers`)
   const providers = await providersResponse.json()
@@ -114,12 +116,13 @@ test('manages media providers and returns generated image/audio without exposing
       model: 'mock-tts',
       kind: 'audio',
       prompt: 'hello from the test',
+      voice: 'male',
     }),
   })
   assert.equal(audioResponse.status, 200)
   assert.match(audioResponse.headers.get('content-type') ?? '', /^audio\/wav/)
   assert.deepEqual(Buffer.from(await audioResponse.arrayBuffer()), audio)
-  assert.equal(receivedBodies.audio.voice, 'female')
+  assert.equal(receivedBodies.audio.voice, 'male')
   assert.equal(receivedBodies.audio.response_format, 'wav')
 
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))

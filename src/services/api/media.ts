@@ -11,6 +11,7 @@ export type MediaProvider = {
   models: string[]
   imageSize: string
   audioFormat: 'mp3' | 'wav' | 'pcm'
+  voices: string[]
   defaultVoice: string
   configured: boolean
 }
@@ -24,6 +25,7 @@ export type MediaProviderInput = {
   apiKey?: string
   imageSize?: string
   audioFormat?: 'mp3' | 'wav' | 'pcm'
+  voices?: string[]
   defaultVoice?: string
 }
 
@@ -48,6 +50,9 @@ const isProvider = (value: unknown): value is MediaProvider =>
   typeof value.imageSize === 'string' &&
   'audioFormat' in value &&
   ['mp3', 'wav', 'pcm'].includes(value.audioFormat as string) &&
+  'voices' in value &&
+  Array.isArray(value.voices) &&
+  value.voices.every((voice) => typeof voice === 'string') &&
   'defaultVoice' in value &&
   typeof value.defaultVoice === 'string' &&
   'configured' in value &&

@@ -101,6 +101,7 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
             {stored.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
             <span>
               {stored.providerName} · {stored.model}
+              {stored.kind === 'audio' && stored.voice ? ` · ${stored.voice}` : ''}
             </span>
           </div>
           <a className={styles.download} href={url} download={fileName}>

@@ -145,6 +145,7 @@ export const MediaLibrary = () => {
                 <span className={styles.mediaKind}>
                   {media.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
                   {media.providerName} · {media.model}
+                  {media.kind === 'audio' && media.voice ? ` · ${media.voice}` : ''}
                 </span>
                 <span className={styles.mediaPrompt} title={media.prompt}>
                   {media.prompt}

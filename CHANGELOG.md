@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.4.0 - 2026-11-18
+
+- Added provider-defined available voice lists and per-generation voice selection in the composer harness.
+- Added default voice selection inside each media provider configuration.
+- Recorded the selected voice in conversation media and the local media library.
+- Preserved compatibility with providers that expose only one voice.
+
 ## 0.3.1 - 2026-11-18
 
 - Added provider-specific image size, audio format, and default voice settings.

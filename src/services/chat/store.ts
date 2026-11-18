@@ -276,6 +276,7 @@ const createMediaReply = (
     providerId: string
     providerName: string
     model: string
+    voice?: string
     prompt: string
   }
 ): AssistantMessage => ({
@@ -294,6 +295,7 @@ const createMediaReply = (
     providerId: request.providerId,
     providerName: request.providerName,
     model: request.model,
+    voice: request.voice,
     prompt: request.prompt,
   },
 })
@@ -658,6 +660,7 @@ const generateMediaReply = async (
     providerId: string
     providerName: string
     model: string
+    voice?: string
     prompt: string
   }
 ) => {
@@ -671,6 +674,7 @@ const generateMediaReply = async (
         model: request.model,
         kind: request.kind,
         prompt: request.prompt,
+        ...(request.kind === 'audio' && request.voice ? { voice: request.voice } : {}),
       },
       controller.signal
     )
@@ -681,6 +685,7 @@ const generateMediaReply = async (
       providerId: request.providerId,
       providerName: request.providerName,
       model: request.model,
+      voice: request.voice,
       prompt: request.prompt,
       mimeType:
         result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg'),
@@ -697,6 +702,7 @@ const generateMediaReply = async (
         ...reply.media,
         status: 'done',
         mediaId,
+        voice: request.voice,
         mimeType:
           result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg'),
       },
@@ -739,6 +745,7 @@ export const sendMediaMessage = (
     kind: MediaKind
     providerId: string
     model: string
+    voice?: string
     prompt: string
   }
 ) => {
@@ -803,6 +810,12 @@ export const sendMediaMessage = (
     providerId: provider.id,
     providerName: provider.name,
     model: request.model,
+    voice:
+      request.kind === 'audio'
+        ? provider.voices.includes(request.voice ?? '')
+          ? request.voice
+          : provider.defaultVoice
+        : undefined,
     prompt,
   }
   const reply = createMediaReply(mediaRequest)

@@ -72,6 +72,7 @@ export type GeneratedMediaPart = {
   providerId: string
   providerName: string
   model: string
+  voice?: string
   prompt: string
   mediaId?: string
   mimeType?: string

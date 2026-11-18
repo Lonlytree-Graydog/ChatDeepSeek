@@ -15,6 +15,19 @@ const MEDIA_PROVIDERS_PATH = '/api/media/providers'
 const MEDIA_GENERATE_PATH = '/api/media/generate'
 const MAX_JSON_BODY = 128 * 1024
 const MAX_MEDIA_BYTES = 64 * 1024 * 1024
+const OPENAI_COMPATIBLE_VOICES = [
+  'alloy',
+  'ash',
+  'ballad',
+  'coral',
+  'echo',
+  'fable',
+  'nova',
+  'onyx',
+  'sage',
+  'shimmer',
+  'verse',
+]
 
 const runtime = {
   distDir: DEFAULT_DIST_DIR,
@@ -204,6 +217,16 @@ const normalizeProviderUrl = (value) => {
 
 const mediaProviderDefaults = (provider) => {
   const isBigModel = new URL(provider.baseUrl).hostname.endsWith('bigmodel.cn')
+  const voices =
+    Array.isArray(provider.voices) && provider.voices.length > 0
+      ? provider.voices
+      : isBigModel
+        ? ['female']
+        : OPENAI_COMPATIBLE_VOICES
+  const requestedVoice =
+    typeof provider.defaultVoice === 'string' && provider.defaultVoice.trim()
+      ? provider.defaultVoice.trim()
+      : ''
   return {
     imageSize:
       typeof provider.imageSize === 'string' && provider.imageSize.trim()
@@ -214,12 +237,8 @@ const mediaProviderDefaults = (provider) => {
       : isBigModel
         ? 'wav'
         : 'mp3',
-    defaultVoice:
-      typeof provider.defaultVoice === 'string' && provider.defaultVoice.trim()
-        ? provider.defaultVoice.trim()
-        : isBigModel
-          ? 'female'
-          : 'alloy',
+    voices,
+    defaultVoice: voices.includes(requestedVoice) ? requestedVoice : voices[0],
   }
 }
 
@@ -264,6 +283,23 @@ const parseProviderBody = (body, existing) => {
   if (!name || !kind || !baseUrl || models.length === 0 || !apiKey) {
     throw new Error('Provider name, type, URL, model, and API Key are required')
   }
+  const inferred = mediaProviderDefaults({ baseUrl })
+  const voices = [
+    ...new Set(
+      (Array.isArray(body.voices) ? body.voices : [])
+        .flatMap((voice) => (typeof voice === 'string' ? voice.split(',') : []))
+        .map((voice) => voice.trim())
+        .filter(Boolean)
+    ),
+  ]
+  const selectedVoices = voices.length > 0 ? voices : existing?.voices || inferred.voices
+  const requestedVoice =
+    typeof body.defaultVoice === 'string' && body.defaultVoice.trim()
+      ? body.defaultVoice.trim()
+      : existing?.defaultVoice || inferred.defaultVoice
+  const defaultVoice = selectedVoices.includes(requestedVoice)
+    ? requestedVoice
+    : selectedVoices[0]
   return {
     id: existing?.id || `media-${randomUUID()}`,
     name,
@@ -279,11 +315,8 @@ const parseProviderBody = (body, existing) => {
         ? body.audioFormat
         : existing?.audioFormat ||
           mediaProviderDefaults({ baseUrl }).audioFormat,
-    defaultVoice:
-      typeof body.defaultVoice === 'string' && body.defaultVoice.trim()
-        ? body.defaultVoice.trim()
-        : existing?.defaultVoice ||
-          mediaProviderDefaults({ baseUrl }).defaultVoice,
+    voices: selectedVoices,
+    defaultVoice,
     apiKey,
   }
 }

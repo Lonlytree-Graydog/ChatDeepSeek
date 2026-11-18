@@ -16,6 +16,7 @@ export type GeneratedMedia = {
   providerId: string
   providerName: string
   model: string
+  voice?: string
   prompt: string
   mimeType: string
   blob: Blob
