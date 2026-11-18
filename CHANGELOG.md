@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0 - 2026-11-18
+
+- Added chat multi-select with bulk pin, unpin, select-all, and permanent delete.
+- Added per-chat Rename, Pin/Unpin, Multi-select, and Delete actions to the conversation menu.
+- Added persistent pinned-chat grouping above date-based history groups.
+- Fixed native video fullscreen requests in Electron for the local app origin.
+- Released stale media-library object URLs when the library closes.
+- Kept the multi-select control in the history header so the application name remains fully visible.
+
 ## 0.6.3 - 2026-11-18
 
 - Fixed Zhipu CogVideoX video generation to use `/videos/generations` and `/async-result/{id}`.

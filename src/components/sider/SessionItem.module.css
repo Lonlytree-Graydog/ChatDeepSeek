@@ -16,6 +16,14 @@
     color: var(--dsw-alias-brand-primary-invert);
   }
 
+  &.selectionMode {
+    cursor: pointer;
+  }
+
+  &.selected {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
   @media (hover: hover) {
     &:not(.active):hover {
       background-color: var(--dsw-specific-sidebar-nav-item-hover);
@@ -37,6 +45,25 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   line-height: 18px;
+}
+
+.selectCheckbox {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  margin-right: 8px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  color: var(--dsw-static-neutral-bluish-00);
+}
+
+.selectCheckboxChecked {
+  border-color: var(--dsw-alias-button-primary-fill);
+  background-color: var(--dsw-alias-button-primary-fill);
 }
 
 .action {

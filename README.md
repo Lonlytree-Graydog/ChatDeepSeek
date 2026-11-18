@@ -43,13 +43,15 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.6.3-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.7.0-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+
+Immutable release archives live under `release-stable/`. The second stable release is `0.7.0-second-stable`.
 
 On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
 
 ## Features
 
-- Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
+- Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. Conversation menus include Rename, Pin/Unpin, Multi-select, and Delete. Multi-select supports bulk pin, unpin, select-all, and permanent deletion. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.

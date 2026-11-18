@@ -199,20 +199,26 @@ const configurePermissions = () => {
     isLocalUrl(requestingUrl) &&
     mediaTypes.length === 1 &&
     mediaTypes[0] === 'audio'
+  const isLocalFullscreenRequest = (permission, requestingUrl) =>
+    (permission === 'fullscreen' || permission === 'automatic-fullscreen') &&
+    isLocalUrl(requestingUrl)
 
   session.defaultSession.setPermissionCheckHandler(
     (_webContents, permission, requestingOrigin, details) =>
-      permission === 'media' &&
-      requestingOrigin === backendOrigin &&
-      Array.isArray(details.mediaTypes) &&
-      details.mediaTypes.length === 1 &&
-      details.mediaTypes[0] === 'audio'
+      ((permission === 'fullscreen' || permission === 'automatic-fullscreen') &&
+        requestingOrigin === backendOrigin) ||
+      (permission === 'media' &&
+        requestingOrigin === backendOrigin &&
+        Array.isArray(details.mediaTypes) &&
+        details.mediaTypes.length === 1 &&
+        details.mediaTypes[0] === 'audio')
   )
   session.defaultSession.setPermissionRequestHandler(
     (_webContents, permission, callback, details) => {
       callback(
-        permission === 'media' &&
-          isLocalAudioRequest(details.requestingUrl, details.mediaTypes ?? [])
+        isLocalFullscreenRequest(permission, details.requestingUrl) ||
+          (permission === 'media' &&
+            isLocalAudioRequest(details.requestingUrl, details.mediaTypes ?? []))
       )
     }
   )

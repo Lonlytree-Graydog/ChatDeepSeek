@@ -40,9 +40,12 @@ export const MediaLibrary = () => {
 
   useEffect(() => {
     if (!open) {
+      setGallery([])
       return
     }
     let cancelled = false
+    const urls = new Set<string>()
+    const trackedUrls = objectUrls.current
     setError(null)
     void loadGeneratedMedia()
       .then((items) => {
@@ -51,7 +54,8 @@ export const MediaLibrary = () => {
         }
         const next = items.map((item) => {
           const url = URL.createObjectURL(item.blob)
-          objectUrls.current.add(url)
+          urls.add(url)
+          trackedUrls.add(url)
           return { ...item, url }
         })
         setGallery(next)
@@ -63,6 +67,10 @@ export const MediaLibrary = () => {
       })
     return () => {
       cancelled = true
+      for (const url of urls) {
+        URL.revokeObjectURL(url)
+        trackedUrls.delete(url)
+      }
     }
   }, [open, t])
 

@@ -148,6 +148,30 @@ export const renameSession = async (id: string, title: string): Promise<void> =>
   ])
 }
 
+/** 批量更新置顶状态；会话详情与列表摘要保持同一事务。 */
+export const setSessionsPinned = async (ids: string[], pinned: boolean): Promise<void> => {
+  const tx = (await getDB()).transaction(['sessions', 'sessionSummaries'], 'readwrite')
+  await Promise.all([
+    (async () => {
+      try {
+        for (const id of ids) {
+          const session = await tx.objectStore('sessions').get(id)
+          if (!session) {
+            continue
+          }
+          const next = { ...session, ...(pinned ? { pinned: true } : { pinned: undefined }) }
+          await tx.objectStore('sessions').put(next)
+          await tx.objectStore('sessionSummaries').put(storedSummary(next))
+        }
+      } catch (error) {
+        abortTransaction(tx)
+        throw error
+      }
+    })(),
+    tx.done,
+  ])
+}
+
 /** 删除会话，仅清理已无会话引用的本地原件；远端文件不删。 */
 export const deleteSession = async (sessionId: string): Promise<void> => {
   const tx = (await getDB()).transaction(['sessions', 'sessionSummaries', 'files'], 'readwrite')

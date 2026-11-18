@@ -436,6 +436,26 @@ export const IconBrowseWarningOutline16 = () => (
   </svg>
 )
 
+export const IconPinOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M5.1 1.75H10.9L10.15 5.4L12.8 8.05H3.2L5.85 5.4L5.1 1.75Z"
+      stroke="currentColor"
+      strokeLinejoin="round"
+    />
+    <path d="M8 8.05V14.25" stroke="currentColor" strokeLinecap="round" />
+  </svg>
+)
+
+export const IconMultiSelectOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="3.1" cy="4.5" r="1.35" stroke="currentColor" />
+    <path d="M6 4.5H12.8M13.1 3.2V5.8" stroke="currentColor" strokeLinecap="round" />
+    <circle cx="3.1" cy="11.5" r="1.35" stroke="currentColor" />
+    <path d="M6 11.5H12.8M13.1 10.2V12.8" stroke="currentColor" strokeLinecap="round" />
+  </svg>
+)
+
 export const IconCheckedOutline14 = () => (
   <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

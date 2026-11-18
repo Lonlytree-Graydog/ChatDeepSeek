@@ -97,7 +97,9 @@ export const useChatStore = create<ChatState>(() => ({
 const { getState: get, setState: set } = useChatStore
 
 const sortSessions = (sessions: SessionSummary[]) =>
-  [...sessions].sort((a, b) => b.updatedAt - a.updatedAt)
+  [...sessions].sort(
+    (a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)) || b.updatedAt - a.updatedAt
+  )
 
 const getSession = (id: string) => {
   const cache = get().sessionCache
@@ -110,7 +112,10 @@ const getStreamController = (id: string) => {
 }
 
 const sameSummary = (a: SessionSummary, b: SessionSummary) =>
-  a.title === b.title && a.createdAt === b.createdAt && a.updatedAt === b.updatedAt
+  a.title === b.title &&
+  a.createdAt === b.createdAt &&
+  a.updatedAt === b.updatedAt &&
+  Boolean(a.pinned) === Boolean(b.pinned)
 
 const sessionAccess = new Map<string, number>()
 const unsavedSessions = new Set<string>()
@@ -533,6 +538,45 @@ export const removeSession = (id: string): Promise<boolean> => {
   const task = removeSessionData(id).finally(() => deletionTasks.delete(task))
   deletionTasks.add(task)
   return task
+}
+
+/** 按选择顺序逐个删除，返回未能删除的会话 ID。 */
+export const removeSessions = async (ids: string[]): Promise<string[]> => {
+  const failed: string[] = []
+  for (const id of ids) {
+    if (!(await removeSession(id))) {
+      failed.push(id)
+    }
+  }
+  return failed
+}
+
+/** 批量置顶或取消置顶，不改变会话最后更新时间。 */
+export const setSessionsPinned = async (ids: string[], pinned: boolean): Promise<boolean> => {
+  if (get().importingHistory || ids.length === 0) {
+    return false
+  }
+  const selected = new Set(ids)
+  try {
+    await db.setSessionsPinned([...selected], pinned)
+    set((state) => ({
+      sessions: sortSessions(
+        state.sessions.map((session) =>
+          selected.has(session.id) ? { ...session, pinned: pinned || undefined } : session
+        )
+      ),
+      sessionCache: Object.fromEntries(
+        Object.entries(state.sessionCache).map(([id, session]) => [
+          id,
+          selected.has(id) ? { ...session, pinned: pinned || undefined } : session,
+        ])
+      ),
+    }))
+    return true
+  } catch (error) {
+    db.reportStorageError('pin sessions')(error)
+    return false
+  }
 }
 
 const removeSessionData = async (id: string): Promise<boolean> => {
