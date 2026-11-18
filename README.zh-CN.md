@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.6.2-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.6.3-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、生成媒体、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；下次启动时，空目录会接收当前数据的迁移副本，已有 ChatDeepSeek 数据的目录会直接复用。首次升级还会自动沿用已有 IndexedDB 的 Origin，避免端口变化后丢失旧数据。
 
@@ -53,6 +53,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
 - 输入框底部的 Harness 可手动切换图片、音频或视频厂商、模型；媒体厂商使用兼容 OpenAI Images、Audio Speech 或异步 Videos 的接口。生成过程直接显示在当前对话中，成功结果同时自动保存到本地媒体库。
+- 智谱 / BigModel 的 CogVideoX 视频厂商会自动使用其 `/videos/generations` 与 `/async-result/{id}` 原生任务流程。
 - 对话内和媒体库中的图片都支持点击放大预览。
 - 一次可选择生成 1–4 个独立图片或视频。成功结果会分别显示在对话中，并逐个自动保存到媒体库；部分失败不会丢弃已经生成成功的结果。
 - 图片和视频分辨率可直接在对话选择栏中选择预设，或填写自定义宽 × 高；视频厂商还可配置默认时长和 MP4/WebM 偏好。

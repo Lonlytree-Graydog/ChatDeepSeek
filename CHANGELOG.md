@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.3 - 2026-11-18
+
+- Fixed Zhipu CogVideoX video generation to use `/videos/generations` and `/async-result/{id}`.
+- Added automatic Zhipu/BigModel video adapter selection while preserving the OpenAI-compatible Videos flow.
+
 ## 0.6.2 - 2026-11-18
 
 - Added a collapsible media control bar with a compact composer layout.

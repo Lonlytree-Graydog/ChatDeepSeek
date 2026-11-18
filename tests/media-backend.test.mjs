@@ -14,7 +14,7 @@ const audio = Buffer.from('ID3mock-audio-data')
 const video = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex')
 
 test('manages media providers and returns image/audio/video without exposing keys', async (t) => {
-  const receivedBodies = { image: null, audio: null, video: null }
+  const receivedBodies = { image: null, audio: null, video: null, zhipuVideo: null }
   const mockProvider = http.createServer(async (request, response) => {
     const chunks = []
     for await (const _chunk of request) {
@@ -43,10 +43,45 @@ test('manages media providers and returns image/audio/video without exposing key
       response.end(JSON.stringify({ id: 'video-1', status: 'completed' }))
       return
     }
+    if (request.url === '/v1/videos/generations' && request.method === 'POST') {
+      receivedBodies.zhipuVideo = requestBody
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          id: 'glm-video-1',
+          model: 'cogvideox-flash',
+          task_status: 'PROCESSING',
+          video_result: null,
+        })
+      )
+      return
+    }
+    if (request.url === '/v1/async-result/glm-video-1') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          id: 'glm-video-1',
+          model: 'cogvideox-flash',
+          task_status: 'SUCCESS',
+          video_result: [
+            {
+              url: `http://${request.headers.host}/v1/glm-video.mp4`,
+              cover_image_url: 'https://example.com/cover.jpg',
+            },
+          ],
+        })
+      )
+      return
+    }
+    if (request.url === '/v1/glm-video.mp4') {
+      response.writeHead(200, { 'Content-Type': 'video/mp4' })
+      response.end(video)
+      return
+    }
     if (request.url === '/v1/videos' && request.method === 'POST') {
       receivedBodies.video = requestBody
       response.writeHead(200, { 'Content-Type': 'application/json' })
-      response.end(JSON.stringify({ id: 'video-1', status: 'queued' }))
+      response.end(JSON.stringify({ id: 'video-1', status: 'completed' }))
       return
     }
     response.writeHead(404)
@@ -107,10 +142,15 @@ test('manages media providers and returns image/audio/video without exposing key
     videoDuration: '8',
     videoFormat: 'webm',
   })
+  const zhipuVideoProvider = await createProvider('GLM Video', 'video', 'cogvideox-flash', {
+    videoSize: '1280x720',
+    videoDuration: '8',
+    videoFormat: 'mp4',
+  })
 
   const providersResponse = await fetch(`${origin}/api/media/providers`)
   const providers = await providersResponse.json()
-  assert.equal(providers.providers.length, 4)
+  assert.equal(providers.providers.length, 5)
   assert.equal(JSON.stringify(providers).includes('image-key'), false)
   assert.equal(JSON.stringify(providers).includes('audio-key'), false)
 
@@ -181,7 +221,25 @@ test('manages media providers and returns image/audio/video without exposing key
   assert.equal(receivedBodies.video.seconds, '8')
   assert.equal(receivedBodies.video.format, 'webm')
 
+  const zhipuVideoResponse = await fetch(`${origin}/api/media/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      providerId: zhipuVideoProvider.id,
+      model: 'cogvideox-flash',
+      kind: 'video',
+      prompt: 'a short moving landscape',
+      size: '720x480',
+    }),
+  })
+  assert.equal(zhipuVideoResponse.status, 200)
+  assert.match(zhipuVideoResponse.headers.get('content-type') ?? '', /^video\/mp4/)
+  assert.deepEqual(Buffer.from(await zhipuVideoResponse.arrayBuffer()), video)
+  assert.equal(receivedBodies.zhipuVideo.model, 'cogvideox-flash')
+  assert.equal(receivedBodies.zhipuVideo.size, '720x480')
+  assert.equal(receivedBodies.zhipuVideo.duration, 8)
+
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
-  assert.equal(stored.mediaProviders.length, 4)
+  assert.equal(stored.mediaProviders.length, 5)
 })

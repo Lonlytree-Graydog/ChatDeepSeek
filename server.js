@@ -522,7 +522,90 @@ const fetchVideoAsset = async (value, provider, signal, accept) => {
   }
 }
 
+const isZhipuVideoProvider = (provider, model) => {
+  if (/^cogvideo/i.test(model)) {
+    return true
+  }
+  const hostname = new URL(provider.baseUrl).hostname
+  return hostname === 'bigmodel.cn' || hostname.endsWith('.bigmodel.cn')
+}
+
+const zhipuVideoResultUrl = (payload) => {
+  const value = payload?.video_result?.[0]?.url
+  return typeof value === 'string' && value.trim() ? value.trim() : ''
+}
+
+const generateZhipuVideoMedia = async ({ provider, model, prompt, size, signal }) => {
+  const headers = {
+    Authorization: `Bearer ${provider.apiKey}`,
+    'Content-Type': 'application/json',
+  }
+  const createResponse = await fetch(
+    mediaEndpoint(provider.baseUrl, 'videos/generations'),
+    {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({
+        model,
+        prompt,
+        size:
+          typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize,
+        duration: Number(provider.videoDuration) || 4,
+      }),
+      signal,
+    }
+  )
+  if (!createResponse.ok) {
+    throw new MediaProviderRequestError(
+      createResponse.status,
+      await mediaErrorMessage(createResponse)
+    )
+  }
+  let payload = await createResponse.json()
+  const videoId = typeof payload?.id === 'string' ? payload.id.trim() : ''
+  if (!videoId) {
+    throw new MediaProviderRequestError(
+      502,
+      'Zhipu video provider returned no task ID',
+      'invalid_media_response'
+    )
+  }
+
+  for (;;) {
+    const status = String(payload?.task_status ?? '').toUpperCase()
+    if (status === 'SUCCESS') {
+      const url = zhipuVideoResultUrl(payload)
+      if (!url) {
+        throw new MediaProviderRequestError(
+          502,
+          'Zhipu video task completed without a video URL',
+          'invalid_media_response'
+        )
+      }
+      return fetchVideoAsset(url, provider, signal, 'video/mp4')
+    }
+    if (status === 'FAIL' || status === 'FAILED') {
+      videoJobError(payload)
+    }
+    await wait(1_500, signal)
+    const statusResponse = await fetch(
+      mediaEndpoint(provider.baseUrl, `async-result/${encodeURIComponent(videoId)}`),
+      { headers: { Authorization: `Bearer ${provider.apiKey}` }, signal }
+    )
+    if (!statusResponse.ok) {
+      throw new MediaProviderRequestError(
+        statusResponse.status,
+        await mediaErrorMessage(statusResponse)
+      )
+    }
+    payload = await statusResponse.json()
+  }
+}
+
 const generateVideoMedia = async ({ provider, model, prompt, size, signal }) => {
+  if (isZhipuVideoProvider(provider, model)) {
+    return generateZhipuVideoMedia({ provider, model, prompt, size, signal })
+  }
   const headers = {
     Authorization: `Bearer ${provider.apiKey}`,
     'Content-Type': 'application/json',
