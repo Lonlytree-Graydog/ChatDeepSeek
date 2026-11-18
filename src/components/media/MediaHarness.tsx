@@ -12,6 +12,7 @@ import {
 import {
   openMediaLibrary,
   setComposerMode,
+  setMediaImageCount,
   setMediaModel,
   setMediaProvider,
   setMediaVoice,
@@ -28,6 +29,7 @@ export const MediaHarness = () => {
   const providerId = useMediaComposer((state) => state.providerId)
   const model = useMediaComposer((state) => state.model)
   const voice = useMediaComposer((state) => state.voice)
+  const imageCount = useMediaComposer((state) => state.imageCount)
   const providers = useMediaProviders((state) => state.providers)
   const loaded = useMediaProviders((state) => state.loaded)
   const available = useMemo(
@@ -145,6 +147,18 @@ export const MediaHarness = () => {
                 label: item,
               }))}
               onChange={setMediaVoice}
+            />
+          ) : null}
+          {mode === 'image' ? (
+            <Select
+              value={String(imageCount)}
+              ariaLabel={t('mediaImageCount')}
+              className={styles.modelSelect}
+              options={[1, 2, 3, 4].map((count) => ({
+                value: String(count),
+                label: t('mediaImageCountOption', { count }),
+              }))}
+              onChange={(value) => setMediaImageCount(Number(value))}
             />
           ) : null}
         </>

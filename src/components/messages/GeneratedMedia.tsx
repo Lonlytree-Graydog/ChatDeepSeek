@@ -15,32 +15,46 @@ import styles from './GeneratedMedia.module.css'
 
 export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) => {
   const t = useTranslate()
-  const [stored, setStored] = useState<GeneratedMedia | null>(null)
-  const [url, setUrl] = useState<string | null>(null)
-  const [preview, setPreview] = useState(false)
+  const [items, setItems] = useState<{ stored: GeneratedMedia; url: string }[]>([])
+  const [preview, setPreview] = useState<{ stored: GeneratedMedia; url: string } | null>(null)
+  const mediaIds =
+    media.mediaIds && media.mediaIds.length > 0
+      ? media.mediaIds
+      : media.mediaId
+        ? [media.mediaId]
+        : []
+  const mediaIdsKey = mediaIds.join(',')
 
   useEffect(() => {
-    if (media.status !== 'done' || !media.mediaId) {
+    if (media.status !== 'done' || !mediaIdsKey) {
       return
     }
     let cancelled = false
-    void loadGeneratedMediaById(media.mediaId).then((value) => {
-      if (!cancelled && value) {
-        const nextUrl = URL.createObjectURL(value.blob)
-        setStored(value)
-        setUrl(nextUrl)
+    const urls: string[] = []
+    void Promise.all(mediaIdsKey.split(',').map((id) => loadGeneratedMediaById(id))).then(
+      (values) => {
+        if (cancelled) {
+          return
+        }
+        const next = values.flatMap((value) => {
+          if (!value) {
+            return []
+          }
+          const url = URL.createObjectURL(value.blob)
+          urls.push(url)
+          return [{ stored: value, url }]
+        })
+        setItems(next)
       }
-    })
+    )
     return () => {
       cancelled = true
-      setUrl((current) => {
-        if (current) {
-          URL.revokeObjectURL(current)
-        }
-        return null
-      })
+      for (const url of urls) {
+        URL.revokeObjectURL(url)
+      }
+      setItems([])
     }
-  }, [media.mediaId, media.status])
+  }, [media.status, mediaIdsKey])
 
   useEffect(() => {
     if (!preview) {
@@ -48,7 +62,7 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        setPreview(false)
+      setPreview(null)
       }
     }
     document.addEventListener('keydown', onKeyDown)
@@ -62,7 +76,11 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
           {media.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
         </div>
         <div>
-          <div className={styles.pendingTitle}>{t('mediaGenerating')}</div>
+          <div className={styles.pendingTitle}>
+            {media.kind === 'image' && (media.requestedCount ?? 1) > 1
+              ? t('mediaGeneratingCount', { count: media.requestedCount ?? 1 })
+              : t('mediaGenerating')}
+          </div>
           <div className={styles.meta}>
             {media.providerName} · {media.model}
           </div>
@@ -71,44 +89,77 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
     )
   }
 
-  if (media.status !== 'done' || !stored || !url) {
+  if (media.status !== 'done' || items.length === 0) {
     return null
   }
 
-  const fileName = `chatdeepseek-${stored.kind}-${stored.createdAt}.${mediaFileExtension(stored)}`
+  const audioItem = items[0]
+  const imageItems = items.filter((item) => item.stored.kind === 'image')
+  const first = items[0].stored
+  const fileName = (stored: GeneratedMedia) =>
+    `chatdeepseek-${stored.kind}-${stored.createdAt}.${mediaFileExtension(stored)}`
 
   return (
     <>
-      <div className={styles.media}>
-        {stored.kind === 'image' ? (
-          <button
-            type="button"
-            className={styles.imageButton}
-            aria-label={t('mediaEnlarge')}
-            onClick={() => setPreview(true)}
-          >
-            <img src={url} alt={stored.prompt} />
-            <span className={styles.enlargeHint}>{t('mediaEnlarge')}</span>
-          </button>
+      <div className={media.kind === 'image' && items.length > 1 ? styles.multiMedia : styles.media}>
+        {media.kind === 'image' ? (
+          <div className={items.length > 1 ? styles.imageGrid : styles.singleImage}>
+            {imageItems.map((item) => (
+              <div key={item.stored.id} className={styles.imageItem}>
+                <button
+                  type="button"
+                  className={styles.imageButton}
+                  aria-label={t('mediaEnlarge')}
+                  onClick={() => setPreview(item)}
+                >
+                  <img src={item.url} alt={item.stored.prompt} />
+                  <span className={styles.enlargeHint}>{t('mediaEnlarge')}</span>
+                </button>
+                <a
+                  className={styles.itemDownload}
+                  href={item.url}
+                  download={fileName(item.stored)}
+                >
+                  <IconDownloadOutline16 />
+                  {t('mediaDownload')}
+                </a>
+              </div>
+            ))}
+          </div>
         ) : (
           <div className={styles.audio}>
             <IconAudioWaveOutline16 />
-            <audio controls preload="metadata" src={url} />
+            <audio controls preload="metadata" src={audioItem.url} />
           </div>
         )}
         <div className={styles.footer}>
           <div className={styles.meta}>
-            {stored.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
+            {first.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
             <span>
-              {stored.providerName} · {stored.model}
-              {stored.kind === 'audio' && stored.voice ? ` · ${stored.voice}` : ''}
+              {first.providerName} · {first.model}
+              {first.kind === 'audio' && first.voice ? ` · ${first.voice}` : ''}
             </span>
           </div>
-          <a className={styles.download} href={url} download={fileName}>
-            <IconDownloadOutline16 />
-            {t('mediaDownload')}
-          </a>
+          {media.kind === 'audio' ? (
+            <a
+              className={styles.download}
+              href={audioItem.url}
+              download={fileName(audioItem.stored)}
+            >
+              <IconDownloadOutline16 />
+              {t('mediaDownload')}
+            </a>
+          ) : null}
         </div>
+        {media.failureCount ? (
+          <div className={styles.partialError}>
+            {t('mediaPartialFailure', {
+              count: media.failureCount,
+              total: media.requestedCount ?? items.length + media.failureCount,
+              message: media.failureMessage ?? '',
+            })}
+          </div>
+        ) : null}
       </div>
       {preview
         ? createPortal(
@@ -119,7 +170,7 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
               aria-label={t('mediaPreview')}
               onMouseDown={(event) => {
                 if (event.target === event.currentTarget) {
-                  setPreview(false)
+                  setPreview(null)
                 }
               }}
             >
@@ -129,9 +180,9 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
                 tone="primary"
                 icon={<IconCloseOutline16 />}
                 tooltip={t('close')}
-                onClick={() => setPreview(false)}
+                onClick={() => setPreview(null)}
               />
-              <img src={url} alt={stored.prompt} />
+              <img src={preview.url} alt={preview.stored.prompt} />
             </div>,
             document.body
           )

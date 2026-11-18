@@ -10,6 +10,7 @@ import {
   type MediaProviderInput,
 } from '../../services/api/media.js'
 import { useTranslate } from '../../i18n/index.js'
+import { setMediaLabelsExpanded, useSettings } from '../../services/settings.js'
 import { Button } from '../base/Button.js'
 import { IconEditOutline16, IconTrashOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
@@ -46,6 +47,7 @@ export const MediaProviderSettings = () => {
   const t = useTranslate()
   const providers = useMediaProviders((state) => state.providers)
   const loading = useMediaProviders((state) => state.loading)
+  const labelsExpanded = useSettings((state) => state.mediaLabelsExpanded)
   const [draft, setDraft] = useState<ProviderDraft | null>(null)
   const [deleting, setDeleting] = useState<MediaProvider | null>(null)
   const [busy, setBusy] = useState(false)
@@ -126,6 +128,22 @@ export const MediaProviderSettings = () => {
   return (
     <>
       <div className={styles.mediaProviders}>
+        <div className={styles.mediaDisplaySetting}>
+          <div>
+            <div className={styles.label}>{t('mediaLibraryLabels')}</div>
+            <div className={styles.description}>{t('mediaLibraryLabelsDescription')}</div>
+          </div>
+          <Select
+            value={labelsExpanded ? 'expanded' : 'compact'}
+            ariaLabel={t('mediaLibraryLabels')}
+            className={styles.mediaLabelSelect}
+            options={[
+              { value: 'compact', label: t('mediaLibraryLabelsCompact') },
+              { value: 'expanded', label: t('mediaLibraryLabelsExpanded') },
+            ]}
+            onChange={(value) => setMediaLabelsExpanded(value === 'expanded')}
+          />
+        </div>
         <div className={styles.mediaProviderHeader}>
           <div>
             <div className={styles.label}>{t('mediaProviders')}</div>

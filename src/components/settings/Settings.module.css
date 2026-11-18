@@ -323,6 +323,26 @@
   flex-direction: column;
 }
 
+.mediaDisplaySetting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0 16px;
+  box-shadow: inset 0 -1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
+
+  > div:first-child {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+}
+
+.mediaLabelSelect {
+  flex-shrink: 0;
+}
+
 .mediaProviderHeader {
   display: flex;
   align-items: flex-start;
@@ -614,6 +634,11 @@
   }
 
   .mediaProviderHeader {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .mediaDisplaySetting {
     align-items: stretch;
     flex-direction: column;
   }

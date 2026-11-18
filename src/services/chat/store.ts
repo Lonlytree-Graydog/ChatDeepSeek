@@ -277,6 +277,7 @@ const createMediaReply = (
     providerName: string
     model: string
     voice?: string
+    count?: number
     prompt: string
   }
 ): AssistantMessage => ({
@@ -296,6 +297,7 @@ const createMediaReply = (
     providerName: request.providerName,
     model: request.model,
     voice: request.voice,
+    requestedCount: request.kind === 'image' ? Math.min(4, Math.max(1, request.count ?? 1)) : 1,
     prompt: request.prompt,
   },
 })
@@ -661,6 +663,7 @@ const generateMediaReply = async (
     providerName: string
     model: string
     voice?: string
+    count?: number
     prompt: string
   }
 ) => {
@@ -668,30 +671,57 @@ const generateMediaReply = async (
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   let reply = initial
   try {
-    const result = await generateMedia(
-      {
-        providerId: request.providerId,
-        model: request.model,
-        kind: request.kind,
-        prompt: request.prompt,
-        ...(request.kind === 'audio' && request.voice ? { voice: request.voice } : {}),
-      },
-      controller.signal
-    )
-    const mediaId = createId()
-    await db.saveGeneratedMedia({
-      id: mediaId,
-      kind: request.kind,
-      providerId: request.providerId,
-      providerName: request.providerName,
-      model: request.model,
-      voice: request.voice,
-      prompt: request.prompt,
-      mimeType:
-        result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg'),
-      blob: result.blob,
-      createdAt: Date.now(),
-    })
+    const count = request.kind === 'image' ? Math.min(4, Math.max(1, request.count ?? 1)) : 1
+    const successes: { index: number; mediaId: string; mimeType: string }[] = []
+    const failures: string[] = []
+    let nextIndex = 0
+    const worker = async () => {
+      while (true) {
+        const index = nextIndex++
+        if (index >= count) {
+          return
+        }
+        controller.signal.throwIfAborted()
+        try {
+          const result = await generateMedia(
+            {
+              providerId: request.providerId,
+              model: request.model,
+              kind: request.kind,
+              prompt: request.prompt,
+              ...(request.kind === 'audio' && request.voice ? { voice: request.voice } : {}),
+            },
+            controller.signal
+          )
+          const mediaId = createId()
+          const mimeType =
+            result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg')
+          await db.saveGeneratedMedia({
+            id: mediaId,
+            kind: request.kind,
+            providerId: request.providerId,
+            providerName: request.providerName,
+            model: request.model,
+            voice: request.voice,
+            prompt: request.prompt,
+            mimeType,
+            blob: result.blob,
+            createdAt: Date.now() + index,
+          })
+          successes.push({ index, mediaId, mimeType })
+        } catch (error) {
+          if (controller.signal.aborted) {
+            throw error
+          }
+          failures.push(error instanceof Error ? error.message : String(error))
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: Math.min(2, count) }, () => worker()))
+    successes.sort((a, b) => a.index - b.index)
+    if (successes.length === 0) {
+      throw new Error(failures[0] || 'Media generation failed')
+    }
     if (!reply.media) {
       throw new Error('Media reply state is missing')
     }
@@ -701,10 +731,12 @@ const generateMediaReply = async (
       media: {
         ...reply.media,
         status: 'done',
-        mediaId,
+        mediaId: successes[0].mediaId,
+        mediaIds: successes.map((item) => item.mediaId),
+        failureCount: failures.length || undefined,
+        failureMessage: failures[0],
         voice: request.voice,
-        mimeType:
-          result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg'),
+        mimeType: successes[0].mimeType,
       },
     }
     updateSession(sessionId, (session) => ({
@@ -746,6 +778,7 @@ export const sendMediaMessage = (
     providerId: string
     model: string
     voice?: string
+    count?: number
     prompt: string
   }
 ) => {
@@ -816,6 +849,7 @@ export const sendMediaMessage = (
           ? request.voice
           : provider.defaultVoice
         : undefined,
+    count: request.kind === 'image' ? Math.min(4, Math.max(1, request.count ?? 1)) : 1,
     prompt,
   }
   const reply = createMediaReply(mediaRequest)

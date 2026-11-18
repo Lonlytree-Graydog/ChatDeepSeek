@@ -8,6 +8,7 @@ type MediaState = {
   providerId: string
   model: string
   voice: string
+  imageCount: number
   libraryOpen: boolean
 }
 
@@ -15,6 +16,7 @@ const MODE_KEY = 'chat-deepseek:media-mode'
 const PROVIDER_KEY = 'chat-deepseek:media-provider'
 const MODEL_KEY = 'chat-deepseek:media-model'
 const VOICE_KEY = 'chat-deepseek:media-voice'
+const IMAGE_COUNT_KEY = 'chat-deepseek:media-image-count'
 
 const read = (key: string) => {
   try {
@@ -42,6 +44,9 @@ export const useMediaComposer = create<MediaState>(() => ({
   providerId: read(PROVIDER_KEY),
   model: read(MODEL_KEY),
   voice: read(VOICE_KEY),
+  imageCount: [1, 2, 3, 4].includes(Number(read(IMAGE_COUNT_KEY)))
+    ? Number(read(IMAGE_COUNT_KEY))
+    : 1,
   libraryOpen: false,
 }))
 
@@ -63,6 +68,12 @@ export const setMediaModel = (model: string) => {
 export const setMediaVoice = (voice: string) => {
   write(VOICE_KEY, voice)
   useMediaComposer.setState({ voice })
+}
+
+export const setMediaImageCount = (imageCount: number) => {
+  const normalized = Math.min(4, Math.max(1, Math.round(imageCount)))
+  write(IMAGE_COUNT_KEY, String(normalized))
+  useMediaComposer.setState({ imageCount: normalized })
 }
 
 export const openMediaLibrary = () => {

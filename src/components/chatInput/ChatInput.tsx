@@ -67,6 +67,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const mediaProviderId = useMediaComposer((state) => state.providerId)
   const mediaModel = useMediaComposer((state) => state.model)
   const mediaVoice = useMediaComposer((state) => state.voice)
+  const mediaImageCount = useMediaComposer((state) => state.imageCount)
   const providers = useMediaProviders((state) => state.providers)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -190,6 +191,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           providerId: provider.id,
           model: mediaModel,
           voice: mediaVoice,
+          count: mediaImageCount,
           prompt,
         })
       ) {

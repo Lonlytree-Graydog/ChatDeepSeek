@@ -22,6 +22,7 @@ type Settings = {
   location: UserLocation | null
   ttsVoice: TtsVoice
   documentParseMode: DocumentParseMode
+  mediaLabelsExpanded: boolean
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
@@ -33,6 +34,7 @@ const KEYS = {
   themePreference: 'chat-demo:theme-preference',
   ttsVoice: 'chat-demo:tts-voice',
   documentParseMode: 'chat-demo:document-parse-mode',
+  mediaLabelsExpanded: 'chat-demo:media-labels-expanded',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
@@ -118,6 +120,7 @@ export const useSettings = create<Settings>(() => ({
   themePreference: initialThemePreference(),
   ttsVoice: initialTtsVoice(),
   documentParseMode: initialDocumentParseMode(),
+  mediaLabelsExpanded: read(KEYS.mediaLabelsExpanded) === 'true',
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
@@ -147,6 +150,11 @@ export const setTtsVoice = (ttsVoice: TtsVoice) => {
 export const setDocumentParseMode = (documentParseMode: DocumentParseMode) => {
   write(KEYS.documentParseMode, documentParseMode)
   useSettings.setState({ documentParseMode })
+}
+
+export const setMediaLabelsExpanded = (mediaLabelsExpanded: boolean) => {
+  write(KEYS.mediaLabelsExpanded, String(mediaLabelsExpanded))
+  useSettings.setState({ mediaLabelsExpanded })
 }
 
 export const setApiKeyConfigured = (apiKeyConfigured: boolean) => {

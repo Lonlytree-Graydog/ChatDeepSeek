@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.0 - 2026-11-18
+
+- Added image count selection from 1 to 4 in the composer harness.
+- Added two-request concurrency with partial-success reporting.
+- Added multi-image conversation layouts with per-image download and lightbox preview.
+- Saved every successful image independently to the local media library.
+- Added a stable scrollbar and non-shrinking media cards to the media library.
+- Added compact/full media label settings for prompts, providers, and models.
+
 ## 0.4.0 - 2026-11-18
 
 - Added provider-defined available voice lists and per-generation voice selection in the composer harness.

@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
@@ -17,6 +18,7 @@ import {
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { closeMediaLibrary, useMediaComposer } from './mediaState.js'
+import { useSettings } from '../../services/settings.js'
 import styles from './Media.module.css'
 
 type DisplayMedia = GeneratedMedia & { url: string }
@@ -28,6 +30,7 @@ const downloadName = (media: GeneratedMedia) => {
 export const MediaLibrary = () => {
   const t = useTranslate()
   const open = useMediaComposer((state) => state.libraryOpen)
+  const labelsExpanded = useSettings((state) => state.mediaLabelsExpanded)
   const [gallery, setGallery] = useState<DisplayMedia[]>([])
   const [error, setError] = useState<string | null>(null)
   const [preview, setPreview] = useState<DisplayMedia | null>(null)
@@ -123,7 +126,7 @@ export const MediaLibrary = () => {
           <span>{t('mediaNoResults')}</span>
         </div>
       ) : (
-        <div className={styles.gallery}>
+        <div className={clsx(styles.gallery, labelsExpanded && styles.galleryExpanded)}>
           {gallery.map((media) => (
             <article key={media.id} className={styles.mediaCard}>
               {media.kind === 'image' ? (
@@ -142,12 +145,20 @@ export const MediaLibrary = () => {
                 </div>
               )}
               <div className={styles.mediaMeta}>
-                <span className={styles.mediaKind}>
+                <span
+                  className={clsx(styles.mediaKind, labelsExpanded && styles.mediaKindExpanded)}
+                >
                   {media.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
                   {media.providerName} · {media.model}
                   {media.kind === 'audio' && media.voice ? ` · ${media.voice}` : ''}
                 </span>
-                <span className={styles.mediaPrompt} title={media.prompt}>
+                <span
+                  className={clsx(
+                    styles.mediaPrompt,
+                    !labelsExpanded && styles.mediaPromptClamped
+                  )}
+                  title={media.prompt}
+                >
                   {media.prompt}
                 </span>
               </div>
