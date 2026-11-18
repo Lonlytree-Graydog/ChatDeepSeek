@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.7.2 - 2026-11-18
+
+- Remember media mode, provider, model, voice, count, and image/video resolution per chat.
+- Restore each chat's previous media controls after switching conversations or restarting.
+- Let new chats inherit the latest controls from the new-chat draft.
+
 ## 0.7.1 - 2026-11-18
 
 - Added native MiniMax video generation using `video_generation`, `query/video_generation`, and `files/retrieve`.

@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.7.1-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.7.2-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Immutable release archives live under `release-stable/`. The second stable release is `0.7.0-second-stable`.
 
@@ -60,6 +60,7 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Click generated images in the conversation or media library to open a full-screen preview.
 - Generate up to four independent images or videos at once. Successful results are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
 - Choose an image or video resolution preset, or enter a custom width × height, directly from the composer. Video providers also define a default duration and MP4/WebM preference.
+- Media mode, provider, model, voice, count, and resolution are remembered independently for each chat and restored after switching or restarting.
 - Collapse the media control bar when more vertical writing space is needed; the compact toolbar keeps the media toggle at left and the media-library button beside Send.
 - The media library uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   IconAudioWaveOutline16,
   IconGalleryOutline16,
@@ -43,6 +43,7 @@ import { Spectrum } from './Spectrum.js'
 import { useTranslate } from '../../i18n/index.js'
 import { MediaHarness } from '../media/MediaHarness.js'
 import {
+  bindMediaSession,
   openMediaLibrary,
   toggleMediaControls,
   useMediaComposer,
@@ -52,7 +53,17 @@ import styles from './ChatInput.module.css'
 
 /** 输入框：自适应高度的文本框 + 文件 + 深度思考与智能搜索开关 + 语音输入 + 发送 / 停止 */
 export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: string | null }) {
+  const [boundSessionId, setBoundSessionId] = useState<string | null | undefined>(undefined)
+
+  useLayoutEffect(() => {
+    bindMediaSession(sessionId)
+    setBoundSessionId(sessionId)
+  }, [sessionId])
+
   // 切换目标时释放录音、转写和 DOM 状态；文字与附件由草稿服务保留。
+  if (boundSessionId === undefined || boundSessionId !== sessionId) {
+    return null
+  }
   return <Input key={sessionId === null ? 'new' : `session:${sessionId}`} sessionId={sessionId} />
 })
 
