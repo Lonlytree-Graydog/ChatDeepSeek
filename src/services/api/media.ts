@@ -1,5 +1,11 @@
 import { create } from 'zustand'
-import { API_ORIGIN, ApiError, request } from './client.js'
+import { API_ORIGIN, ApiError, request, streamMessage } from './client.js'
+import {
+  buildSingleImagePrompt,
+  fallbackImagePrompts,
+  imagePromptPlannerSystem,
+  parseImagePromptPlan,
+} from './imagePrompts.js'
 
 export type MediaKind = 'image' | 'audio'
 
@@ -31,6 +37,7 @@ export type MediaProviderInput = {
 
 const PROVIDERS_URL = `${API_ORIGIN}/media/providers`
 const GENERATE_URL = `${API_ORIGIN}/media/generate`
+const IMAGE_PROMPT_PLAN_TIMEOUT = 20_000
 
 const isProvider = (value: unknown): value is MediaProvider =>
   typeof value === 'object' &&
@@ -143,6 +150,54 @@ export const generateMedia = async (
     blob,
     providerName: decodeURIComponent(response.headers.get('X-Media-Provider') ?? ''),
     model: decodeURIComponent(response.headers.get('X-Media-Model') ?? input.model),
+  }
+}
+
+/** 多图时先拆成单图提示词；规划失败或超时则退回带单图约束的原始提示词。 */
+export const planImagePrompts = async (
+  prompt: string,
+  count: number,
+  signal: AbortSignal
+): Promise<string[]> => {
+  if (count <= 1) {
+    return [buildSingleImagePrompt(prompt, 0, count)]
+  }
+
+  signal.throwIfAborted()
+  const planner = new AbortController()
+  const abortPlanner = () => planner.abort(signal.reason)
+  signal.addEventListener('abort', abortPlanner, { once: true })
+  const timeout = setTimeout(() => planner.abort(), IMAGE_PROMPT_PLAN_TIMEOUT)
+
+  try {
+    let text = ''
+    for await (const event of streamMessage(
+      {
+        model: 'deepseek-flash',
+        system: imagePromptPlannerSystem(count),
+        messages: [{ role: 'user', content: prompt }],
+        thinking: { type: 'disabled' },
+        tools: [],
+        safety_check: { level: 'high' },
+      },
+      planner.signal
+    )) {
+      if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
+        text += event.delta.text
+      }
+    }
+    const planned = parseImagePromptPlan(text, count)
+    return planned
+      ? planned.map((item, index) => buildSingleImagePrompt(item, index, count))
+      : fallbackImagePrompts(prompt, count)
+  } catch (error) {
+    if (signal.aborted) {
+      throw signal.reason ?? error
+    }
+    return fallbackImagePrompts(prompt, count)
+  } finally {
+    clearTimeout(timeout)
+    signal.removeEventListener('abort', abortPlanner)
   }
 }
 

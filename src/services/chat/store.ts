@@ -3,7 +3,12 @@ import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
-import { generateMedia, useMediaProviders, type MediaKind } from '../api/media.js'
+import {
+  generateMedia,
+  planImagePrompts,
+  useMediaProviders,
+  type MediaKind,
+} from '../api/media.js'
 import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
@@ -672,6 +677,10 @@ const generateMediaReply = async (
   let reply = initial
   try {
     const count = request.kind === 'image' ? Math.min(4, Math.max(1, request.count ?? 1)) : 1
+    const imagePrompts =
+      request.kind === 'image'
+        ? await planImagePrompts(request.prompt, count, controller.signal)
+        : []
     const successes: { index: number; mediaId: string; mimeType: string }[] = []
     const failures: string[] = []
     let nextIndex = 0
@@ -688,7 +697,7 @@ const generateMediaReply = async (
               providerId: request.providerId,
               model: request.model,
               kind: request.kind,
-              prompt: request.prompt,
+              prompt: imagePrompts[index] ?? request.prompt,
               ...(request.kind === 'audio' && request.voice ? { voice: request.voice } : {}),
             },
             controller.signal

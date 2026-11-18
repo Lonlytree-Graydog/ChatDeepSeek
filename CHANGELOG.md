@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.4 - 2026-11-18
+
+- Split multi-image requests into independent single-image prompts before generation.
+- Added a no-collage output constraint with a fallback when prompt planning is unavailable.
+- Added independent scrolling to the media provider configuration dialog while keeping its actions visible.
+
 ## 0.5.3 - 2026-11-18
 
 - Separated text chat and media generation into distinct groups within Models & chat.

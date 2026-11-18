@@ -184,6 +184,8 @@ export const MediaProviderSettings = () => {
         <Modal
           title={draft.id ? t('mediaProviderEditTitle') : t('mediaProviderAddTitle')}
           closable
+          className={styles.mediaProviderModal}
+          mainClassName={styles.mediaProviderModalMain}
           onClose={() => {
             if (!busy) {
               setDraft(null)
