@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.2.0-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.3.0-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
 
@@ -52,7 +52,8 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
-- Manually select an image or audio provider and model from the composer harness. Media providers use OpenAI-compatible Images and Audio Speech APIs, with results stored in the local media library.
+- Manually select an image or audio provider and model from the composer harness. Media providers use OpenAI-compatible Images and Audio Speech APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
+- Click generated images in the conversation or media library to open a full-screen preview.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
 - Settings are grouped into appearance, models and chat, media generation, data and storage, and about. The about page shows the application description, current version, runtime, platform, and active data path.

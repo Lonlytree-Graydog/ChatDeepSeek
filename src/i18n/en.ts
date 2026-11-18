@@ -192,6 +192,8 @@ export const en = {
   mediaImageHint: 'Describe an image, choose a provider and model, then send',
   mediaAudioHint: 'Enter text to synthesize, choose a provider and model, then send',
   mediaOpenLibrary: 'Open media library',
+  mediaEnlarge: 'Enlarge preview',
+  mediaPreview: 'Image preview',
   edit: 'Edit',
   save: 'Save',
   saving: 'Saving...',

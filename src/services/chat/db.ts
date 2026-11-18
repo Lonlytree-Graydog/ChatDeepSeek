@@ -190,6 +190,9 @@ export const loadGeneratedMedia = async (): Promise<GeneratedMedia[]> => {
   return items.sort((a, b) => b.createdAt - a.createdAt)
 }
 
+export const loadGeneratedMediaById = async (id: string): Promise<GeneratedMedia | undefined> =>
+  (await getDB()).get('media', id)
+
 export const deleteGeneratedMedia = async (id: string): Promise<void> => {
   await (await getDB()).delete('media', id)
 }

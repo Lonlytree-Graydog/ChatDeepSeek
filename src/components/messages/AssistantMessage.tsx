@@ -15,6 +15,7 @@ import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
 import { ReadAloudButton } from './ReadAloudButton.js'
 import { CopyButton } from './CopyButton.js'
+import { GeneratedMediaMessage } from './GeneratedMedia.js'
 import { ReplyArea } from './ReplyArea.js'
 import { useReplyView } from './useReplyView.js'
 import {
@@ -55,6 +56,7 @@ export const AssistantMessage = memo(function AssistantMessage({
     .join('\n\n')
   const copyText = responseText || notice?.text
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
+  const generatedMedia = message.media
   const summaryEntry = `${message.id}-summary`
   return (
     <div className={styles.message}>
@@ -76,7 +78,8 @@ export const AssistantMessage = memo(function AssistantMessage({
           sources={view.sources}
         />
       ) : null}
-      {waiting ? (
+      {generatedMedia ? <GeneratedMediaMessage media={generatedMedia} /> : null}
+      {waiting && !generatedMedia ? (
         <div className={styles.waiting}>
           {[0, 1, 2].map((index) => (
             <span key={index} className={styles.waitingDot} />
@@ -141,23 +144,25 @@ export const AssistantMessage = memo(function AssistantMessage({
       {streaming ? null : (
         <div className={styles.bottom}>
           <BranchSwitcher versions={versions} disabled={busy} onSelect={onSelectVersion} />
-          <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
-            {copyText ? <CopyButton text={copyText} /> : null}
-            {responseText && !refused ? (
-              <ReadAloudButton messageId={message.id} text={responseText} />
-            ) : null}
-            <IconButton
-              icon={<IconRefreshOutline16 />}
-              tooltip={t('regenerate')}
-              tooltipPlacement="bottom"
-              disabled={busy || refused}
-              onClick={() => {
-                stopReadAloud()
-                regenerateReply(sessionId, message.id)
-              }}
-            />
-          </div>
-          {isLast && canContinueReply(message) ? (
+          {generatedMedia ? null : (
+            <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
+              {copyText ? <CopyButton text={copyText} /> : null}
+              {responseText && !refused ? (
+                <ReadAloudButton messageId={message.id} text={responseText} />
+              ) : null}
+              <IconButton
+                icon={<IconRefreshOutline16 />}
+                tooltip={t('regenerate')}
+                tooltipPlacement="bottom"
+                disabled={busy || refused}
+                onClick={() => {
+                  stopReadAloud()
+                  regenerateReply(sessionId, message.id)
+                }}
+              />
+            </div>
+          )}
+          {!generatedMedia && isLast && canContinueReply(message) ? (
             <Button
               variant="outlined"
               size="s"

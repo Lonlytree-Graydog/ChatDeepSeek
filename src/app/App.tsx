@@ -26,7 +26,7 @@ import { CollapsedSider } from '../components/sider/CollapsedSider.js'
 import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { SessionSearch } from '../components/session/SessionSearch.js'
-import { MediaStudio } from '../components/media/MediaStudio.js'
+import { MediaLibrary } from '../components/media/MediaLibrary.js'
 import styles from './App.module.css'
 
 export const App = () => {
@@ -145,7 +145,7 @@ export const App = () => {
         <SearchPanel />
       </div>
       <SettingsDialog />
-      <MediaStudio />
+      <MediaLibrary />
       <SessionSearch />
       <Toast />
     </>

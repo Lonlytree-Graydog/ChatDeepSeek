@@ -3,6 +3,7 @@ import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { ChatModel, CreateMessageRequest } from '../api/types.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
+import { generateMedia, useMediaProviders, type MediaKind } from '../api/media.js'
 import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
@@ -269,6 +270,34 @@ const createReply = (): AssistantMessage => {
   }
 }
 
+const createMediaReply = (
+  request: {
+    kind: MediaKind
+    providerId: string
+    providerName: string
+    model: string
+    prompt: string
+  }
+): AssistantMessage => ({
+  id: createId(),
+  role: 'assistant',
+  createdAt: Date.now(),
+  model: null,
+  thinking: false,
+  search: false,
+  prefix: false,
+  status: 'pending',
+  blocks: [],
+  media: {
+    status: 'generating',
+    kind: request.kind,
+    providerId: request.providerId,
+    providerName: request.providerName,
+    model: request.model,
+    prompt: request.prompt,
+  },
+})
+
 /** 仍在生成中的回复（页面关闭或导出时未结束）按「已停止」处理 */
 const settleInterrupted = (session: Session): Session => {
   if (
@@ -282,7 +311,13 @@ const settleInterrupted = (session: Session): Session => {
     ...session,
     messages: session.messages.map((m) =>
       m.role === 'assistant' && (m.status === 'pending' || m.status === 'streaming')
-        ? settleReply(m, 'stopped', session.updatedAt)
+        ? {
+            ...settleReply(m, 'stopped', session.updatedAt),
+            media:
+              m.media?.status === 'generating'
+                ? { ...m.media, status: 'stopped' }
+                : m.media,
+          }
         : m
     ),
   }
@@ -612,6 +647,172 @@ export const sendMessage = (targetSessionId: string | null) => {
   persist(sessionId)
   clearSentDraft(targetSessionId)
   void streamReply(sessionId, reply, { history, question })
+  return true
+}
+
+const generateMediaReply = async (
+  sessionId: string,
+  initial: AssistantMessage,
+  request: {
+    kind: MediaKind
+    providerId: string
+    providerName: string
+    model: string
+    prompt: string
+  }
+) => {
+  const controller = new AbortController()
+  set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
+  let reply = initial
+  try {
+    const result = await generateMedia(
+      {
+        providerId: request.providerId,
+        model: request.model,
+        kind: request.kind,
+        prompt: request.prompt,
+        ...(request.kind === 'image' ? { size: '1024x1024' } : { voice: 'alloy' }),
+      },
+      controller.signal
+    )
+    const mediaId = createId()
+    await db.saveGeneratedMedia({
+      id: mediaId,
+      kind: request.kind,
+      providerId: request.providerId,
+      providerName: request.providerName,
+      model: request.model,
+      prompt: request.prompt,
+      mimeType:
+        result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg'),
+      blob: result.blob,
+      createdAt: Date.now(),
+    })
+    if (!reply.media) {
+      throw new Error('Media reply state is missing')
+    }
+    reply = {
+      ...reply,
+      status: 'done',
+      media: {
+        ...reply.media,
+        status: 'done',
+        mediaId,
+        mimeType:
+          result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg'),
+      },
+    }
+    updateSession(sessionId, (session) => ({
+      ...session,
+      title: session.title || request.prompt.slice(0, 40),
+    }))
+  } catch (error) {
+    if (controller.signal.aborted) {
+      reply = {
+        ...settleReply(reply, 'stopped', Date.now()),
+        media: reply.media ? { ...reply.media, status: 'stopped' } : undefined,
+      }
+    } else {
+      reply = {
+        ...settleReply(reply, 'error', Date.now(), {
+          kind: 'http',
+          message: error instanceof Error ? error.message : String(error),
+          localMessage: { key: 'mediaGenerationFailed' },
+        }),
+        media: reply.media ? { ...reply.media, status: 'error' } : undefined,
+      }
+    }
+  } finally {
+    updateReply(sessionId, reply)
+    set((state) => ({
+      streaming: Object.fromEntries(
+        Object.entries(state.streaming).filter(([id]) => id !== sessionId)
+      ),
+    }))
+    persist(sessionId)
+  }
+}
+
+export const sendMediaMessage = (
+  targetSessionId: string | null,
+  request: {
+    kind: MediaKind
+    providerId: string
+    model: string
+    prompt: string
+  }
+) => {
+  if (get().importingHistory || !get().ready) {
+    return false
+  }
+  const prompt = request.prompt.trim()
+  if (!prompt || getDraft(targetSessionId).attachments.length > 0) {
+    return false
+  }
+  const provider = useMediaProviders
+    .getState()
+    .providers.find(
+      (item) =>
+        item.id === request.providerId &&
+        item.kind === request.kind &&
+        item.models.includes(request.model)
+    )
+  if (!provider) {
+    return false
+  }
+
+  const now = Date.now()
+  let sessionId = targetSessionId
+  if (
+    sessionId !== null &&
+    (deletingSessions.has(sessionId) || getStreamController(sessionId) || !getSession(sessionId))
+  ) {
+    return false
+  }
+  if (sessionId === null) {
+    const session: Session = {
+      id: createId(),
+      title: prompt.slice(0, 40),
+      createdAt: now,
+      updatedAt: now,
+      messages: [],
+      rootMessageId: null,
+    }
+    sessionId = session.id
+    touchSession(session.id)
+    set((state) => ({
+      sessions: [toSessionSummary(session), ...state.sessions],
+      sessionCache: { ...state.sessionCache, [session.id]: session },
+      activeId: session.id,
+    }))
+  }
+  const current = getSession(sessionId)
+  if (!current) {
+    return false
+  }
+  const history = getVisibleMessages(current)
+  const question: UserMessage = {
+    id: createId(),
+    role: 'user',
+    content: prompt,
+    files: [],
+    createdAt: now,
+  }
+  const mediaRequest = {
+    kind: request.kind,
+    providerId: provider.id,
+    providerName: provider.name,
+    model: request.model,
+    prompt,
+  }
+  const reply = createMediaReply(mediaRequest)
+  updateSession(sessionId, (session) => ({
+    ...appendBranch(session, history.at(-1)?.id ?? null, [question, reply]),
+    updatedAt: now,
+  }))
+  persist(sessionId)
+  clearSentDraft(targetSessionId)
+  void generateMediaReply(sessionId, reply, mediaRequest)
   return true
 }
 

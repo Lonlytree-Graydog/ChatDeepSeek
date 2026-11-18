@@ -65,6 +65,18 @@ export type TextPart = {
 /** 服务端工具调用与结果块按协议原样保存；历史请求只回传 read_link 调用与结果 */
 export type ReplyBlock = ThinkingPart | TextPart | ServerToolBlock
 
+/** 一轮媒体生成挂在助手消息上，不作为后续 DeepSeek 文本上下文回传。 */
+export type GeneratedMediaPart = {
+  status: 'generating' | 'done' | 'stopped' | 'error'
+  kind: 'image' | 'audio'
+  providerId: string
+  providerName: string
+  model: string
+  prompt: string
+  mediaId?: string
+  mimeType?: string
+}
+
 /**
  * pending：已发出请求，还没收到事件；streaming：正在接收；
  * done：收到 message_stop；stopped：用户停止或页面关闭；error：请求或流出错
@@ -88,6 +100,7 @@ export type AssistantMessage = MessageBranch & {
   status: ReplyStatus
   /** 可识别的内容块按接收顺序排列；续写产生的块追加在已有块之后 */
   blocks: ReplyBlock[]
+  media?: GeneratedMediaPart
   stopReason?: StopReason
   stopDetails?: StopDetails
   /** 最近一次请求的用量，续写后更新 */

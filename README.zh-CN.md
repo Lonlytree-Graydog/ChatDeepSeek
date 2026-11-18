@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.2.0-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.3.0-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、生成媒体、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；下次启动时，空目录会接收当前数据的迁移副本，已有 ChatDeepSeek 数据的目录会直接复用。首次升级还会自动沿用已有 IndexedDB 的 Origin，避免端口变化后丢失旧数据。
 
@@ -52,7 +52,8 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 多会话、自动标题、重命名与删除；编辑提问、重新生成和切换消息分支。侧边栏带收起/展开动画，`Ctrl K` 可搜索标题、消息正文和附件名。
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
-- 输入框底部的 Harness 可手动切换图片或音频厂商、模型；媒体厂商使用兼容 OpenAI Images / Audio Speech 的接口，生成结果保存在本地媒体库。
+- 输入框底部的 Harness 可手动切换图片或音频厂商、模型；媒体厂商使用兼容 OpenAI Images / Audio Speech 的接口。生成过程直接显示在当前对话中，成功结果同时自动保存到本地媒体库。
+- 对话内和媒体库中的图片都支持点击放大预览。
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
 - 设置分为外观与语言、模型与对话、媒体生成、数据与存储、关于五栏。关于页展示应用介绍、当前版本、运行环境、平台和实际数据路径。

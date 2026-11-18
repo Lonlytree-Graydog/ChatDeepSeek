@@ -9,7 +9,12 @@ import {
 } from '../base/icons.js'
 import { setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
-import { sendMessage, stopReply, useChatStore } from '../../services/chat/store.js'
+import {
+  sendMediaMessage,
+  sendMessage,
+  stopReply,
+  useChatStore,
+} from '../../services/chat/store.js'
 import {
   addDraftFiles,
   EMPTY_DRAFT,
@@ -34,7 +39,6 @@ import { Spectrum } from './Spectrum.js'
 import { useTranslate } from '../../i18n/index.js'
 import { MediaHarness } from '../media/MediaHarness.js'
 import {
-  requestMediaGeneration,
   useMediaComposer,
 } from '../media/mediaState.js'
 import { useMediaProviders } from '../../services/api/media.js'
@@ -179,13 +183,18 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         showToast({ key: 'mediaNoProviders', type: 'error' })
         return
       }
-      requestMediaGeneration({
-        prompt,
-        kind: mediaMode,
-        providerId: provider.id,
-        model: mediaModel,
-      })
-      setDraftText(sessionId, '')
+      if (
+        !sendMediaMessage(sessionId, {
+          kind: mediaMode,
+          providerId: provider.id,
+          model: mediaModel,
+          prompt,
+        })
+      ) {
+        showToast({ key: 'mediaGenerationFailed', type: 'error' })
+        return
+      }
+      stopReadAloud()
       return
     }
     if (

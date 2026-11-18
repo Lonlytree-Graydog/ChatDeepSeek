@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0 - 2026-11-18
+
+- Moved image and audio generation into the active conversation flow.
+- Added inline generation status, generated media messages, and image lightbox preview.
+- Retained the local media library for automatic saved results, playback, download, and deletion.
+- Kept generated media available across application restarts through the unified data directory.
+
 ## 0.2.0 - 2026-11-18
 
 - Added manual image and audio generation with OpenAI-compatible media providers.

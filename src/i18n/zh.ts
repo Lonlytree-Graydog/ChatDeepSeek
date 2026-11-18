@@ -182,6 +182,8 @@ export const zh = {
   mediaImageHint: '输入图片描述，选择厂商与模型后发送',
   mediaAudioHint: '输入要合成的文本，选择厂商与模型后发送',
   mediaOpenLibrary: '打开媒体库',
+  mediaEnlarge: '放大预览',
+  mediaPreview: '图片预览',
   edit: '编辑',
   save: '保存',
   saving: '保存中...',

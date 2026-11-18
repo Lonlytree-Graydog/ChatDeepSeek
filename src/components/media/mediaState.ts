@@ -1,23 +1,13 @@
 import { create } from 'zustand'
 import type { MediaKind } from '../../services/api/media.js'
-import { createId } from '../../utils/id.js'
 
 export type ComposerMode = 'chat' | MediaKind
-
-type MediaRequest = {
-  id: string
-  prompt: string
-  kind: MediaKind
-  providerId: string
-  model: string
-}
 
 type MediaState = {
   mode: ComposerMode
   providerId: string
   model: string
-  studioOpen: boolean
-  request: MediaRequest | null
+  libraryOpen: boolean
 }
 
 const MODE_KEY = 'chat-deepseek:media-mode'
@@ -49,8 +39,7 @@ export const useMediaComposer = create<MediaState>(() => ({
   mode: initialMode(),
   providerId: read(PROVIDER_KEY),
   model: read(MODEL_KEY),
-  studioOpen: false,
-  request: null,
+  libraryOpen: false,
 }))
 
 export const setComposerMode = (mode: ComposerMode) => {
@@ -68,15 +57,8 @@ export const setMediaModel = (model: string) => {
   useMediaComposer.setState({ model })
 }
 
-export const requestMediaGeneration = (request: Omit<MediaRequest, 'id'>) => {
-  useMediaComposer.setState({
-    studioOpen: true,
-    request: { ...request, id: createId() },
-  })
-}
-
 export const openMediaLibrary = () => {
-  useMediaComposer.setState({ studioOpen: true, request: null })
+  useMediaComposer.setState({ libraryOpen: true })
 }
 
-export const closeMediaStudio = () => useMediaComposer.setState({ studioOpen: false })
+export const closeMediaLibrary = () => useMediaComposer.setState({ libraryOpen: false })
