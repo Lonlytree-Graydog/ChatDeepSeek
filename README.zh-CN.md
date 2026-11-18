@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.6.0-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.6.1-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、生成媒体、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；下次启动时，空目录会接收当前数据的迁移副本，已有 ChatDeepSeek 数据的目录会直接复用。首次升级还会自动沿用已有 IndexedDB 的 Origin，避免端口变化后丢失旧数据。
 
@@ -55,7 +55,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 输入框底部的 Harness 可手动切换图片、音频或视频厂商、模型；媒体厂商使用兼容 OpenAI Images、Audio Speech 或异步 Videos 的接口。生成过程直接显示在当前对话中，成功结果同时自动保存到本地媒体库。
 - 对话内和媒体库中的图片都支持点击放大预览。
 - 一次可选择生成 1–4 个独立图片或视频。成功结果会分别显示在对话中，并逐个自动保存到媒体库；部分失败不会丢弃已经生成成功的结果。
-- 图片和视频分辨率可直接在对话选择栏中切换；视频厂商还可配置默认时长和 MP4/WebM 偏好。
+- 图片和视频分辨率可直接在对话选择栏中选择预设，或填写自定义宽 × 高；视频厂商还可配置默认时长和 MP4/WebM 偏好。
 - 媒体库使用始终可见的滚动条。“仅显示媒体”模式不显示文字标签；“显示文字标签”模式完整展示提示词、厂商和模型信息。
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。

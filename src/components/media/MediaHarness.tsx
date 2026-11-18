@@ -1,7 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { loadMediaProviders, useMediaProviders } from '../../services/api/media.js'
 import { openSettings } from '../settings/settingsDialogState.js'
+import { Button } from '../base/Button.js'
+import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import {
   IconAudioWaveOutline16,
@@ -25,6 +27,7 @@ import {
 import styles from './Media.module.css'
 
 const CONFIGURE_VALUE = '__configure__'
+const CUSTOM_RESOLUTION_VALUE = '__custom__'
 
 export const MediaHarness = () => {
   const t = useTranslate()
@@ -35,6 +38,9 @@ export const MediaHarness = () => {
   const mediaCount = useMediaComposer((state) => state.mediaCount)
   const imageSize = useMediaComposer((state) => state.imageSize)
   const videoSize = useMediaComposer((state) => state.videoSize)
+  const [customOpen, setCustomOpen] = useState(false)
+  const [customWidth, setCustomWidth] = useState('')
+  const [customHeight, setCustomHeight] = useState('')
   const providers = useMediaProviders((state) => state.providers)
   const loaded = useMediaProviders((state) => state.loaded)
   const available = useMemo(
@@ -48,14 +54,44 @@ export const MediaHarness = () => {
       : mode === 'video'
         ? videoSize || selectedProvider?.videoSize || '1280x720'
         : ''
+  const currentResolution = mode === 'image' ? imageSize : mode === 'video' ? videoSize : ''
   const resolutionOptions = useMemo(() => {
     const defaults =
       mode === 'image'
         ? ['1024x1024', '1024x1536', '1536x1024']
         : ['1280x720', '720x1280', '1792x1024', '1024x1792']
     const providerDefault = mode === 'image' ? selectedProvider?.imageSize : selectedProvider?.videoSize
-    return [...new Set([providerDefault, ...defaults].filter(Boolean) as string[])]
-  }, [mode, selectedProvider])
+    const values = [providerDefault, ...defaults, currentResolution].filter(
+      (size): size is string => typeof size === 'string' && /^\d+x\d+$/.test(size)
+    )
+    return [...new Set(values)]
+  }, [currentResolution, mode, selectedProvider])
+  const width = Number(customWidth)
+  const height = Number(customHeight)
+  const customResolutionValid =
+    Number.isInteger(width) &&
+    Number.isInteger(height) &&
+    width >= 16 &&
+    width <= 16384 &&
+    height >= 16 &&
+    height <= 16384
+
+  const openCustomResolution = () => {
+    const [savedWidth, savedHeight] = selectedSize.split('x')
+    setCustomWidth(savedWidth || (mode === 'image' ? '1024' : '1280'))
+    setCustomHeight(savedHeight || (mode === 'image' ? '1024' : '720'))
+    setCustomOpen(true)
+  }
+
+  const saveCustomResolution = () => {
+    const value = `${width}x${height}`
+    if (mode === 'image') {
+      setMediaImageSize(value)
+    } else if (mode === 'video') {
+      setMediaVideoSize(value)
+    }
+    setCustomOpen(false)
+  }
 
   useEffect(() => {
     if (!loaded) {
@@ -176,8 +212,19 @@ export const MediaHarness = () => {
               ariaLabel={t('mediaResolution')}
               placeholder={t('mediaResolution')}
               className={styles.modelSelect}
-              options={resolutionOptions.map((size) => ({ value: size, label: size }))}
-              onChange={mode === 'image' ? setMediaImageSize : setMediaVideoSize}
+              options={[
+                ...resolutionOptions.map((size) => ({ value: size, label: size })),
+                { value: CUSTOM_RESOLUTION_VALUE, label: t('mediaResolutionCustom') },
+              ]}
+              onChange={(value) => {
+                if (value === CUSTOM_RESOLUTION_VALUE) {
+                  openCustomResolution()
+                } else if (mode === 'image') {
+                  setMediaImageSize(value)
+                } else {
+                  setMediaVideoSize(value)
+                }
+              }}
             />
           ) : null}
           {mode === 'audio' && selectedProvider ? (
@@ -223,6 +270,55 @@ export const MediaHarness = () => {
         <IconGalleryOutline16 />
         <span>{t('mediaLibrary')}</span>
       </button>
+      {customOpen ? (
+        <Modal
+          title={t('mediaResolutionCustomTitle')}
+          closable
+          onClose={() => setCustomOpen(false)}
+          footer={
+            <>
+              <Button variant="outlined" onClick={() => setCustomOpen(false)}>
+                {t('cancel')}
+              </Button>
+              <Button disabled={!customResolutionValid} onClick={saveCustomResolution}>
+                {t('save')}
+              </Button>
+            </>
+          }
+        >
+          <div className={styles.resolutionForm}>
+            <div className={styles.resolutionFields}>
+              <label>
+                <span>{t('mediaResolutionWidth')}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={16}
+                  max={16384}
+                  step={1}
+                  autoFocus
+                  value={customWidth}
+                  onChange={(event) => setCustomWidth(event.target.value)}
+                />
+              </label>
+              <span aria-hidden>×</span>
+              <label>
+                <span>{t('mediaResolutionHeight')}</span>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  min={16}
+                  max={16384}
+                  step={1}
+                  value={customHeight}
+                  onChange={(event) => setCustomHeight(event.target.value)}
+                />
+              </label>
+            </div>
+            <div className={styles.description}>{t('mediaResolutionCustomDescription')}</div>
+          </div>
+        </Modal>
+      ) : null}
     </div>
   )
 }

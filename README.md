@@ -43,7 +43,7 @@ pnpm desktop:pack
 pnpm desktop:dist
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.6.0-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.6.1-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
 
@@ -55,7 +55,7 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
 - Click generated images in the conversation or media library to open a full-screen preview.
 - Generate up to four independent images or videos at once. Successful results are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
-- Choose image or video resolution directly from the composer. Video providers also define a default duration and MP4/WebM preference.
+- Choose an image or video resolution preset, or enter a custom width × height, directly from the composer. Video providers also define a default duration and MP4/WebM preference.
 - The media library uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.

@@ -208,6 +208,12 @@ export const en = {
   mediaProviderLabel: 'Provider',
   mediaModelLabel: 'Model',
   mediaResolution: 'Resolution',
+  mediaResolutionCustom: 'Custom…',
+  mediaResolutionCustomTitle: 'Custom resolution',
+  mediaResolutionWidth: 'Width',
+  mediaResolutionHeight: 'Height',
+  mediaResolutionCustomDescription:
+    'Enter whole-number pixel values from 16 to 16384 in width × height order.',
   configureMediaProviders: 'Configure media providers…',
   mediaStudio: 'Media generation',
   mediaPrompt: 'Prompt or text to speak',

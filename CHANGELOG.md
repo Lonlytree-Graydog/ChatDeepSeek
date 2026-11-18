@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.1 - 2026-11-18
+
+- Added a custom width × height option to image and video resolution controls.
+- Kept the media-library label on one line and allowed the composer controls to reflow when space is limited.
+
 ## 0.6.0 - 2026-11-18
 
 - Added OpenAI-compatible asynchronous video generation with polling and direct-response fallbacks.
