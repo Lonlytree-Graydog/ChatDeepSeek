@@ -1,11 +1,15 @@
 import clsx from 'clsx'
 import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 import {
+  IconAudioWaveOutline16,
+  IconGalleryOutline16,
   IconGlobeLanguageOutline14,
+  IconImageOutline16,
   IconPaperclipOutline16,
   IconSendOutline16,
   IconStopFill16,
   IconThinkOutline14,
+  IconVideoOutline16,
 } from '../base/icons.js'
 import { setSearch, setThinking, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
@@ -39,6 +43,8 @@ import { Spectrum } from './Spectrum.js'
 import { useTranslate } from '../../i18n/index.js'
 import { MediaHarness } from '../media/MediaHarness.js'
 import {
+  openMediaLibrary,
+  toggleMediaControls,
   useMediaComposer,
 } from '../media/mediaState.js'
 import { useMediaProviders } from '../../services/api/media.js'
@@ -70,6 +76,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const mediaCount = useMediaComposer((state) => state.mediaCount)
   const mediaImageSize = useMediaComposer((state) => state.imageSize)
   const mediaVideoSize = useMediaComposer((state) => state.videoSize)
+  const mediaControlsCollapsed = useMediaComposer((state) => state.controlsCollapsed)
   const providers = useMediaProviders((state) => state.providers)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
@@ -284,36 +291,57 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         </div>
       </div>
       <div className={styles.functionRow}>
-        {mediaMode === 'chat' ? (
-          <div ref={togglesRef} className={styles.toggles}>
-            <Tooltip content={t('deactivatedThinkTooltip')}>
+        <div className={styles.leftControls}>
+          {mediaControlsCollapsed ? (
+            <Tooltip content={t('mediaControlsExpand')}>
               <button
                 type="button"
-                className={clsx(styles.toggle, thinking && styles.selected)}
-                aria-label={t('thinkingSwitch')}
-                aria-pressed={thinking}
-                onClick={() => setThinking(!thinking)}
+                className={styles.compactModeButton}
+                aria-label={t('mediaControlsExpand')}
+                aria-expanded="false"
+                onClick={toggleMediaControls}
               >
-                <IconThinkOutline14 />
-                <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
+                {mediaMode === 'image' ? (
+                  <IconImageOutline16 />
+                ) : mediaMode === 'video' ? (
+                  <IconVideoOutline16 />
+                ) : mediaMode === 'audio' ? (
+                  <IconAudioWaveOutline16 />
+                ) : (
+                  <IconThinkOutline14 />
+                )}
               </button>
             </Tooltip>
-            <Tooltip content={t('deactivatedSearchTooltip')}>
-              <button
-                type="button"
-                className={clsx(styles.toggle, search && styles.selected)}
-                aria-label={t('search')}
-                aria-pressed={search}
-                onClick={() => setSearch(!search)}
-              >
-                <IconGlobeLanguageOutline14 />
-                <span className={styles.toggleLabel}>{t('search')}</span>
-              </button>
-            </Tooltip>
-          </div>
-        ) : (
-          <div className={styles.toggles} />
-        )}
+          ) : null}
+          {mediaMode === 'chat' ? (
+            <div ref={togglesRef} className={styles.toggles}>
+              <Tooltip content={t('deactivatedThinkTooltip')}>
+                <button
+                  type="button"
+                  className={clsx(styles.toggle, thinking && styles.selected)}
+                  aria-label={t('thinkingSwitch')}
+                  aria-pressed={thinking}
+                  onClick={() => setThinking(!thinking)}
+                >
+                  <IconThinkOutline14 />
+                  <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
+                </button>
+              </Tooltip>
+              <Tooltip content={t('deactivatedSearchTooltip')}>
+                <button
+                  type="button"
+                  className={clsx(styles.toggle, search && styles.selected)}
+                  aria-label={t('search')}
+                  aria-pressed={search}
+                  onClick={() => setSearch(!search)}
+                >
+                  <IconGlobeLanguageOutline14 />
+                  <span className={styles.toggleLabel}>{t('search')}</span>
+                </button>
+              </Tooltip>
+            </div>
+          ) : null}
+        </div>
         <div className={styles.right}>
           {mediaMode === 'chat' ? (
             <>
@@ -350,6 +378,17 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 }}
               />
             </>
+          ) : null}
+          {mediaControlsCollapsed ? (
+            <button
+              type="button"
+              className={styles.compactLibraryButton}
+              aria-label={t('mediaOpenLibrary')}
+              onClick={openMediaLibrary}
+            >
+              <IconGalleryOutline16 />
+              <span>{t('mediaLibrary')}</span>
+            </button>
           ) : null}
           {streaming && sessionId ? (
             <button

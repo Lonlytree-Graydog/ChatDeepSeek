@@ -214,6 +214,8 @@ export const en = {
   mediaResolutionHeight: 'Height',
   mediaResolutionCustomDescription:
     'Enter whole-number pixel values from 16 to 16384 in width × height order.',
+  mediaControlsCollapse: 'Collapse media controls',
+  mediaControlsExpand: 'Expand media controls',
   configureMediaProviders: 'Configure media providers…',
   mediaStudio: 'Media generation',
   mediaPrompt: 'Prompt or text to speak',

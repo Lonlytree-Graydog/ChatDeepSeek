@@ -11,6 +11,7 @@ type MediaState = {
   mediaCount: number
   imageSize: string
   videoSize: string
+  controlsCollapsed: boolean
   libraryOpen: boolean
 }
 
@@ -22,6 +23,7 @@ const IMAGE_COUNT_KEY = 'chat-deepseek:media-image-count'
 const MEDIA_COUNT_KEY = 'chat-deepseek:media-count'
 const IMAGE_SIZE_KEY = 'chat-deepseek:media-image-size'
 const VIDEO_SIZE_KEY = 'chat-deepseek:media-video-size'
+const CONTROLS_COLLAPSED_KEY = 'chat-deepseek:media-controls-collapsed'
 
 const read = (key: string) => {
   try {
@@ -54,6 +56,7 @@ export const useMediaComposer = create<MediaState>(() => ({
   mediaCount: [1, 2, 3, 4].includes(savedCount) ? savedCount : 1,
   imageSize: read(IMAGE_SIZE_KEY),
   videoSize: read(VIDEO_SIZE_KEY),
+  controlsCollapsed: read(CONTROLS_COLLAPSED_KEY) === '1',
   libraryOpen: false,
 }))
 
@@ -91,6 +94,12 @@ export const setMediaImageSize = (imageSize: string) => {
 export const setMediaVideoSize = (videoSize: string) => {
   write(VIDEO_SIZE_KEY, videoSize)
   useMediaComposer.setState({ videoSize })
+}
+
+export const toggleMediaControls = () => {
+  const controlsCollapsed = !useMediaComposer.getState().controlsCollapsed
+  write(CONTROLS_COLLAPSED_KEY, controlsCollapsed ? '1' : '0')
+  useMediaComposer.setState({ controlsCollapsed })
 }
 
 export const openMediaLibrary = () => {

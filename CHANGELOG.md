@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.6.2 - 2026-11-18
+
+- Added a collapsible media control bar with a compact composer layout.
+- Moved the media-type toggle to the left and the media-library button beside Send when collapsed.
+
 ## 0.6.1 - 2026-11-18
 
 - Added a custom width × height option to image and video resolution controls.

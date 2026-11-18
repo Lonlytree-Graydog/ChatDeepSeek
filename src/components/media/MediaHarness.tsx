@@ -21,6 +21,7 @@ import {
   setMediaProvider,
   setMediaVideoSize,
   setMediaVoice,
+  toggleMediaControls,
   useMediaComposer,
   type ComposerMode,
 } from './mediaState.js'
@@ -38,6 +39,7 @@ export const MediaHarness = () => {
   const mediaCount = useMediaComposer((state) => state.mediaCount)
   const imageSize = useMediaComposer((state) => state.imageSize)
   const videoSize = useMediaComposer((state) => state.videoSize)
+  const controlsCollapsed = useMediaComposer((state) => state.controlsCollapsed)
   const [customOpen, setCustomOpen] = useState(false)
   const [customWidth, setCustomWidth] = useState('')
   const [customHeight, setCustomHeight] = useState('')
@@ -147,11 +149,21 @@ export const MediaHarness = () => {
       <IconThinkOutline16 />
     )
 
+  if (controlsCollapsed) {
+    return null
+  }
+
   return (
     <div className={styles.harness}>
-      <span className={styles.modeIcon} aria-hidden>
+      <button
+        type="button"
+        className={styles.modeToggle}
+        aria-label={t('mediaControlsCollapse')}
+        aria-expanded="true"
+        onClick={toggleMediaControls}
+      >
         {modeIcon}
-      </span>
+      </button>
       <Select
         value={mode}
         ariaLabel={t('composerMode')}

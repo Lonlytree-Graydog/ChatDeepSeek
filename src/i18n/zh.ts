@@ -203,6 +203,8 @@ export const zh = {
   mediaResolutionWidth: '宽度',
   mediaResolutionHeight: '高度',
   mediaResolutionCustomDescription: '请输入 16–16384 之间的整数像素值，格式为宽 × 高。',
+  mediaControlsCollapse: '收起媒体设置',
+  mediaControlsExpand: '展开媒体设置',
   configureMediaProviders: '配置媒体厂商…',
   mediaStudio: '媒体生成',
   mediaPrompt: '提示词或朗读文本',
