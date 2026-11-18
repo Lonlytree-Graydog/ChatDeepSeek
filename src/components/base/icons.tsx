@@ -304,6 +304,16 @@ export const IconImageOutline16 = () => (
   </svg>
 )
 
+export const IconVideoOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1.25" y="3.25" width="13.5" height="9.5" rx="2.25" stroke="currentColor" />
+    <path
+      d="M6.7 6.08C6.7 5.76 7.05 5.56 7.33 5.72L9.94 7.64C10.18 7.82 10.18 8.18 9.94 8.36L7.33 10.28C7.05 10.44 6.7 10.24 6.7 9.92V6.08Z"
+      fill="currentColor"
+    />
+  </svg>
+)
+
 export const IconAudioWaveOutline16 = () => (
   <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
     <rect x="1.4" y="6" width="2" height="4" rx="1" fill="currentColor" />

@@ -26,6 +26,9 @@ type ProviderDraft = {
   apiKey: string
   imageSize: string
   audioFormat: 'mp3' | 'wav' | 'pcm'
+  videoSize: string
+  videoDuration: string
+  videoFormat: 'mp4' | 'webm'
   voices: string
   defaultVoice: string
 }
@@ -38,6 +41,9 @@ const emptyDraft = (): ProviderDraft => ({
   apiKey: '',
   imageSize: '1024x1024',
   audioFormat: 'mp3',
+  videoSize: '1280x720',
+  videoDuration: '4',
+  videoFormat: 'mp4',
   voices: '',
   defaultVoice: '',
 })
@@ -68,6 +74,9 @@ export const MediaProviderSettings = () => {
       apiKey: '',
       imageSize: provider.imageSize,
       audioFormat: provider.audioFormat,
+      videoSize: provider.videoSize,
+      videoDuration: provider.videoDuration,
+      videoFormat: provider.videoFormat,
       voices: provider.voices.join(', '),
       defaultVoice: provider.defaultVoice,
     })
@@ -89,6 +98,9 @@ export const MediaProviderSettings = () => {
       apiKey: draft.apiKey.trim() || undefined,
       imageSize: draft.imageSize.trim(),
       audioFormat: draft.audioFormat,
+      videoSize: draft.videoSize.trim(),
+      videoDuration: draft.videoDuration.trim(),
+      videoFormat: draft.videoFormat,
       voices: draft.voices
         .split(',')
         .map((voice) => voice.trim())
@@ -154,7 +166,14 @@ export const MediaProviderSettings = () => {
             <div className={styles.mediaProviderInfo}>
               <div className={styles.mediaProviderName}>{provider.name}</div>
               <div className={styles.mediaProviderMeta}>
-                {t(provider.kind === 'image' ? 'mediaKindImage' : 'mediaKindAudio')} ·{' '}
+                {t(
+                  provider.kind === 'image'
+                    ? 'mediaKindImage'
+                    : provider.kind === 'video'
+                      ? 'mediaKindVideo'
+                      : 'mediaKindAudio'
+                )}{' '}
+                ·{' '}
                 {provider.models.join(', ')}
               </div>
               <div className={styles.mediaProviderUrl} title={provider.baseUrl}>
@@ -220,6 +239,7 @@ export const MediaProviderSettings = () => {
                 options={[
                   { value: 'image', label: t('mediaKindImage') },
                   { value: 'audio', label: t('mediaKindAudio') },
+                  { value: 'video', label: t('mediaKindVideo') },
                 ]}
                 onChange={(kind) => setDraft({ ...draft, kind })}
               />
@@ -237,7 +257,13 @@ export const MediaProviderSettings = () => {
               <span>{t('mediaProviderModels')}</span>
               <input
                 value={draft.models}
-                placeholder={draft.kind === 'image' ? 'gpt-image-1, flux-1.1-pro' : 'gpt-4o-mini-tts'}
+                placeholder={
+                  draft.kind === 'image'
+                    ? 'gpt-image-1, flux-1.1-pro'
+                    : draft.kind === 'video'
+                      ? 'sora-2, sora-2-pro'
+                      : 'gpt-4o-mini-tts'
+                }
                 spellCheck={false}
                 onChange={(event) => setDraft({ ...draft, models: event.target.value })}
               />
@@ -251,6 +277,46 @@ export const MediaProviderSettings = () => {
                   onChange={(event) => setDraft({ ...draft, imageSize: event.target.value })}
                 />
               </label>
+            ) : draft.kind === 'video' ? (
+              <>
+                <label>
+                  <span>{t('mediaProviderVideoSize')}</span>
+                  <input
+                    value={draft.videoSize}
+                    placeholder="1280x720"
+                    onChange={(event) => setDraft({ ...draft, videoSize: event.target.value })}
+                  />
+                </label>
+                <label>
+                  <span>{t('mediaProviderVideoDuration')}</span>
+                  <input
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    max={60}
+                    step={1}
+                    value={draft.videoDuration}
+                    placeholder="4"
+                    onChange={(event) =>
+                      setDraft({ ...draft, videoDuration: event.target.value })
+                    }
+                  />
+                </label>
+                <label>
+                  <span>{t('mediaProviderVideoFormat')}</span>
+                  <Select
+                    value={draft.videoFormat}
+                    ariaLabel={t('mediaProviderVideoFormat')}
+                    className={styles.mediaProviderSelect}
+                    options={[
+                      { value: 'mp4', label: 'MP4' },
+                      { value: 'webm', label: 'WebM' },
+                    ]}
+                    onChange={(videoFormat) => setDraft({ ...draft, videoFormat })}
+                  />
+                </label>
+                <div className={styles.description}>{t('mediaProviderVideoFormatDescription')}</div>
+              </>
             ) : (
               <>
                 <label>

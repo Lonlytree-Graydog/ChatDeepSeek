@@ -8,13 +8,16 @@ import {
   IconGalleryOutline16,
   IconImageOutline16,
   IconThinkOutline16,
+  IconVideoOutline16,
 } from '../base/icons.js'
 import {
   openMediaLibrary,
   setComposerMode,
-  setMediaImageCount,
+  setMediaCount,
+  setMediaImageSize,
   setMediaModel,
   setMediaProvider,
+  setMediaVideoSize,
   setMediaVoice,
   useMediaComposer,
   type ComposerMode,
@@ -29,7 +32,9 @@ export const MediaHarness = () => {
   const providerId = useMediaComposer((state) => state.providerId)
   const model = useMediaComposer((state) => state.model)
   const voice = useMediaComposer((state) => state.voice)
-  const imageCount = useMediaComposer((state) => state.imageCount)
+  const mediaCount = useMediaComposer((state) => state.mediaCount)
+  const imageSize = useMediaComposer((state) => state.imageSize)
+  const videoSize = useMediaComposer((state) => state.videoSize)
   const providers = useMediaProviders((state) => state.providers)
   const loaded = useMediaProviders((state) => state.loaded)
   const available = useMemo(
@@ -37,6 +42,20 @@ export const MediaHarness = () => {
     [mode, providers]
   )
   const selectedProvider = available.find((provider) => provider.id === providerId)
+  const selectedSize =
+    mode === 'image'
+      ? imageSize || selectedProvider?.imageSize || '1024x1024'
+      : mode === 'video'
+        ? videoSize || selectedProvider?.videoSize || '1280x720'
+        : ''
+  const resolutionOptions = useMemo(() => {
+    const defaults =
+      mode === 'image'
+        ? ['1024x1024', '1024x1536', '1536x1024']
+        : ['1280x720', '720x1280', '1792x1024', '1024x1792']
+    const providerDefault = mode === 'image' ? selectedProvider?.imageSize : selectedProvider?.videoSize
+    return [...new Set([providerDefault, ...defaults].filter(Boolean) as string[])]
+  }, [mode, selectedProvider])
 
   useEffect(() => {
     if (!loaded) {
@@ -69,9 +88,23 @@ export const MediaHarness = () => {
     }
   }, [available, mode, model, selectedProvider, voice])
 
+  useEffect(() => {
+    if (!selectedProvider) {
+      return
+    }
+    if (mode === 'image' && imageSize && !resolutionOptions.includes(imageSize)) {
+      setMediaImageSize(selectedProvider.imageSize)
+    }
+    if (mode === 'video' && videoSize && !resolutionOptions.includes(videoSize)) {
+      setMediaVideoSize(selectedProvider.videoSize)
+    }
+  }, [imageSize, mode, resolutionOptions, selectedProvider, videoSize])
+
   const modeIcon =
     mode === 'image' ? (
       <IconImageOutline16 />
+    ) : mode === 'video' ? (
+      <IconVideoOutline16 />
     ) : mode === 'audio' ? (
       <IconAudioWaveOutline16 />
     ) : (
@@ -91,6 +124,7 @@ export const MediaHarness = () => {
           { value: 'chat', label: t('composerChat') },
           { value: 'image', label: t('composerImage') },
           { value: 'audio', label: t('composerAudio') },
+          { value: 'video', label: t('composerVideo') },
         ]}
         onChange={(value) => setComposerMode(value as ComposerMode)}
       />
@@ -118,6 +152,10 @@ export const MediaHarness = () => {
               setMediaModel(provider?.models[0] ?? '')
               if (mode === 'audio') {
                 setMediaVoice(provider?.defaultVoice ?? '')
+              } else if (mode === 'image') {
+                setMediaImageSize(provider?.imageSize ?? '')
+              } else if (mode === 'video') {
+                setMediaVideoSize(provider?.videoSize ?? '')
               }
             }}
           />
@@ -132,6 +170,16 @@ export const MediaHarness = () => {
             }
             onChange={setMediaModel}
           />
+          {(mode === 'image' || mode === 'video') && selectedProvider ? (
+            <Select
+              value={selectedSize}
+              ariaLabel={t('mediaResolution')}
+              placeholder={t('mediaResolution')}
+              className={styles.modelSelect}
+              options={resolutionOptions.map((size) => ({ value: size, label: size }))}
+              onChange={mode === 'image' ? setMediaImageSize : setMediaVideoSize}
+            />
+          ) : null}
           {mode === 'audio' && selectedProvider ? (
             <Select
               value={
@@ -149,16 +197,19 @@ export const MediaHarness = () => {
               onChange={setMediaVoice}
             />
           ) : null}
-          {mode === 'image' ? (
+          {mode === 'image' || mode === 'video' ? (
             <Select
-              value={String(imageCount)}
-              ariaLabel={t('mediaImageCount')}
+              value={String(mediaCount)}
+              ariaLabel={t(mode === 'image' ? 'mediaImageCount' : 'mediaVideoCount')}
               className={styles.modelSelect}
               options={[1, 2, 3, 4].map((count) => ({
                 value: String(count),
-                label: t('mediaImageCountOption', { count }),
+                label: t(
+                  mode === 'image' ? 'mediaImageCountOption' : 'mediaVideoCountOption',
+                  { count }
+                ),
               }))}
-              onChange={(value) => setMediaImageCount(Number(value))}
+              onChange={(value) => setMediaCount(Number(value))}
             />
           ) : null}
         </>

@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.6.0 - 2026-11-18
+
+- Added OpenAI-compatible asynchronous video generation with polling and direct-response fallbacks.
+- Added MP4/WebM provider preferences, video duration, and per-generation image/video resolution controls.
+- Added independent generation of 1–4 images or videos using single-output prompt planning.
+- Added inline video playback, downloads, media-library storage, and video provider settings.
+
 ## 0.5.4 - 2026-11-18
 
 - Split multi-image requests into independent single-image prompts before generation.

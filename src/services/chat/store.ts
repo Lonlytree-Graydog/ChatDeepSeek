@@ -6,6 +6,7 @@ import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/er
 import {
   generateMedia,
   planImagePrompts,
+  planVideoPrompts,
   useMediaProviders,
   type MediaKind,
 } from '../api/media.js'
@@ -302,7 +303,10 @@ const createMediaReply = (
     providerName: request.providerName,
     model: request.model,
     voice: request.voice,
-    requestedCount: request.kind === 'image' ? Math.min(4, Math.max(1, request.count ?? 1)) : 1,
+    requestedCount:
+      request.kind === 'image' || request.kind === 'video'
+        ? Math.min(4, Math.max(1, request.count ?? 1))
+        : 1,
     prompt: request.prompt,
   },
 })
@@ -669,6 +673,7 @@ const generateMediaReply = async (
     model: string
     voice?: string
     count?: number
+    size?: string
     prompt: string
   }
 ) => {
@@ -676,10 +681,15 @@ const generateMediaReply = async (
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   let reply = initial
   try {
-    const count = request.kind === 'image' ? Math.min(4, Math.max(1, request.count ?? 1)) : 1
-    const imagePrompts =
+    const count =
+      request.kind === 'image' || request.kind === 'video'
+        ? Math.min(4, Math.max(1, request.count ?? 1))
+        : 1
+    const visualPrompts =
       request.kind === 'image'
         ? await planImagePrompts(request.prompt, count, controller.signal)
+        : request.kind === 'video'
+          ? await planVideoPrompts(request.prompt, count, controller.signal)
         : []
     const successes: { index: number; mediaId: string; mimeType: string }[] = []
     const failures: string[] = []
@@ -697,14 +707,20 @@ const generateMediaReply = async (
               providerId: request.providerId,
               model: request.model,
               kind: request.kind,
-              prompt: imagePrompts[index] ?? request.prompt,
+              prompt: visualPrompts[index] ?? request.prompt,
+              ...(request.size ? { size: request.size } : {}),
               ...(request.kind === 'audio' && request.voice ? { voice: request.voice } : {}),
             },
             controller.signal
           )
           const mediaId = createId()
           const mimeType =
-            result.blob.type || (request.kind === 'image' ? 'image/png' : 'audio/mpeg')
+            result.blob.type ||
+            (request.kind === 'image'
+              ? 'image/png'
+              : request.kind === 'video'
+                ? 'video/mp4'
+                : 'audio/mpeg')
           await db.saveGeneratedMedia({
             id: mediaId,
             kind: request.kind,
@@ -788,6 +804,7 @@ export const sendMediaMessage = (
     model: string
     voice?: string
     count?: number
+    size?: string
     prompt: string
   }
 ) => {
@@ -858,7 +875,11 @@ export const sendMediaMessage = (
           ? request.voice
           : provider.defaultVoice
         : undefined,
-    count: request.kind === 'image' ? Math.min(4, Math.max(1, request.count ?? 1)) : 1,
+    count:
+      request.kind === 'image' || request.kind === 'video'
+        ? Math.min(4, Math.max(1, request.count ?? 1))
+        : 1,
+    size: request.size,
     prompt,
   }
   const reply = createMediaReply(mediaRequest)

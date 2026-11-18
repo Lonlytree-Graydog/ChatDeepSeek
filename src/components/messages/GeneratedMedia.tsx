@@ -9,6 +9,7 @@ import {
   IconCloseOutline16,
   IconDownloadOutline16,
   IconImageOutline16,
+  IconVideoOutline16,
 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import styles from './GeneratedMedia.module.css'
@@ -73,12 +74,20 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
     return (
       <div className={styles.pending} role="status" aria-live="polite">
         <div className={styles.pendingArtwork} aria-hidden>
-          {media.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
+          {media.kind === 'image' ? (
+            <IconImageOutline16 />
+          ) : media.kind === 'video' ? (
+            <IconVideoOutline16 />
+          ) : (
+            <IconAudioWaveOutline16 />
+          )}
         </div>
         <div>
           <div className={styles.pendingTitle}>
             {media.kind === 'image' && (media.requestedCount ?? 1) > 1
               ? t('mediaGeneratingCount', { count: media.requestedCount ?? 1 })
+              : media.kind === 'video' && (media.requestedCount ?? 1) > 1
+                ? t('mediaGeneratingVideos', { count: media.requestedCount ?? 1 })
               : t('mediaGenerating')}
           </div>
           <div className={styles.meta}>
@@ -95,13 +104,20 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
 
   const audioItem = items[0]
   const imageItems = items.filter((item) => item.stored.kind === 'image')
+  const videoItems = items.filter((item) => item.stored.kind === 'video')
   const first = items[0].stored
   const fileName = (stored: GeneratedMedia) =>
     `chatdeepseek-${stored.kind}-${stored.createdAt}.${mediaFileExtension(stored)}`
 
   return (
     <>
-      <div className={media.kind === 'image' && items.length > 1 ? styles.multiMedia : styles.media}>
+      <div
+        className={
+          (media.kind === 'image' || media.kind === 'video') && items.length > 1
+            ? styles.multiMedia
+            : styles.media
+        }
+      >
         {media.kind === 'image' ? (
           <div className={items.length > 1 ? styles.imageGrid : styles.singleImage}>
             {imageItems.map((item) => (
@@ -126,6 +142,27 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
               </div>
             ))}
           </div>
+        ) : media.kind === 'video' ? (
+          <div className={videoItems.length > 1 ? styles.videoGrid : styles.singleVideo}>
+            {videoItems.map((item) => (
+              <div key={item.stored.id} className={styles.videoItem}>
+                <video
+                  controls
+                  preload="metadata"
+                  src={item.url}
+                  aria-label={item.stored.prompt}
+                />
+                <a
+                  className={styles.itemDownload}
+                  href={item.url}
+                  download={fileName(item.stored)}
+                >
+                  <IconDownloadOutline16 />
+                  {t('mediaDownload')}
+                </a>
+              </div>
+            ))}
+          </div>
         ) : (
           <div className={styles.audio}>
             <IconAudioWaveOutline16 />
@@ -134,7 +171,13 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
         )}
         <div className={styles.footer}>
           <div className={styles.meta}>
-            {first.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
+            {first.kind === 'image' ? (
+              <IconImageOutline16 />
+            ) : first.kind === 'video' ? (
+              <IconVideoOutline16 />
+            ) : (
+              <IconAudioWaveOutline16 />
+            )}
             <span>
               {first.providerName} · {first.model}
               {first.kind === 'audio' && first.voice ? ` · ${first.voice}` : ''}

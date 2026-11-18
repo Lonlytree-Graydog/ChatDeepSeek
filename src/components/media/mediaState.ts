@@ -8,7 +8,9 @@ type MediaState = {
   providerId: string
   model: string
   voice: string
-  imageCount: number
+  mediaCount: number
+  imageSize: string
+  videoSize: string
   libraryOpen: boolean
 }
 
@@ -17,6 +19,9 @@ const PROVIDER_KEY = 'chat-deepseek:media-provider'
 const MODEL_KEY = 'chat-deepseek:media-model'
 const VOICE_KEY = 'chat-deepseek:media-voice'
 const IMAGE_COUNT_KEY = 'chat-deepseek:media-image-count'
+const MEDIA_COUNT_KEY = 'chat-deepseek:media-count'
+const IMAGE_SIZE_KEY = 'chat-deepseek:media-image-size'
+const VIDEO_SIZE_KEY = 'chat-deepseek:media-video-size'
 
 const read = (key: string) => {
   try {
@@ -36,17 +41,19 @@ const write = (key: string, value: string) => {
 
 const initialMode = (): ComposerMode => {
   const value = read(MODE_KEY)
-  return value === 'image' || value === 'audio' ? value : 'chat'
+  return value === 'image' || value === 'audio' || value === 'video' ? value : 'chat'
 }
+
+const savedCount = Number(read(MEDIA_COUNT_KEY) || read(IMAGE_COUNT_KEY))
 
 export const useMediaComposer = create<MediaState>(() => ({
   mode: initialMode(),
   providerId: read(PROVIDER_KEY),
   model: read(MODEL_KEY),
   voice: read(VOICE_KEY),
-  imageCount: [1, 2, 3, 4].includes(Number(read(IMAGE_COUNT_KEY)))
-    ? Number(read(IMAGE_COUNT_KEY))
-    : 1,
+  mediaCount: [1, 2, 3, 4].includes(savedCount) ? savedCount : 1,
+  imageSize: read(IMAGE_SIZE_KEY),
+  videoSize: read(VIDEO_SIZE_KEY),
   libraryOpen: false,
 }))
 
@@ -70,10 +77,20 @@ export const setMediaVoice = (voice: string) => {
   useMediaComposer.setState({ voice })
 }
 
-export const setMediaImageCount = (imageCount: number) => {
-  const normalized = Math.min(4, Math.max(1, Math.round(imageCount)))
-  write(IMAGE_COUNT_KEY, String(normalized))
-  useMediaComposer.setState({ imageCount: normalized })
+export const setMediaCount = (mediaCount: number) => {
+  const normalized = Math.min(4, Math.max(1, Math.round(mediaCount)))
+  write(MEDIA_COUNT_KEY, String(normalized))
+  useMediaComposer.setState({ mediaCount: normalized })
+}
+
+export const setMediaImageSize = (imageSize: string) => {
+  write(IMAGE_SIZE_KEY, imageSize)
+  useMediaComposer.setState({ imageSize })
+}
+
+export const setMediaVideoSize = (videoSize: string) => {
+  write(VIDEO_SIZE_KEY, videoSize)
+  useMediaComposer.setState({ videoSize })
 }
 
 export const openMediaLibrary = () => {

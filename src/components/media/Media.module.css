@@ -250,6 +250,10 @@
   }
 }
 
+.mediaCardVideo {
+  background-color: var(--dsw-alias-bg-base);
+}
+
 .libraryImageButton {
   display: block;
   width: 100%;
@@ -282,6 +286,17 @@
   audio {
     width: 100%;
     min-width: 0;
+  }
+}
+
+.videoPreview {
+  background-color: #000;
+
+  video {
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
   }
 }
 
@@ -334,6 +349,11 @@
 
 .mediaCardCompact {
   position: relative;
+
+  &.mediaCardVideo .mediaActions {
+    top: 8px;
+    bottom: auto;
+  }
 
   .mediaActions {
     position: absolute;

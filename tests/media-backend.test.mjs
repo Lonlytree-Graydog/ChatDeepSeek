@@ -11,9 +11,10 @@ const png = Buffer.from(
   'base64'
 )
 const audio = Buffer.from('ID3mock-audio-data')
+const video = Buffer.from('00000018667479706d703432000000006d70343269736f6d', 'hex')
 
-test('manages media providers and returns generated image/audio without exposing keys', async (t) => {
-  const receivedBodies = { image: null, audio: null }
+test('manages media providers and returns image/audio/video without exposing keys', async (t) => {
+  const receivedBodies = { image: null, audio: null, video: null }
   const mockProvider = http.createServer(async (request, response) => {
     const chunks = []
     for await (const _chunk of request) {
@@ -30,6 +31,22 @@ test('manages media providers and returns generated image/audio without exposing
       receivedBodies.audio = requestBody
       response.writeHead(200, { 'Content-Type': 'audio/wav' })
       response.end(audio)
+      return
+    }
+    if (request.url === '/v1/videos/video-1/content') {
+      response.writeHead(200, { 'Content-Type': 'video/mp4' })
+      response.end(video)
+      return
+    }
+    if (request.url === '/v1/videos/video-1') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ id: 'video-1', status: 'completed' }))
+      return
+    }
+    if (request.url === '/v1/videos' && request.method === 'POST') {
+      receivedBodies.video = requestBody
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ id: 'video-1', status: 'queued' }))
       return
     }
     response.writeHead(404)
@@ -85,10 +102,15 @@ test('manages media providers and returns generated image/audio without exposing
   assert.equal(glmProvider.audioFormat, 'wav')
   assert.equal(glmProvider.defaultVoice, 'female')
   assert.deepEqual(glmProvider.voices, ['female'])
+  const videoProvider = await createProvider('Mock Video', 'video', 'mock-video', {
+    videoSize: '720x1280',
+    videoDuration: '8',
+    videoFormat: 'webm',
+  })
 
   const providersResponse = await fetch(`${origin}/api/media/providers`)
   const providers = await providersResponse.json()
-  assert.equal(providers.providers.length, 3)
+  assert.equal(providers.providers.length, 4)
   assert.equal(JSON.stringify(providers).includes('image-key'), false)
   assert.equal(JSON.stringify(providers).includes('audio-key'), false)
 
@@ -108,6 +130,21 @@ test('manages media providers and returns generated image/audio without exposing
   assert.equal(receivedBodies.image.size, '768x1344')
   assert.equal('n' in receivedBodies.image, false)
 
+  const resizedImageResponse = await fetch(`${origin}/api/media/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      providerId: imageProvider.id,
+      model: 'mock-image',
+      kind: 'image',
+      prompt: 'a portrait test image',
+      size: '1024x1536',
+    }),
+  })
+  assert.equal(resizedImageResponse.status, 200)
+  await resizedImageResponse.arrayBuffer()
+  assert.equal(receivedBodies.image.size, '1024x1536')
+
   const audioResponse = await fetch(`${origin}/api/media/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -125,7 +162,26 @@ test('manages media providers and returns generated image/audio without exposing
   assert.equal(receivedBodies.audio.voice, 'male')
   assert.equal(receivedBodies.audio.response_format, 'wav')
 
+  const videoResponse = await fetch(`${origin}/api/media/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      providerId: videoProvider.id,
+      model: 'mock-video',
+      kind: 'video',
+      prompt: 'a short moving landscape',
+      size: '1792x1024',
+    }),
+  })
+  assert.equal(videoResponse.status, 200)
+  assert.match(videoResponse.headers.get('content-type') ?? '', /^video\/mp4/)
+  assert.deepEqual(Buffer.from(await videoResponse.arrayBuffer()), video)
+  assert.equal(receivedBodies.video.model, 'mock-video')
+  assert.equal(receivedBodies.video.size, '1792x1024')
+  assert.equal(receivedBodies.video.seconds, '8')
+  assert.equal(receivedBodies.video.format, 'webm')
+
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
-  assert.equal(stored.mediaProviders.length, 3)
+  assert.equal(stored.mediaProviders.length, 4)
 })

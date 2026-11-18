@@ -15,6 +15,7 @@ import {
   IconGalleryOutline16,
   IconImageOutline16,
   IconTrashOutline16,
+  IconVideoOutline16,
 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
@@ -131,7 +132,11 @@ export const MediaLibrary = () => {
           {gallery.map((media) => (
             <article
               key={media.id}
-              className={clsx(styles.mediaCard, !labelsExpanded && styles.mediaCardCompact)}
+              className={clsx(
+                styles.mediaCard,
+                media.kind === 'video' && styles.mediaCardVideo,
+                !labelsExpanded && styles.mediaCardCompact
+              )}
             >
               {media.kind === 'image' ? (
                 <button
@@ -142,6 +147,10 @@ export const MediaLibrary = () => {
                 >
                   <img src={media.url} alt={media.prompt} />
                 </button>
+              ) : media.kind === 'video' ? (
+                <div className={styles.videoPreview}>
+                  <video controls preload="metadata" src={media.url} aria-label={media.prompt} />
+                </div>
               ) : (
                 <div className={styles.audioPreview}>
                   <IconAudioWaveOutline16 />
@@ -151,7 +160,13 @@ export const MediaLibrary = () => {
               {labelsExpanded ? (
                 <div className={styles.mediaMeta}>
                   <span className={styles.mediaKind}>
-                    {media.kind === 'image' ? <IconImageOutline16 /> : <IconAudioWaveOutline16 />}
+                    {media.kind === 'image' ? (
+                      <IconImageOutline16 />
+                    ) : media.kind === 'video' ? (
+                      <IconVideoOutline16 />
+                    ) : (
+                      <IconAudioWaveOutline16 />
+                    )}
                     {media.providerName} · {media.model}
                     {media.kind === 'audio' && media.voice ? ` · ${media.voice}` : ''}
                   </span>

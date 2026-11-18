@@ -12,7 +12,7 @@ export type StoredFile = {
 
 export type GeneratedMedia = {
   id: string
-  kind: 'image' | 'audio'
+  kind: 'image' | 'audio' | 'video'
   providerId: string
   providerName: string
   model: string
@@ -36,7 +36,7 @@ interface ChatDB extends DBSchema {
   }
   /** 当前使用的文件原件 */
   files: { key: string; value: StoredFile }
-  /** 手动生成的图片与音频，独立于聊天附件和历史导出 */
+  /** 手动生成的图片、音频与视频，独立于聊天附件和历史导出 */
   media: { key: string; value: GeneratedMedia }
   /**
    * 历史导入的暂存：导入过程中会话与原件只写入这两个存储，`sessions` / `files` 保持不变；

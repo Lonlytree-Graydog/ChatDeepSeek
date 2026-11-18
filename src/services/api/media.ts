@@ -1,13 +1,14 @@
 import { create } from 'zustand'
 import { API_ORIGIN, ApiError, request, streamMessage } from './client.js'
 import {
-  buildSingleImagePrompt,
-  fallbackImagePrompts,
-  imagePromptPlannerSystem,
+  buildSingleVisualPrompt,
+  fallbackVisualPrompts,
   parseImagePromptPlan,
+  visualPromptPlannerSystem,
+  type VisualMediaKind,
 } from './imagePrompts.js'
 
-export type MediaKind = 'image' | 'audio'
+export type MediaKind = 'image' | 'audio' | 'video'
 
 export type MediaProvider = {
   id: string
@@ -17,6 +18,9 @@ export type MediaProvider = {
   models: string[]
   imageSize: string
   audioFormat: 'mp3' | 'wav' | 'pcm'
+  videoSize: string
+  videoDuration: string
+  videoFormat: 'mp4' | 'webm'
   voices: string[]
   defaultVoice: string
   configured: boolean
@@ -31,13 +35,16 @@ export type MediaProviderInput = {
   apiKey?: string
   imageSize?: string
   audioFormat?: 'mp3' | 'wav' | 'pcm'
+  videoSize?: string
+  videoDuration?: string
+  videoFormat?: 'mp4' | 'webm'
   voices?: string[]
   defaultVoice?: string
 }
 
 const PROVIDERS_URL = `${API_ORIGIN}/media/providers`
 const GENERATE_URL = `${API_ORIGIN}/media/generate`
-const IMAGE_PROMPT_PLAN_TIMEOUT = 20_000
+const VISUAL_PROMPT_PLAN_TIMEOUT = 20_000
 
 const isProvider = (value: unknown): value is MediaProvider =>
   typeof value === 'object' &&
@@ -47,7 +54,7 @@ const isProvider = (value: unknown): value is MediaProvider =>
   'name' in value &&
   typeof value.name === 'string' &&
   'kind' in value &&
-  (value.kind === 'image' || value.kind === 'audio') &&
+  (value.kind === 'image' || value.kind === 'audio' || value.kind === 'video') &&
   'baseUrl' in value &&
   typeof value.baseUrl === 'string' &&
   'models' in value &&
@@ -57,6 +64,12 @@ const isProvider = (value: unknown): value is MediaProvider =>
   typeof value.imageSize === 'string' &&
   'audioFormat' in value &&
   ['mp3', 'wav', 'pcm'].includes(value.audioFormat as string) &&
+  'videoSize' in value &&
+  typeof value.videoSize === 'string' &&
+  'videoDuration' in value &&
+  typeof value.videoDuration === 'string' &&
+  'videoFormat' in value &&
+  (value.videoFormat === 'mp4' || value.videoFormat === 'webm') &&
   'voices' in value &&
   Array.isArray(value.voices) &&
   value.voices.every((voice) => typeof voice === 'string') &&
@@ -65,7 +78,10 @@ const isProvider = (value: unknown): value is MediaProvider =>
   'configured' in value &&
   typeof value.configured === 'boolean'
 
-export const mediaFileExtension = (media: { kind: 'image' | 'audio'; mimeType: string }) => {
+export const mediaFileExtension = (media: {
+  kind: 'image' | 'audio' | 'video'
+  mimeType: string
+}) => {
   const type = media.mimeType.toLowerCase()
   if (type.includes('png')) {
     return 'png'
@@ -86,9 +102,18 @@ export const mediaFileExtension = (media: { kind: 'image' | 'audio'; mimeType: s
     return 'pcm'
   }
   if (type.includes('ogg')) {
-    return 'ogg'
+    return media.kind === 'video' ? 'ogv' : 'ogg'
   }
-  return media.kind === 'image' ? 'png' : 'mp3'
+  if (type.includes('mp4')) {
+    return media.kind === 'audio' ? 'm4a' : 'mp4'
+  }
+  if (type.includes('webm')) {
+    return 'webm'
+  }
+  if (type.includes('quicktime')) {
+    return 'mov'
+  }
+  return media.kind === 'image' ? 'png' : media.kind === 'video' ? 'mp4' : 'mp3'
 }
 
 export const listMediaProviders = async (): Promise<MediaProvider[]> => {
@@ -137,7 +162,8 @@ export const generateMedia = async (
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Accept: input.kind === 'image' ? 'image/*' : 'audio/*',
+      Accept:
+        input.kind === 'image' ? 'image/*' : input.kind === 'video' ? 'video/*' : 'audio/*',
     },
     body: JSON.stringify(input),
     signal,
@@ -153,28 +179,28 @@ export const generateMedia = async (
   }
 }
 
-/** 多图时先拆成单图提示词；规划失败或超时则退回带单图约束的原始提示词。 */
-export const planImagePrompts = async (
+const planVisualPrompts = async (
   prompt: string,
   count: number,
-  signal: AbortSignal
+  signal: AbortSignal,
+  kind: VisualMediaKind
 ): Promise<string[]> => {
   if (count <= 1) {
-    return [buildSingleImagePrompt(prompt, 0, count)]
+    return [buildSingleVisualPrompt(prompt, 0, count, kind)]
   }
 
   signal.throwIfAborted()
   const planner = new AbortController()
   const abortPlanner = () => planner.abort(signal.reason)
   signal.addEventListener('abort', abortPlanner, { once: true })
-  const timeout = setTimeout(() => planner.abort(), IMAGE_PROMPT_PLAN_TIMEOUT)
+  const timeout = setTimeout(() => planner.abort(), VISUAL_PROMPT_PLAN_TIMEOUT)
 
   try {
     let text = ''
     for await (const event of streamMessage(
       {
         model: 'deepseek-flash',
-        system: imagePromptPlannerSystem(count),
+        system: visualPromptPlannerSystem(count, kind),
         messages: [{ role: 'user', content: prompt }],
         thinking: { type: 'disabled' },
         tools: [],
@@ -188,18 +214,26 @@ export const planImagePrompts = async (
     }
     const planned = parseImagePromptPlan(text, count)
     return planned
-      ? planned.map((item, index) => buildSingleImagePrompt(item, index, count))
-      : fallbackImagePrompts(prompt, count)
+      ? planned.map((item, index) => buildSingleVisualPrompt(item, index, count, kind))
+      : fallbackVisualPrompts(prompt, count, kind)
   } catch (error) {
     if (signal.aborted) {
       throw signal.reason ?? error
     }
-    return fallbackImagePrompts(prompt, count)
+    return fallbackVisualPrompts(prompt, count, kind)
   } finally {
     clearTimeout(timeout)
     signal.removeEventListener('abort', abortPlanner)
   }
 }
+
+/** 多图时先拆成单图提示词；规划失败或超时则退回带单图约束的原始提示词。 */
+export const planImagePrompts = (prompt: string, count: number, signal: AbortSignal) =>
+  planVisualPrompts(prompt, count, signal, 'image')
+
+/** 多视频时先拆成独立视频提示词，避免把多个结果合成一个视频或分镜图。 */
+export const planVideoPrompts = (prompt: string, count: number, signal: AbortSignal) =>
+  planVisualPrompts(prompt, count, signal, 'video')
 
 type MediaProviderState = {
   providers: MediaProvider[]

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildSingleImagePrompt,
+  buildSingleVideoPrompt,
   fallbackImagePrompts,
   parseImagePromptPlan,
 } from '../src/services/api/imagePrompts.ts'
@@ -29,4 +30,11 @@ test('adds a single-image constraint without changing one-image prompts', () => 
     assert.match(prompt, new RegExp(`output ${index + 1} of 4`))
     assert.match(prompt, /Do not create a collage/)
   }
+})
+
+test('adds a no-montage constraint to multi-video prompts', () => {
+  const prompt = buildSingleVideoPrompt('a short landscape clip', 1, 3)
+  assert.match(prompt, /output 2 of 3/)
+  assert.match(prompt, /one standalone video file/)
+  assert.match(prompt, /Do not create a storyboard/)
 })

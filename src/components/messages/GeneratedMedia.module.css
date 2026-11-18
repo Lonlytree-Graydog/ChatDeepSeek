@@ -59,7 +59,9 @@
 }
 
 .singleImage,
-.imageGrid {
+.imageGrid,
+.singleVideo,
+.videoGrid {
   display: grid;
   gap: 4px;
 }
@@ -69,6 +71,14 @@
 }
 
 .imageGrid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.singleVideo {
+  grid-template-columns: 1fr;
+}
+
+.videoGrid {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
@@ -137,6 +147,20 @@
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+.videoItem {
+  min-width: 0;
+  background-color: var(--dsw-alias-bg-base);
+
+  video {
+    display: block;
+    width: 100%;
+    max-height: 440px;
+    aspect-ratio: 16 / 9;
+    object-fit: contain;
+    background-color: #000;
   }
 }
 
@@ -229,6 +253,10 @@
 
 @media not all and (min-width: 768px) {
   .imageGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .videoGrid {
     grid-template-columns: 1fr;
   }
 

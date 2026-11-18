@@ -15,6 +15,7 @@ const MEDIA_PROVIDERS_PATH = '/api/media/providers'
 const MEDIA_GENERATE_PATH = '/api/media/generate'
 const MAX_JSON_BODY = 128 * 1024
 const MAX_MEDIA_BYTES = 64 * 1024 * 1024
+const MAX_VIDEO_BYTES = 256 * 1024 * 1024
 const OPENAI_COMPATIBLE_VOICES = [
   'alloy',
   'ash',
@@ -215,6 +216,13 @@ const normalizeProviderUrl = (value) => {
   return url.toString().replace(/\/+$/, '')
 }
 
+const normalizeVideoDuration = (value, fallback = '4') => {
+  const duration = Number(value)
+  return Number.isFinite(duration) && duration >= 1 && duration <= 60
+    ? String(Math.round(duration))
+    : fallback
+}
+
 const mediaProviderDefaults = (provider) => {
   const isBigModel = new URL(provider.baseUrl).hostname.endsWith('bigmodel.cn')
   const voices =
@@ -237,6 +245,12 @@ const mediaProviderDefaults = (provider) => {
       : isBigModel
         ? 'wav'
         : 'mp3',
+    videoSize:
+      typeof provider.videoSize === 'string' && provider.videoSize.trim()
+        ? provider.videoSize.trim()
+        : '1280x720',
+    videoDuration: normalizeVideoDuration(provider.videoDuration),
+    videoFormat: provider.videoFormat === 'webm' ? 'webm' : 'mp4',
     voices,
     defaultVoice: voices.includes(requestedVoice) ? requestedVoice : voices[0],
   }
@@ -266,7 +280,8 @@ const saveMediaProviders = async (providers) => {
 
 const parseProviderBody = (body, existing) => {
   const name = typeof body.name === 'string' ? body.name.trim() : ''
-  const kind = body.kind === 'image' || body.kind === 'audio' ? body.kind : ''
+  const kind =
+    body.kind === 'image' || body.kind === 'audio' || body.kind === 'video' ? body.kind : ''
   const baseUrl = typeof body.baseUrl === 'string' ? normalizeProviderUrl(body.baseUrl.trim()) : ''
   const models = [
     ...new Set(
@@ -315,6 +330,20 @@ const parseProviderBody = (body, existing) => {
         ? body.audioFormat
         : existing?.audioFormat ||
           mediaProviderDefaults({ baseUrl }).audioFormat,
+    videoSize:
+      typeof body.videoSize === 'string' && body.videoSize.trim()
+        ? body.videoSize.trim()
+        : existing?.videoSize || '1280x720',
+    videoDuration: normalizeVideoDuration(
+      body.videoDuration,
+      normalizeVideoDuration(existing?.videoDuration)
+    ),
+    videoFormat:
+      body.videoFormat === 'webm'
+        ? 'webm'
+        : body.videoFormat === 'mp4'
+          ? 'mp4'
+          : existing?.videoFormat || 'mp4',
     voices: selectedVoices,
     defaultVoice,
     apiKey,
@@ -420,6 +449,176 @@ const imageMime = (bytes, contentType = '') => {
   return contentType.startsWith('image/') ? contentType.split(';')[0] : 'application/octet-stream'
 }
 
+const videoMime = (bytes, contentType = '') => {
+  if (bytes.subarray(4, 8).toString() === 'ftyp') {
+    return 'video/mp4'
+  }
+  if (bytes.subarray(0, 4).toString('hex') === '1a45dfa3') {
+    return 'video/webm'
+  }
+  if (bytes.subarray(0, 4).toString() === 'OggS') {
+    return 'video/ogg'
+  }
+  return contentType.startsWith('video/') ? contentType.split(';')[0] : 'video/mp4'
+}
+
+class MediaProviderRequestError extends Error {
+  constructor(status, message, code = 'media_provider_error') {
+    super(message)
+    this.status = status
+    this.code = code
+  }
+}
+
+const wait = (delay, signal) =>
+  new Promise((resolve, reject) => {
+    if (signal.aborted) {
+      reject(signal.reason)
+      return
+    }
+    let timer
+    const abort = () => {
+      clearTimeout(timer)
+      reject(signal.reason)
+    }
+    const complete = () => {
+      signal.removeEventListener('abort', abort)
+      resolve()
+    }
+    timer = setTimeout(complete, delay)
+    signal.addEventListener('abort', abort, { once: true })
+  })
+
+const videoJobError = (payload) => {
+  const message =
+    typeof payload?.error?.message === 'string'
+      ? payload.error.message
+      : typeof payload?.message === 'string'
+        ? payload.message
+        : ''
+  throw new MediaProviderRequestError(502, message || 'Video generation failed')
+}
+
+const fetchVideoAsset = async (value, provider, signal, accept) => {
+  const assetUrl = new URL(value, `${provider.baseUrl}/`)
+  const sameOrigin = assetUrl.origin === new URL(provider.baseUrl).origin
+  const assetResponse = await fetch(assetUrl, {
+    headers: {
+      Accept: accept,
+      ...(sameOrigin ? { Authorization: `Bearer ${provider.apiKey}` } : {}),
+    },
+    signal,
+  })
+  if (!assetResponse.ok) {
+    throw new MediaProviderRequestError(
+      assetResponse.status,
+      await mediaErrorMessage(assetResponse)
+    )
+  }
+  const bytes = await readLimitedBody(assetResponse.body, MAX_VIDEO_BYTES)
+  return {
+    bytes,
+    contentType: videoMime(bytes, assetResponse.headers.get('content-type') || ''),
+  }
+}
+
+const generateVideoMedia = async ({ provider, model, prompt, size, signal }) => {
+  const headers = {
+    Authorization: `Bearer ${provider.apiKey}`,
+    'Content-Type': 'application/json',
+  }
+  const accept = provider.videoFormat === 'webm' ? 'video/webm' : 'video/mp4'
+  const createResponse = await fetch(mediaEndpoint(provider.baseUrl, 'videos'), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model,
+      prompt,
+      size:
+        typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize,
+      seconds: provider.videoDuration,
+      ...(provider.videoFormat === 'webm' ? { format: 'webm' } : {}),
+    }),
+    signal,
+  })
+  if (!createResponse.ok) {
+    throw new MediaProviderRequestError(
+      createResponse.status,
+      await mediaErrorMessage(createResponse)
+    )
+  }
+
+  const createType = createResponse.headers.get('content-type') || ''
+  if (createType.startsWith('video/')) {
+    const bytes = await readLimitedBody(createResponse.body, MAX_VIDEO_BYTES)
+    return { bytes, contentType: videoMime(bytes, createType) }
+  }
+
+  let payload = await createResponse.json()
+  const directItem = payload?.data?.[0] ?? payload
+  if (typeof directItem?.b64_json === 'string') {
+    const bytes = Buffer.from(directItem.b64_json, 'base64')
+    return { bytes, contentType: videoMime(bytes) }
+  }
+  if (typeof directItem?.url === 'string') {
+    return fetchVideoAsset(directItem.url, provider, signal, accept)
+  }
+
+  const videoId = typeof payload?.id === 'string' ? payload.id.trim() : ''
+  if (!videoId) {
+    throw new MediaProviderRequestError(502, 'Video provider returned no job ID', 'invalid_media_response')
+  }
+
+  for (;;) {
+    if (payload?.status === 'completed' || payload?.status === 'succeeded') {
+      break
+    }
+    if (payload?.status === 'failed' || payload?.status === 'error' || payload?.status === 'cancelled') {
+      videoJobError(payload)
+    }
+    await wait(1_500, signal)
+    const statusResponse = await fetch(
+      mediaEndpoint(provider.baseUrl, `videos/${encodeURIComponent(videoId)}`),
+      { headers: { Authorization: `Bearer ${provider.apiKey}` }, signal }
+    )
+    if (!statusResponse.ok) {
+      throw new MediaProviderRequestError(
+        statusResponse.status,
+        await mediaErrorMessage(statusResponse)
+      )
+    }
+    payload = await statusResponse.json()
+  }
+
+  const completedUrl =
+    payload?.content_url ?? payload?.url ?? payload?.output?.url ?? payload?.data?.[0]?.url
+  if (typeof completedUrl === 'string') {
+    return fetchVideoAsset(completedUrl, provider, signal, accept)
+  }
+
+  const contentResponse = await fetch(
+    mediaEndpoint(provider.baseUrl, `videos/${encodeURIComponent(videoId)}/content`),
+    {
+      headers: {
+        Authorization: `Bearer ${provider.apiKey}`,
+        Accept: accept,
+      },
+      signal,
+    }
+  )
+  if (!contentResponse.ok) {
+    throw new MediaProviderRequestError(
+      contentResponse.status,
+      await mediaErrorMessage(contentResponse)
+    )
+  }
+  const bytes = await readLimitedBody(contentResponse.body, MAX_VIDEO_BYTES)
+  return {
+    bytes,
+    contentType: videoMime(bytes, contentResponse.headers.get('content-type') || ''),
+  }
+}
+
 const mediaEndpoint = (baseUrl, endpoint) => `${baseUrl.replace(/\/+$/, '')}/${endpoint}`
 
 const handleMediaGenerate = async (request, response) => {
@@ -452,7 +651,10 @@ const handleMediaGenerate = async (request, response) => {
   }
 
   const controller = new AbortController()
-  const timeout = setTimeout(() => controller.abort(), 120_000)
+  const timeout = setTimeout(
+    () => controller.abort(),
+    provider.kind === 'video' ? 10 * 60_000 : 120_000
+  )
   const abort = () => controller.abort()
   request.once('aborted', abort)
   response.once('close', () => {
@@ -463,6 +665,24 @@ const handleMediaGenerate = async (request, response) => {
 
   try {
     const isImage = provider.kind === 'image'
+    if (provider.kind === 'video') {
+      const video = await generateVideoMedia({
+        provider,
+        model,
+        prompt,
+        size: typeof body.size === 'string' ? body.size : undefined,
+        signal: controller.signal,
+      })
+      response.writeHead(200, {
+        'Content-Type': video.contentType,
+        'Content-Length': video.bytes.length,
+        'Cache-Control': 'no-store',
+        'X-Media-Provider': encodeURIComponent(provider.name),
+        'X-Media-Model': encodeURIComponent(model),
+      })
+      response.end(video.bytes)
+      return
+    }
     const upstream = await fetch(
       mediaEndpoint(provider.baseUrl, isImage ? 'images/generations' : 'audio/speech'),
       {
@@ -560,12 +780,16 @@ const handleMediaGenerate = async (request, response) => {
     response.end(bytes)
   } catch (error) {
     if (!controller.signal.aborted && !response.destroyed) {
-      sendError(
-        response,
-        502,
-        error instanceof Error ? error.message : 'Unable to reach the media provider',
-        'media_provider_network'
-      )
+      if (error instanceof MediaProviderRequestError) {
+        sendError(response, error.status, error.message, error.code)
+      } else {
+        sendError(
+          response,
+          502,
+          error instanceof Error ? error.message : 'Unable to reach the media provider',
+          'media_provider_network'
+        )
+      }
     }
   } finally {
     clearTimeout(timeout)

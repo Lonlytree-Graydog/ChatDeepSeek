@@ -68,7 +68,7 @@ export type ReplyBlock = ThinkingPart | TextPart | ServerToolBlock
 /** 一轮媒体生成挂在助手消息上，不作为后续 DeepSeek 文本上下文回传。 */
 export type GeneratedMediaPart = {
   status: 'generating' | 'done' | 'stopped' | 'error'
-  kind: 'image' | 'audio'
+  kind: 'image' | 'audio' | 'video'
   providerId: string
   providerName: string
   model: string
