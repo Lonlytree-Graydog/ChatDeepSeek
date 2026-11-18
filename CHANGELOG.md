@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.5.3 - 2026-11-18
+
+- Separated text chat and media generation into distinct groups within Models & chat.
+- Displayed the fixed text provider as DeepSeek and corrected the media provider settings path.
+- Fixed narrow-screen and localized settings rows so labels and selectors reflow cleanly.
+
 ## 0.5.2 - 2026-11-18
 
 - Added a dedicated Help section covering quick start, API settings, file/media workflows, shortcuts, and data storage.

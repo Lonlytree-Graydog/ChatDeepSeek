@@ -146,6 +146,84 @@
   max-width: min(285px, 100%);
 }
 
+.settingsGroup {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.settingsGroup .row .text {
+  min-width: 160px;
+  padding-right: 16px;
+}
+
+.settingsGroup .row > button {
+  flex-shrink: 1;
+  min-width: 220px;
+  max-width: 65%;
+}
+
+.settingsGroupSecondary {
+  margin-top: 18px;
+  padding-top: 20px;
+  box-shadow: inset 0 1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
+}
+
+.settingsGroupHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 4px 0 8px;
+}
+
+.settingsGroupText {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.settingsGroupTitle {
+  margin: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.settingsGroupDescription {
+  max-width: 46ch;
+  margin: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.settingsProviderBadge {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+  min-height: 28px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+  font-size: 13px;
+  line-height: 20px;
+
+  span {
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 11px;
+  }
+
+  strong {
+    font-weight: 500;
+  }
+}
+
 .theme {
   flex-shrink: 0;
   margin-top: 10px;
@@ -366,13 +444,14 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 16px;
-  padding: 6px 0 14px;
+  padding: 0 0 12px;
 }
 
 .mediaProviderHeader > div {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
 }
 
 .mediaProviderEmpty {
@@ -611,6 +690,23 @@
     padding-right: 8px;
   }
 
+  .settingsGroup .row {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .settingsGroup .row .text {
+    min-width: 0;
+    flex-basis: auto;
+    padding-right: 0;
+  }
+
+  .settingsGroup .row > button {
+    width: 100%;
+    max-width: none;
+  }
+
   .cellButton {
     flex-shrink: 0;
     min-height: 44px;
@@ -654,6 +750,11 @@
   .mediaProviderHeader {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .settingsGroupHeader {
+    flex-wrap: wrap;
+    gap: 10px;
   }
 
   .mediaProviderActions > button {

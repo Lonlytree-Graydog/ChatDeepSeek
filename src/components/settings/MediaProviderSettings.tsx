@@ -128,8 +128,10 @@ export const MediaProviderSettings = () => {
       <div className={styles.mediaProviders}>
         <div className={styles.mediaProviderHeader}>
           <div>
-            <div className={styles.label}>{t('mediaProviders')}</div>
-            <div className={styles.description}>{t('mediaProvidersDescription')}</div>
+            <h3 id="settings-media-generation-title" className={styles.settingsGroupTitle}>
+              {t('mediaStudio')}
+            </h3>
+            <p className={styles.settingsGroupDescription}>{t('mediaProvidersDescription')}</p>
           </div>
           <Button
             variant="outlined"

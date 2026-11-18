@@ -46,7 +46,7 @@ import { closeSettings, useSettingsDialog, type SettingsSection } from './settin
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：外观、模型、数据与关于四栏。
+ * 设置弹窗：外观、模型、数据、帮助与关于五栏。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -119,11 +119,35 @@ const SettingsContent = () => {
             </>
           ) : section === 'chat' ? (
             <>
-              <ApiKeyField editor={apiKeyEditor} />
-              <DocumentParseModeSetting />
-              <LocationSetting />
-              <MediaProviderSettings />
-              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+              <section
+                className={styles.settingsGroup}
+                aria-labelledby="settings-text-chat-title"
+              >
+                <div className={styles.settingsGroupHeader}>
+                  <div className={styles.settingsGroupText}>
+                    <h3 id="settings-text-chat-title" className={styles.settingsGroupTitle}>
+                      {t('settingsTextChatTitle')}
+                    </h3>
+                    <p className={styles.settingsGroupDescription}>
+                      {t('settingsTextChatDescription')}
+                    </p>
+                  </div>
+                  <div className={styles.settingsProviderBadge}>
+                    <span>{t('mediaProviderLabel')}</span>
+                    <strong>DeepSeek</strong>
+                  </div>
+                </div>
+                <ApiKeyField editor={apiKeyEditor} />
+                <DocumentParseModeSetting />
+                <LocationSetting />
+                {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+              </section>
+              <section
+                className={clsx(styles.settingsGroup, styles.settingsGroupSecondary)}
+                aria-labelledby="settings-media-generation-title"
+              >
+                <MediaProviderSettings />
+              </section>
             </>
           ) : section === 'data' ? (
             <>

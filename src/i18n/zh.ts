@@ -112,6 +112,9 @@ export const zh = {
   settingDialogAsideDataOptionLabel: '数据与存储',
   settingDialogAsideHelpOptionLabel: '帮助',
   settingDialogAsideAboutOptionLabel: '关于',
+  settingsTextChatTitle: '文本对话',
+  settingsTextChatDescription:
+    'DeepSeek API 提供流式回答与文档解析，API Key 仅保存在本地后端。',
   helpIntro: '这里汇总当前版本的主要功能、配置位置和常用操作。',
   helpQuickStartTitle: '快速开始',
   helpQuickStartBody:
@@ -195,7 +198,7 @@ export const zh = {
   mediaLibrary: '媒体库',
   mediaHistoryDescription: '生成结果保存在当前本地数据目录',
   mediaNoResults: '还没有生成结果',
-  mediaNoProviders: '请先在设置 → 媒体生成中配置厂商',
+  mediaNoProviders: '请先在设置 → 模型与对话 → 媒体生成中配置厂商',
   mediaDownload: '下载',
   mediaDelete: '删除',
   mediaDeleteFailed: '删除生成结果失败',

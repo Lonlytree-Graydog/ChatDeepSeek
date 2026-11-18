@@ -118,6 +118,9 @@ export const en = {
   settingDialogAsideDataOptionLabel: 'Data & storage',
   settingDialogAsideHelpOptionLabel: 'Help',
   settingDialogAsideAboutOptionLabel: 'About',
+  settingsTextChatTitle: 'Text chat',
+  settingsTextChatDescription:
+    'Streaming replies and document parsing use the DeepSeek API. The API Key stays in the local backend.',
   helpIntro: 'A quick reference for the main features, settings, and common actions.',
   helpQuickStartTitle: 'Getting started',
   helpQuickStartBody:
@@ -205,7 +208,7 @@ export const en = {
   mediaLibrary: 'Media library',
   mediaHistoryDescription: 'Generated results are stored in the current local data directory',
   mediaNoResults: 'No generated media yet',
-  mediaNoProviders: 'Configure a provider in Settings → Media generation first',
+  mediaNoProviders: 'Configure a provider in Settings → Models & chat → Media generation first',
   mediaDownload: 'Download',
   mediaDelete: 'Delete',
   mediaDeleteFailed: 'Unable to delete generated media',
