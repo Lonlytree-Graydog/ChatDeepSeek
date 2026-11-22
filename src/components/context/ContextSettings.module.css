@@ -56,6 +56,7 @@
 
 .overviewMeta {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
   color: var(--dsw-alias-label-tertiary);
@@ -67,6 +68,21 @@
     color: var(--dsw-alias-label-primary);
     font-weight: 600;
   }
+}
+
+.overviewMetaEnd {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.cacheRead {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  white-space: nowrap;
 }
 
 .metrics {
@@ -120,7 +136,7 @@
 .panelHeader,
 .compactionTitleRow {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 
@@ -137,6 +153,24 @@
     line-height: 17px;
     font-variant-numeric: tabular-nums;
   }
+}
+
+.panelTitle {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.estimateBadge {
+  flex-shrink: 0;
+  padding: 0 5px;
+  border-radius: 5px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  line-height: 16px;
+  font-weight: 500;
 }
 
 .compositionBar {
@@ -208,6 +242,10 @@
 
 .checkpoint {
   background-color: #8b77c5;
+}
+
+.other {
+  background-color: #7284a3;
 }
 
 .historyChart {

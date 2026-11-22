@@ -44,7 +44,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.8.9-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.8.9-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.8.10-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.8.10-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 不可覆盖的稳定版归档位于 `release-stable/`，第三个稳定版目录为 `0.8.4-third-stable`；此前两个归档为 `0.7.0-second-stable` 和 `0.1.3-first-stable`。
 
@@ -66,6 +66,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 媒体模式、厂商、模型、音色、数量和图片/视频分辨率会按对话分别记忆；切换对话或重启应用后恢复该对话上一次的选择。
 - 需要更多纵向输入空间时可收起底部媒体控制栏；收起后媒体类型图标位于左侧，媒体库按钮紧邻发送按钮。
 - 媒体库按钮与发送按钮之间显示动态上下文环，实时估算下一次 DeepSeek 请求的上下文占比；默认使用紧凑的 24px 空心环，可在“外观与语言”中切换为带百分比的 34px 环。点击可直接打开上下文看板。
+- 上下文看板以服务端提示词用量作为总量，将消息组成明确标记为本地估算，并用“工具/服务端”类别和缓存读取量解释常见差额。
 - DeepSeek 上下文达到 80% 时会在下一次发送前自动压缩较早轮次，保留最近原文，并把旧对话整理成结构化检查点。摘要调用失败时会改用本地抽取式摘要，不阻断当前对话。
 - 媒体库使用始终可见的滚动条。“仅显示媒体”模式不显示文字标签；“显示文字标签”模式完整展示提示词、厂商和模型信息。
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。

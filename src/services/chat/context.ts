@@ -35,6 +35,7 @@ export type ContextBreakdown = {
   assistantTokens: number
   attachmentTokens: number
   checkpointTokens: number
+  otherTokens: number
   totalTokens: number
 }
 
@@ -45,6 +46,7 @@ export type ContextUsageSnapshot = {
   remainingTokens: number
   breakdown: ContextBreakdown
   requestCount: number
+  cacheReadTokens: number
   compactionActive: boolean
   compaction: ContextCompaction | undefined
 }
@@ -227,6 +229,7 @@ export const getContextUsage = ({
     assistantTokens: 0,
     attachmentTokens: estimateAttachmentTokens(draftFiles),
     checkpointTokens: boundary === null ? 0 : estimateTextTokens(compaction?.summary ?? ''),
+    otherTokens: 0,
     totalTokens: 0,
   }
   for (const [user, assistant] of retainedRounds) {
@@ -234,7 +237,7 @@ export const getContextUsage = ({
     breakdown.attachmentTokens += estimateAttachmentTokens(user.files)
     breakdown.assistantTokens += estimateAssistantMessageTokens(assistant)
   }
-  breakdown.totalTokens =
+  const estimatedBreakdownTokens =
     breakdown.systemTokens +
     breakdown.userTokens +
     breakdown.assistantTokens +
@@ -247,6 +250,23 @@ export const getContextUsage = ({
   const actual = sample ? promptTokensFromUsage(sample.usage) : 0
   // 有有效检查点时，旧请求的用量不再代表压缩后的提示词规模。
   const promptTokens = boundary === null ? Math.max(estimated, actual) : estimated
+  // 组成明细以总上下文为基准；本地估算不足的部分归入“工具与服务端”。
+  if (estimatedBreakdownTokens > promptTokens) {
+    const scale = promptTokens / estimatedBreakdownTokens
+    breakdown.systemTokens = Math.floor(breakdown.systemTokens * scale)
+    breakdown.userTokens = Math.floor(breakdown.userTokens * scale)
+    breakdown.assistantTokens = Math.floor(breakdown.assistantTokens * scale)
+    breakdown.attachmentTokens = Math.floor(breakdown.attachmentTokens * scale)
+    breakdown.checkpointTokens = Math.floor(breakdown.checkpointTokens * scale)
+  }
+  const categorizedTokens =
+    breakdown.systemTokens +
+    breakdown.userTokens +
+    breakdown.assistantTokens +
+    breakdown.attachmentTokens +
+    breakdown.checkpointTokens
+  breakdown.otherTokens = Math.max(0, promptTokens - categorizedTokens)
+  breakdown.totalTokens = categorizedTokens + breakdown.otherTokens
   return {
     promptTokens,
     contextWindow,
@@ -257,6 +277,7 @@ export const getContextUsage = ({
       (message): message is AssistantMessage =>
         message.role === 'assistant' && promptTokensFromUsage(message.usage) > 0
     ).length,
+    cacheReadTokens: boundary === null ? (sample?.usage.cache_read_input_tokens ?? 0) : 0,
     compactionActive: boundary !== null,
     compaction: boundary === null ? undefined : compaction,
   }

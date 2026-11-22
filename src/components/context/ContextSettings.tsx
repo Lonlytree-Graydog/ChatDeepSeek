@@ -24,6 +24,7 @@ const compositionRows: {
     | 'contextAssistant'
     | 'contextAttachments'
     | 'contextCheckpoint'
+    | 'contextServerServices'
   className: string
 }[] = [
   { key: 'systemTokens', label: 'contextSystem', className: styles.system },
@@ -31,6 +32,7 @@ const compositionRows: {
   { key: 'assistantTokens', label: 'contextAssistant', className: styles.assistant },
   { key: 'attachmentTokens', label: 'contextAttachments', className: styles.attachments },
   { key: 'checkpointTokens', label: 'contextCheckpoint', className: styles.checkpoint },
+  { key: 'otherTokens', label: 'contextServerServices', className: styles.other },
 ]
 
 const percentage = (value: number, total: number) =>
@@ -97,7 +99,16 @@ export const ContextSettings = () => {
               {t('contextUsedLabel')} <strong>{formatTokenCount(usage.promptTokens)}</strong> /{' '}
               {formatTokenCount(usage.contextWindow)}
             </span>
-            <span>{formatUsagePercent(usage.ratio)}%</span>
+            <span className={styles.overviewMetaEnd}>
+              {usage.cacheReadTokens > 0 ? (
+                <span className={styles.cacheRead} title={t('contextCacheReadDescription')}>
+                  {t('contextCacheRead', {
+                    tokens: formatTokenCount(usage.cacheReadTokens),
+                  })}
+                </span>
+              ) : null}
+              <span>{formatUsagePercent(usage.ratio)}%</span>
+            </span>
           </div>
         </div>
       </section>
@@ -120,7 +131,12 @@ export const ContextSettings = () => {
       <div className={styles.detailGrid}>
         <section className={styles.panel} aria-labelledby="context-composition-title">
           <div className={styles.panelHeader}>
-            <h4 id="context-composition-title">{t('contextComposition')}</h4>
+            <div className={styles.panelTitle}>
+              <h4 id="context-composition-title">{t('contextComposition')}</h4>
+              <span className={styles.estimateBadge} title={t('contextEstimatedDescription')}>
+                {t('contextEstimated')}
+              </span>
+            </div>
             <span>{formatTokenExact(usage.breakdown.totalTokens)}</span>
           </div>
           <div className={styles.compositionBar} aria-hidden="true">

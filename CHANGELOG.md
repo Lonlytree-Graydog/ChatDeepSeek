@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.10 - 2026-11-22
+
+- Aligned the Context composition total with provider-reported prompt usage while keeping category values explicitly marked as estimates.
+- Added a compact cache-read indicator and a `Tools/server` estimate bucket so provider-added context is no longer hidden by the local breakdown.
+
 ## 0.8.9 - 2026-11-22
 
 - Added an Appearance setting for the composer context ring. The default compact mode uses a thicker 24px hollow ring without a number; the detailed mode keeps the 34px percentage ring.
