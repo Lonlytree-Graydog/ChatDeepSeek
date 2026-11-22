@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.9 - 2026-11-22
+
+- Added an Appearance setting for the composer context ring. The default compact mode uses a thicker 24px hollow ring without a number; the detailed mode keeps the 34px percentage ring.
+- Kept the larger Context dashboard ring unchanged and always numeric.
+
 ## 0.8.8 - 2026-11-22
 
 - Added a live context-usage ring beside Send that tracks the next DeepSeek request and updates while editing or streaming.

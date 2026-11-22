@@ -117,6 +117,11 @@ export const zh = {
   settingsTtsVoice: '朗读音色',
   settingsTtsVoiceStella: '海星（女声）',
   settingsTtsVoiceTide: '暗潮（男声）',
+  settingsContextRing: '输入框上下文环',
+  settingsContextRingDescription:
+    '显示占用百分比，或使用更紧凑的空心环；设置页的上下文看板始终显示数字',
+  settingsContextRingValue: '显示数字',
+  settingsContextRingCompact: '仅显示环',
   settingsLocation: '位置信息',
   settingsLocationProvince: '请选择省份/地区',
   settingsLocationCity: '请选择市',

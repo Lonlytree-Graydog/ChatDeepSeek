@@ -23,6 +23,7 @@ type Settings = {
   ttsVoice: TtsVoice
   documentParseMode: DocumentParseMode
   mediaLabelsExpanded: boolean
+  contextRingShowsValue: boolean
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
@@ -35,6 +36,7 @@ const KEYS = {
   ttsVoice: 'chat-demo:tts-voice',
   documentParseMode: 'chat-demo:document-parse-mode',
   mediaLabelsExpanded: 'chat-demo:media-labels-expanded',
+  contextRingShowsValue: 'chat-demo:context-ring-shows-value',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
@@ -121,6 +123,7 @@ export const useSettings = create<Settings>(() => ({
   ttsVoice: initialTtsVoice(),
   documentParseMode: initialDocumentParseMode(),
   mediaLabelsExpanded: read(KEYS.mediaLabelsExpanded) === 'true',
+  contextRingShowsValue: read(KEYS.contextRingShowsValue) === 'true',
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
@@ -155,6 +158,11 @@ export const setDocumentParseMode = (documentParseMode: DocumentParseMode) => {
 export const setMediaLabelsExpanded = (mediaLabelsExpanded: boolean) => {
   write(KEYS.mediaLabelsExpanded, String(mediaLabelsExpanded))
   useSettings.setState({ mediaLabelsExpanded })
+}
+
+export const setContextRingShowsValue = (contextRingShowsValue: boolean) => {
+  write(KEYS.contextRingShowsValue, String(contextRingShowsValue))
+  useSettings.setState({ contextRingShowsValue })
 }
 
 export const setApiKeyConfigured = (apiKeyConfigured: boolean) => {

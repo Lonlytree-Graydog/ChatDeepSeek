@@ -123,6 +123,11 @@ export const en = {
   settingsTtsVoice: 'Read-aloud voice',
   settingsTtsVoiceStella: 'Stella (female)',
   settingsTtsVoiceTide: 'Tide (male)',
+  settingsContextRing: 'Composer context ring',
+  settingsContextRingDescription:
+    'Show the usage percentage or use a smaller hollow ring. The Context dashboard always shows numbers.',
+  settingsContextRingValue: 'Show number',
+  settingsContextRingCompact: 'Ring only',
   settingsLocation: 'Location',
   settingsLocationProvince: 'Select province/region',
   settingsLocationCity: 'Select city',

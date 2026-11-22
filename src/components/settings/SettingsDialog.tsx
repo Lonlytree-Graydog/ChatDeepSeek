@@ -25,6 +25,7 @@ import { desktopBridge, type DesktopAppInfo } from '../../services/desktop.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setContextRingShowsValue,
   setDocumentParseMode,
   setMediaLabelsExpanded,
   setLocale,
@@ -122,6 +123,7 @@ const SettingsContent = () => {
               <ThemeSetting />
               <LocaleSetting />
               <TtsVoiceSetting />
+              <ContextRingSetting />
               <MediaLibraryLabelsSetting />
             </>
           ) : section === 'chat' ? (
@@ -365,6 +367,29 @@ const TtsVoiceSetting = () => {
             { value: 'tide', label: t('settingsTtsVoiceTide') },
           ]}
           onChange={setTtsVoice}
+        />
+      }
+    />
+  )
+}
+
+const ContextRingSetting = () => {
+  const t = useTranslate()
+  const showsValue = useSettings((state) => state.contextRingShowsValue)
+  return (
+    <SettingCell
+      label={t('settingsContextRing')}
+      description={t('settingsContextRingDescription')}
+      status={null}
+      action={
+        <Select
+          ariaLabel={t('settingsContextRing')}
+          value={showsValue ? 'value' : 'ring'}
+          options={[
+            { value: 'value', label: t('settingsContextRingValue') },
+            { value: 'ring', label: t('settingsContextRingCompact') },
+          ]}
+          onChange={(value) => setContextRingShowsValue(value === 'value')}
         />
       }
     />

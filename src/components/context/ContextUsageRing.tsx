@@ -19,12 +19,14 @@ export const ContextUsageRing = ({
   ratio,
   compacting = false,
   large = false,
+  showValue = true,
   className,
   ariaLabel,
 }: {
   ratio: number
   compacting?: boolean
   large?: boolean
+  showValue?: boolean
   className?: string
   ariaLabel: string
 }) => {
@@ -38,8 +40,8 @@ export const ContextUsageRing = ({
       aria-label={ariaLabel}
       className={clsx(
         styles.ring,
-        large ? styles.large : styles.compact,
-        large && percent.length > 2 && styles.dense,
+        large ? styles.large : showValue ? styles.compact : styles.compactBare,
+        showValue && large && percent.length > 2 && styles.dense,
         styles[toneFor(normalized)],
         compacting && styles.compacting,
         className
@@ -57,10 +59,12 @@ export const ContextUsageRing = ({
         />
         {compacting ? <circle className={styles.activity} cx="18" cy="18" r="16.5" /> : null}
       </svg>
-      <span className={styles.value}>
-        {percent}
-        {large ? <span className={styles.unit}>%</span> : null}
-      </span>
+      {showValue ? (
+        <span className={styles.value}>
+          {percent}
+          {large ? <span className={styles.unit}>%</span> : null}
+        </span>
+      ) : null}
     </span>
   )
 }

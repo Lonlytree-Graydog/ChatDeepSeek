@@ -85,6 +85,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
   const thinking = useSettings((state) => state.thinking)
+  const contextRingShowsValue = useSettings((state) => state.contextRingShowsValue)
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
@@ -462,6 +463,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 <ContextUsageRing
                   ratio={contextUsage.ratio}
                   compacting={compacting}
+                  showValue={contextRingShowsValue}
                   ariaLabel={t('contextUsageTitle')}
                 />
               </button>

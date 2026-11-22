@@ -22,6 +22,11 @@
   height: 34px;
 }
 
+.compactBare {
+  width: 24px;
+  height: 24px;
+}
+
 .large {
   width: 64px;
   height: 64px;
@@ -58,12 +63,24 @@
   stroke-width: 1.8;
 }
 
+.compactBare .track {
+  stroke-width: 4;
+}
+
 .large .progress {
   stroke-width: 2.1;
 }
 
+.compactBare .progress {
+  stroke-width: 4.4;
+}
+
 .large .activity {
   stroke-width: 1;
+}
+
+.compactBare .activity {
+  stroke-width: 1.8;
 }
 
 .value {
