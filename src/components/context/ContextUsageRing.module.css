@@ -1,0 +1,131 @@
+.ring {
+  --ring-color: var(--dsw-alias-brand-primary);
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  color: var(--dsw-alias-label-primary);
+  font-variant-numeric: tabular-nums;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    transform: rotate(-90deg);
+  }
+}
+
+.compact {
+  width: 34px;
+  height: 34px;
+}
+
+.large {
+  width: 64px;
+  height: 64px;
+}
+
+.track,
+.progress,
+.activity {
+  fill: none;
+}
+
+.track {
+  stroke: var(--dsw-alias-border-l2);
+  stroke-width: 2.6;
+}
+
+.progress {
+  stroke: var(--ring-color);
+  stroke-width: 2.8;
+  stroke-linecap: round;
+  transition:
+    stroke-dashoffset 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    stroke 180ms ease;
+}
+
+.activity {
+  stroke: var(--ring-color);
+  stroke-width: 1.2;
+  stroke-dasharray: 2 5;
+  animation: orbit 1.8s linear infinite;
+}
+
+.large .track {
+  stroke-width: 1.8;
+}
+
+.large .progress {
+  stroke-width: 2.1;
+}
+
+.large .activity {
+  stroke-width: 1;
+}
+
+.value {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  line-height: 1;
+  font-weight: 600;
+}
+
+.large .value {
+  gap: 1px;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.large.dense .value {
+  font-size: 13px;
+}
+
+.unit {
+  align-self: center;
+  margin-top: 4px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 8px;
+  font-weight: 500;
+}
+
+.warning {
+  --ring-color: var(--dsw-alias-state-warning-primary, #d97706);
+}
+
+.danger {
+  --ring-color: var(--dsw-alias-state-error-primary);
+}
+
+.compacting .progress {
+  animation: breathe 1.4s ease-in-out infinite;
+}
+
+@keyframes orbit {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress {
+    transition: none;
+  }
+
+  .activity,
+  .compacting .progress {
+    animation: none;
+  }
+}

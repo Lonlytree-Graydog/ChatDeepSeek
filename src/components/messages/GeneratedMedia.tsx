@@ -1,17 +1,15 @@
 import { useEffect, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
 import { mediaFileExtension } from '../../services/api/media.js'
 import { loadGeneratedMediaById, type GeneratedMedia } from '../../services/chat/db.js'
 import type { GeneratedMediaPart } from '../../services/chat/types.js'
 import {
   IconAudioWaveOutline16,
-  IconCloseOutline16,
   IconDownloadOutline16,
   IconImageOutline16,
   IconVideoOutline16,
 } from '../base/icons.js'
-import { IconButton } from '../base/IconButton.js'
+import { ZoomablePreview } from '../base/ZoomablePreview.js'
 import styles from './GeneratedMedia.module.css'
 
 export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) => {
@@ -56,19 +54,6 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
       setItems([])
     }
   }, [media.status, mediaIdsKey])
-
-  useEffect(() => {
-    if (!preview) {
-      return
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-      setPreview(null)
-      }
-    }
-    document.addEventListener('keydown', onKeyDown)
-    return () => document.removeEventListener('keydown', onKeyDown)
-  }, [preview])
 
   if (media.status === 'generating') {
     return (
@@ -205,29 +190,10 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
         ) : null}
       </div>
       {preview
-        ? createPortal(
-            <div
-              className={styles.lightbox}
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('mediaPreview')}
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
-                  setPreview(null)
-                }
-              }}
-            >
-              <IconButton
-                className={styles.lightboxClose}
-                size="xl"
-                tone="primary"
-                icon={<IconCloseOutline16 />}
-                tooltip={t('close')}
-                onClick={() => setPreview(null)}
-              />
+        ? (
+            <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)}>
               <img src={preview.url} alt={preview.stored.prompt} />
-            </div>,
-            document.body
+            </ZoomablePreview>
           )
         : null}
     </>

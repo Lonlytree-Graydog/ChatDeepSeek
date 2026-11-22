@@ -5,4 +5,5 @@ contextBridge.exposeInMainWorld('chatDesktop', {
   chooseDataDirectory: () => ipcRenderer.invoke('desktop:choose-data-directory'),
   applyDataDirectory: (directory) =>
     ipcRenderer.invoke('desktop:apply-data-directory', directory),
+  restartApplication: () => ipcRenderer.invoke('desktop:restart-app'),
 })

@@ -1,0 +1,209 @@
+import { useMemo } from 'react'
+import { useTranslate } from '../../i18n/index.js'
+import { getVisibleMessages } from '../../services/chat/branches.js'
+import {
+  AUTO_COMPACT_THRESHOLD,
+  DEEPSEEK_CONTEXT_WINDOW,
+  DEEPSEEK_SYSTEM_PROMPT,
+  formatTokenCount,
+  formatTokenExact,
+  formatUsagePercent,
+  getContextUsage,
+  getContextUsageHistory,
+  type ContextBreakdown,
+} from '../../services/chat/context.js'
+import { useChatStore } from '../../services/chat/store.js'
+import { ContextUsageRing } from './ContextUsageRing.js'
+import styles from './ContextSettings.module.css'
+
+const compositionRows: {
+  key: Exclude<keyof ContextBreakdown, 'totalTokens'>
+  label:
+    | 'contextSystem'
+    | 'contextUser'
+    | 'contextAssistant'
+    | 'contextAttachments'
+    | 'contextCheckpoint'
+  className: string
+}[] = [
+  { key: 'systemTokens', label: 'contextSystem', className: styles.system },
+  { key: 'userTokens', label: 'contextUser', className: styles.user },
+  { key: 'assistantTokens', label: 'contextAssistant', className: styles.assistant },
+  { key: 'attachmentTokens', label: 'contextAttachments', className: styles.attachments },
+  { key: 'checkpointTokens', label: 'contextCheckpoint', className: styles.checkpoint },
+]
+
+const percentage = (value: number, total: number) =>
+  total > 0 ? Math.min(100, Math.max(0, (value / total) * 100)) : 0
+
+export const ContextSettings = () => {
+  const t = useTranslate()
+  const activeId = useChatStore((state) => state.activeId)
+  const session = useChatStore((state) =>
+    state.activeId !== null && Object.hasOwn(state.sessionCache, state.activeId)
+      ? state.sessionCache[state.activeId]
+      : undefined
+  )
+  const compacting = useChatStore((state) =>
+    state.activeId === null ? false : state.compacting[state.activeId] === true
+  )
+  const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
+  const usage = useMemo(
+    () =>
+      getContextUsage({
+        session,
+        history,
+        systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+      }),
+    [history, session]
+  )
+  const points = useMemo(() => getContextUsageHistory(history).slice(-10), [history])
+  const percent = Math.min(100, usage.ratio * 100)
+  const thresholdPercent = AUTO_COMPACT_THRESHOLD * 100
+  const chartScale = Math.max(0.001, ...points.map((point) => point.ratio * 1.08))
+
+  return (
+    <div className={styles.dashboard}>
+      <section className={styles.overview} aria-labelledby="context-dashboard-title">
+        <ContextUsageRing
+          ratio={usage.ratio}
+          compacting={compacting}
+          large
+          ariaLabel={t('contextUsageTooltip', {
+            percent: formatUsagePercent(usage.ratio),
+            used: formatTokenCount(usage.promptTokens),
+            total: formatTokenCount(usage.contextWindow),
+          })}
+        />
+        <div className={styles.overviewText}>
+          <h3 id="context-dashboard-title" className={styles.title}>
+            {activeId === null ? t('contextNoSession') : t('contextDashboardTitle')}
+          </h3>
+          <p className={styles.description}>
+            {compacting ? t('contextCompacting') : t('contextDashboardDescription')}
+          </p>
+          <div
+            className={styles.occupancyTrack}
+            role="progressbar"
+            aria-label={t('contextDashboardTitle')}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={Math.round(percent)}
+          >
+            <span className={styles.occupancyFill} style={{ width: `${percent}%` }} />
+          </div>
+          <div className={styles.overviewMeta}>
+            <span>
+              {t('contextUsedLabel')} <strong>{formatTokenCount(usage.promptTokens)}</strong> /{' '}
+              {formatTokenCount(usage.contextWindow)}
+            </span>
+            <span>{formatUsagePercent(usage.ratio)}%</span>
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.metrics} aria-label={t('contextSettingsLabel')}>
+        <div>
+          <span>{t('contextRemaining')}</span>
+          <strong>{formatTokenCount(usage.remainingTokens)}</strong>
+        </div>
+        <div>
+          <span>{t('contextWindow')}</span>
+          <strong>{formatTokenCount(DEEPSEEK_CONTEXT_WINDOW)}</strong>
+        </div>
+        <div>
+          <span>{t('contextRequests')}</span>
+          <strong>{usage.requestCount}</strong>
+        </div>
+      </section>
+
+      <div className={styles.detailGrid}>
+        <section className={styles.panel} aria-labelledby="context-composition-title">
+          <div className={styles.panelHeader}>
+            <h4 id="context-composition-title">{t('contextComposition')}</h4>
+            <span>{formatTokenExact(usage.breakdown.totalTokens)}</span>
+          </div>
+          <div className={styles.compositionBar} aria-hidden="true">
+            {compositionRows.map((row) => {
+              const share = percentage(usage.breakdown[row.key], usage.breakdown.totalTokens)
+              return share > 0 ? (
+                <span key={row.key} className={row.className} style={{ width: `${share}%` }} />
+              ) : null
+            })}
+          </div>
+          <div className={styles.legend}>
+            {compositionRows.map((row) => (
+              <div key={row.key} className={styles.legendRow}>
+                <i className={row.className} aria-hidden="true" />
+                <span>{t(row.label)}</span>
+                <strong>{formatTokenCount(usage.breakdown[row.key])}</strong>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className={styles.panel} aria-labelledby="context-requests-title">
+          <div className={styles.panelHeader}>
+            <h4 id="context-requests-title">{t('contextRecentRequests')}</h4>
+            <span>
+              {points.length > 0
+                ? `${t('contextLastRequests', { count: points.length })} · ${t('contextAdaptiveScale')}`
+                : ''}
+            </span>
+          </div>
+          {points.length > 0 ? (
+            <div className={styles.historyChart}>
+              {points.map((point, index) => (
+                <span
+                  key={point.id}
+                  className={styles.historyColumn}
+                  title={t('contextRequestUsage', {
+                    count: index + 1,
+                    used: formatTokenExact(point.promptTokens),
+                  })}
+                >
+                  <i
+                    style={{
+                      height: `${Math.max(8, Math.min(100, (point.ratio / chartScale) * 100))}%`,
+                    }}
+                  />
+                </span>
+              ))}
+            </div>
+          ) : (
+            <div className={styles.empty}>{t('contextNoRequests')}</div>
+          )}
+        </section>
+      </div>
+
+      <section className={styles.compaction} aria-labelledby="context-compaction-title">
+        <div>
+          <div className={styles.compactionTitleRow}>
+            <h4 id="context-compaction-title">{t('contextAutomaticCompaction')}</h4>
+            <span className={styles.enabled}>
+              {t('contextAutoEnabled', { percent: thresholdPercent })}
+            </span>
+          </div>
+          <p>
+            {usage.compaction
+              ? t('contextCompactionDone', {
+                  rounds: usage.compaction.coveredRounds,
+                  before: formatTokenCount(usage.compaction.tokensBefore),
+                  after: formatTokenCount(usage.compaction.tokensAfter),
+                })
+              : t('contextCompactionNone', { percent: thresholdPercent })}
+          </p>
+        </div>
+        {usage.compaction ? (
+          <span className={styles.strategy}>
+            {t(
+              usage.compaction.strategy === 'model'
+                ? 'contextCompactionModel'
+                : 'contextCompactionLocal'
+            )}
+          </span>
+        ) : null}
+      </section>
+    </div>
+  )
+}

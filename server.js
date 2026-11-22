@@ -602,9 +602,11 @@ const generateZhipuVideoMedia = async ({ provider, model, prompt, size, signal }
   }
 }
 
+const isMiniMaxH3VideoModel = (model) => /^minimax-h3(?:-|$)/i.test(model)
+
 const isMiniMaxVideoProvider = (provider, model) => {
-  if (/^minimax-h3/i.test(model)) {
-    return true
+  if (isMiniMaxH3VideoModel(model)) {
+    return false
   }
   const hostname = new URL(provider.baseUrl).hostname
   return hostname === 'minimaxi.com' || hostname.endsWith('.minimaxi.com')
@@ -620,6 +622,55 @@ const minimaxVideoResolution = (value) => {
 }
 
 const minimaxVideoDuration = (value) => (Number(value) > 8 ? 10 : 6)
+
+const minimaxVideoDimensions = (value) => {
+  const match = /^(\d+)x(\d+)$/i.exec(value)
+  if (!match) {
+    return null
+  }
+  const width = Number(match[1])
+  const height = Number(match[2])
+  return width > 0 && height > 0 ? { width, height } : null
+}
+
+const minimaxH3VideoResolution = (model, value) => {
+  const dimensions = minimaxVideoDimensions(value)
+  const shorterSide = dimensions ? Math.min(dimensions.width, dimensions.height) : 0
+  if (/^minimax-h3$/i.test(model)) {
+    return shorterSide >= 1440 ? '2K' : '768P'
+  }
+  return shorterSide > 0 && shorterSide <= 540 ? '480P' : '768P'
+}
+
+const minimaxH3VideoDuration = (model, value) => {
+  const minimum = /^minimax-h3-max$/i.test(model) ? 5 : 4
+  const duration = Number(value)
+  return Number.isFinite(duration)
+    ? Math.min(15, Math.max(minimum, Math.round(duration)))
+    : minimum
+}
+
+const minimaxH3VideoRatio = (value) => {
+  const dimensions = minimaxVideoDimensions(value)
+  if (!dimensions) {
+    return '16:9'
+  }
+  const requested = dimensions.width / dimensions.height
+  const ratios = [
+    ['16:9', 16 / 9],
+    ['9:16', 9 / 16],
+    ['4:3', 4 / 3],
+    ['3:4', 3 / 4],
+    ['1:1', 1],
+    ['21:9', 21 / 9],
+  ]
+  return ratios.reduce((nearest, [label, ratio]) =>
+    Math.abs(Math.log(requested / ratio)) <
+    Math.abs(Math.log(requested / nearest[1]))
+      ? [label, ratio]
+      : nearest
+  )[0]
+}
 
 const parseMiniMaxPayload = async (response) => {
   if (!response.ok) {
@@ -637,7 +688,77 @@ const parseMiniMaxPayload = async (response) => {
   return payload
 }
 
-const generateMiniMaxVideoMedia = async ({ provider, model, prompt, size, signal }) => {
+const generateMiniMaxH3VideoMedia = async ({ provider, model, prompt, size, signal }) => {
+  const headers = { Authorization: `Bearer ${provider.apiKey}` }
+  const requestedSize =
+    typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize
+  const createPayload = await parseMiniMaxPayload(
+    await fetch(mediaEndpoint(provider.baseUrl, 'video_generation'), {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model,
+        content: [{ type: 'text', text: prompt }],
+        duration: minimaxH3VideoDuration(model, provider.videoDuration),
+        resolution: minimaxH3VideoResolution(model, requestedSize),
+        ratio: minimaxH3VideoRatio(requestedSize),
+      }),
+      signal,
+    })
+  )
+  const taskId = typeof createPayload?.task_id === 'string' ? createPayload.task_id.trim() : ''
+  if (!taskId) {
+    throw new MediaProviderRequestError(
+      502,
+      'MiniMax H3 video provider returned no task ID',
+      'invalid_media_response'
+    )
+  }
+
+  for (;;) {
+    const statusPayload = await parseMiniMaxPayload(
+      await fetch(
+        mediaEndpoint(
+          provider.baseUrl,
+          `query/video_generation/${encodeURIComponent(taskId)}`
+        ),
+        { headers, signal }
+      )
+    )
+    const task =
+      statusPayload?.task && typeof statusPayload.task === 'object'
+        ? statusPayload.task
+        : statusPayload
+    const status = String(task?.status ?? '').toLowerCase()
+    if (status === 'success' || status === 'succeeded' || status === 'completed') {
+      const downloadUrl = task?.content?.url
+      if (typeof downloadUrl !== 'string' || !downloadUrl.trim()) {
+        throw new MediaProviderRequestError(
+          502,
+          'MiniMax H3 video task completed without a video URL',
+          'invalid_media_response'
+        )
+      }
+      return fetchVideoAsset(downloadUrl, provider, signal, 'video/mp4')
+    }
+    if (status === 'fail' || status === 'failed' || status === 'cancelled') {
+      const message =
+        typeof task?.error?.message === 'string' && task.error.message.trim()
+          ? task.error.message
+          : 'MiniMax H3 video generation failed'
+      throw new MediaProviderRequestError(502, message)
+    }
+    await wait(2_000, signal)
+  }
+}
+
+const generateMiniMaxLegacyVideoMedia = async ({
+  provider,
+  model,
+  prompt,
+  size,
+  signal,
+}) => {
   const headers = { Authorization: `Bearer ${provider.apiKey}` }
   const requestedSize =
     typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize
@@ -716,8 +837,11 @@ const generateVideoMedia = async ({ provider, model, prompt, size, signal }) => 
   if (isZhipuVideoProvider(provider, model)) {
     return generateZhipuVideoMedia({ provider, model, prompt, size, signal })
   }
+  if (isMiniMaxH3VideoModel(model)) {
+    return generateMiniMaxH3VideoMedia({ provider, model, prompt, size, signal })
+  }
   if (isMiniMaxVideoProvider(provider, model)) {
-    return generateMiniMaxVideoMedia({ provider, model, prompt, size, signal })
+    return generateMiniMaxLegacyVideoMedia({ provider, model, prompt, size, signal })
   }
   const headers = {
     Authorization: `Bearer ${provider.apiKey}`,
@@ -817,6 +941,66 @@ const generateVideoMedia = async ({ provider, model, prompt, size, signal }) => 
 
 const mediaEndpoint = (baseUrl, endpoint) => `${baseUrl.replace(/\/+$/, '')}/${endpoint}`
 
+const isMiniMaxSpeechModel = (model) => /^speech-\d/i.test(model)
+
+const miniMaxAudioMime = (format) =>
+  format === 'wav' ? 'audio/wav' : format === 'pcm' ? 'audio/pcm' : 'audio/mpeg'
+
+const generateMiniMaxSpeechMedia = async ({
+  provider,
+  model,
+  prompt,
+  voice,
+  signal,
+}) => {
+  const audioFormat = ['mp3', 'wav', 'pcm'].includes(provider.audioFormat)
+    ? provider.audioFormat
+    : 'mp3'
+  const response = await fetch(mediaEndpoint(provider.baseUrl, 't2a_v2'), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${provider.apiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model,
+      text: prompt,
+      stream: false,
+      voice_setting: {
+        voice_id: voice || provider.defaultVoice,
+        speed: 1,
+        vol: 1,
+        pitch: 0,
+      },
+      audio_setting: {
+        sample_rate: 32_000,
+        ...(audioFormat === 'mp3' ? { bitrate: 128_000 } : {}),
+        format: audioFormat,
+      },
+      output_format: 'hex',
+    }),
+    signal,
+  })
+  const payload = await parseMiniMaxPayload(response)
+  const encodedAudio =
+    typeof payload?.data?.audio === 'string' ? payload.data.audio.trim() : ''
+  if (
+    !encodedAudio ||
+    encodedAudio.length % 2 !== 0 ||
+    !/^[0-9a-f]+$/i.test(encodedAudio)
+  ) {
+    throw new MediaProviderRequestError(
+      502,
+      'MiniMax speech provider returned no audio data',
+      'invalid_media_response'
+    )
+  }
+  return {
+    bytes: Buffer.from(encodedAudio, 'hex'),
+    contentType: miniMaxAudioMime(audioFormat),
+  }
+}
+
 const handleMediaGenerate = async (request, response) => {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
@@ -877,6 +1061,27 @@ const handleMediaGenerate = async (request, response) => {
         'X-Media-Model': encodeURIComponent(model),
       })
       response.end(video.bytes)
+      return
+    }
+    if (provider.kind === 'audio' && isMiniMaxSpeechModel(model)) {
+      const speech = await generateMiniMaxSpeechMedia({
+        provider,
+        model,
+        prompt,
+        voice:
+          typeof body.voice === 'string' && body.voice.trim()
+            ? body.voice.trim()
+            : provider.defaultVoice,
+        signal: controller.signal,
+      })
+      response.writeHead(200, {
+        'Content-Type': speech.contentType,
+        'Content-Length': speech.bytes.length,
+        'Cache-Control': 'no-store',
+        'X-Media-Provider': encodeURIComponent(provider.name),
+        'X-Media-Model': encodeURIComponent(model),
+      })
+      response.end(speech.bytes)
       return
     }
     const upstream = await fetch(

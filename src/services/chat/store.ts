@@ -30,6 +30,15 @@ import {
   toRequestMessages,
 } from './reply.js'
 import {
+  AUTO_COMPACT_THRESHOLD,
+  DEEPSEEK_SYSTEM_PROMPT,
+  buildLocalCompactionSummary,
+  createCompaction,
+  getContextUsage,
+  planContextCompaction,
+} from './context.js'
+import { summarizeContextPlan } from './compact.js'
+import {
   toSessionSummary,
   type AssistantMessage,
   type FileAttachment,
@@ -41,8 +50,6 @@ import {
 
 /** deepseek-flash 同时支持深度思考与图片输入 */
 const MODEL: ChatModel = 'deepseek-flash'
-/** 所有生成请求统一携带的助手身份说明 */
-const SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
 /** 安全审核固定开启，所有请求都走扩展模式 */
@@ -80,6 +87,8 @@ type ChatState = {
   activeId: string | null
   /** 正在生成回复的会话 */
   streaming: Record<string, AbortController>
+  /** 正在为下一次请求生成上下文检查点的会话 */
+  compacting: Record<string, boolean>
 }
 
 export const useChatStore = create<ChatState>(() => ({
@@ -92,6 +101,7 @@ export const useChatStore = create<ChatState>(() => ({
   sessionSaveErrors: {},
   activeId: null,
   streaming: {},
+  compacting: {},
 }))
 
 const { getState: get, setState: set } = useChatStore
@@ -110,6 +120,14 @@ const getStreamController = (id: string) => {
   const streams = get().streaming
   return Object.hasOwn(streams, id) ? streams[id] : undefined
 }
+
+const setCompacting = (id: string, compacting: boolean) =>
+  set((state) => ({
+    compacting: {
+      ...state.compacting,
+      [id]: compacting,
+    },
+  }))
 
 const sameSummary = (a: SessionSummary, b: SessionSummary) =>
   a.title === b.title &&
@@ -281,17 +299,15 @@ const createReply = (): AssistantMessage => {
   }
 }
 
-const createMediaReply = (
-  request: {
-    kind: MediaKind
-    providerId: string
-    providerName: string
-    model: string
-    voice?: string
-    count?: number
-    prompt: string
-  }
-): AssistantMessage => ({
+const createMediaReply = (request: {
+  kind: MediaKind
+  providerId: string
+  providerName: string
+  model: string
+  voice?: string
+  count?: number
+  prompt: string
+}): AssistantMessage => ({
   id: createId(),
   role: 'assistant',
   createdAt: Date.now(),
@@ -331,10 +347,7 @@ const settleInterrupted = (session: Session): Session => {
       m.role === 'assistant' && (m.status === 'pending' || m.status === 'streaming')
         ? {
             ...settleReply(m, 'stopped', session.updatedAt),
-            media:
-              m.media?.status === 'generating'
-                ? { ...m.media, status: 'stopped' }
-                : m.media,
+            media: m.media?.status === 'generating' ? { ...m.media, status: 'stopped' } : m.media,
           }
         : m
     ),
@@ -734,7 +747,7 @@ const generateMediaReply = async (
         ? await planImagePrompts(request.prompt, count, controller.signal)
         : request.kind === 'video'
           ? await planVideoPrompts(request.prompt, count, controller.signal)
-        : []
+          : []
     const successes: { index: number; mediaId: string; mimeType: string }[] = []
     const failures: string[] = []
     let nextIndex = 0
@@ -1275,6 +1288,13 @@ const waitForRetry = (attempt: number, signal: AbortSignal) =>
     signal.addEventListener('abort', onAbort, { once: true })
   })
 
+const isContextOverflowError = (error: unknown) =>
+  error instanceof ApiError &&
+  error.status === 400 &&
+  /context|maximum.{0,20}(length|token)|input.{0,20}(length|token)|too (large|many tokens)|exceed/i.test(
+    error.message
+  )
+
 /**
  * 请求并消费流：先补齐附件的 serverId，再发请求；流式增量按动画帧刷新内存，完成、失败或停止后落盘。
  * 补传失败时回复记为 upload 错误，可重试。
@@ -1287,6 +1307,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   }
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   let reply = initial
+  let compaction = getSession(sessionId)?.contextCompaction
+  let compactionAttempted = false
+  let forceCompaction = false
   let frame = 0
   const flush = () => {
     cancelAnimationFrame(frame)
@@ -1310,17 +1333,82 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         reply = { ...reply, latestReminder }
         updateReply(sessionId, reply)
         persist(sessionId)
+        const currentSession = getSession(sessionId)
+        const usage = getContextUsage({
+          session: currentSession,
+          history: prepared.history,
+          draftText: prepared.question.content,
+          draftFiles: prepared.question.files,
+          systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+          latestReminder,
+        })
+        if (
+          !compactionAttempted &&
+          currentSession &&
+          (forceCompaction || usage.ratio >= AUTO_COMPACT_THRESHOLD)
+        ) {
+          compactionAttempted = true
+          const plan = planContextCompaction({
+            history: prepared.history,
+            compaction,
+          })
+          if (plan) {
+            setCompacting(sessionId, true)
+            try {
+              let summary: string
+              let strategy: 'model' | 'local' = 'model'
+              try {
+                summary = await summarizeContextPlan(
+                  plan,
+                  initial.model ?? MODEL,
+                  controller.signal
+                )
+              } catch (error) {
+                controller.signal.throwIfAborted()
+                summary = buildLocalCompactionSummary(plan)
+                strategy = 'local'
+                if (!summary.trim()) {
+                  throw error
+                }
+              }
+              let checkpoint = createCompaction(plan, summary, strategy, usage.promptTokens, 0)
+              const compactedUsage = getContextUsage({
+                session: { ...currentSession, contextCompaction: checkpoint },
+                history: prepared.history,
+                draftText: prepared.question.content,
+                draftFiles: prepared.question.files,
+                systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+                latestReminder,
+              })
+              if (compactedUsage.promptTokens < usage.promptTokens) {
+                checkpoint = {
+                  ...checkpoint,
+                  tokensAfter: compactedUsage.promptTokens,
+                }
+                updateSession(sessionId, (session) => ({
+                  ...session,
+                  contextCompaction: checkpoint,
+                }))
+                persist(sessionId)
+                compaction = checkpoint
+              }
+            } finally {
+              setCompacting(sessionId, false)
+            }
+          }
+        }
         const messages = toRequestMessages(
           prepared.history,
           prepared.question,
           prepared.prefix,
           initial.thinking ?? false,
-          latestReminder
+          latestReminder,
+          compaction
         )
         const events = streamMessage(
           {
             model: initial.model ?? MODEL,
-            system: SYSTEM_PROMPT,
+            system: DEEPSEEK_SYSTEM_PROMPT,
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
@@ -1367,6 +1455,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           })
           break
         }
+        // 估算偏低但服务端已确认上下文溢出时，先压缩再重发一次。
+        if (!receivedContent && !compactionAttempted && isContextOverflowError(error)) {
+          forceCompaction = true
+          continue
+        }
         // 附件失效：重新补传后重发。收到过内容块（含丢弃的客户端工具）后不自动重发。
         if (
           attempt < FILE_RETRY_LIMIT &&
@@ -1407,6 +1500,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     set((state) => ({
       streaming: Object.fromEntries(
         Object.entries(state.streaming).filter(([id]) => id !== sessionId)
+      ),
+      compacting: Object.fromEntries(
+        Object.entries(state.compacting).filter(([id]) => id !== sessionId)
       ),
     }))
     persist(sessionId)

@@ -1,6 +1,5 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
 import { mediaFileExtension } from '../../services/api/media.js'
 import {
@@ -10,7 +9,6 @@ import {
 } from '../../services/chat/db.js'
 import {
   IconAudioWaveOutline16,
-  IconCloseOutline16,
   IconDownloadOutline16,
   IconGalleryOutline16,
   IconImageOutline16,
@@ -19,6 +17,7 @@ import {
 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
+import { ZoomablePreview } from '../base/ZoomablePreview.js'
 import { closeMediaLibrary, useMediaComposer } from './mediaState.js'
 import { useSettings } from '../../services/settings.js'
 import styles from './Media.module.css'
@@ -83,21 +82,6 @@ export const MediaLibrary = () => {
     []
   )
 
-  useEffect(() => {
-    if (!preview) {
-      return
-    }
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopImmediatePropagation()
-        setPreview(null)
-      }
-    }
-    document.addEventListener('keydown', onKeyDown, true)
-    return () => document.removeEventListener('keydown', onKeyDown, true)
-  }, [preview])
-
   const close = () => {
     setPreview(null)
     closeMediaLibrary()
@@ -142,6 +126,7 @@ export const MediaLibrary = () => {
               key={media.id}
               className={clsx(
                 styles.mediaCard,
+                media.kind === 'audio' && styles.mediaCardAudio,
                 media.kind === 'video' && styles.mediaCardVideo,
                 !labelsExpanded && styles.mediaCardCompact
               )}
@@ -199,29 +184,10 @@ export const MediaLibrary = () => {
         </div>
       )}
       {preview
-        ? createPortal(
-            <div
-              className={styles.lightbox}
-              role="dialog"
-              aria-modal="true"
-              aria-label={t('mediaPreview')}
-              onMouseDown={(event) => {
-                if (event.target === event.currentTarget) {
-                  setPreview(null)
-                }
-              }}
-            >
-              <IconButton
-                className={styles.lightboxClose}
-                size="xl"
-                tone="primary"
-                icon={<IconCloseOutline16 />}
-                tooltip={t('close')}
-                onClick={() => setPreview(null)}
-              />
+        ? (
+            <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)}>
               <img src={preview.url} alt={preview.prompt} />
-            </div>,
-            document.body
+            </ZoomablePreview>
           )
         : null}
     </Modal>

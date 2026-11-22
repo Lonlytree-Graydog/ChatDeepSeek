@@ -7,9 +7,11 @@ import { renderMermaid } from '../../services/markdown/mermaid.js'
 export const MermaidDiagram = memo(function MermaidDiagram({
   code,
   loading,
+  onSvgChange,
 }: {
   code: string
   loading: boolean
+  onSvgChange?: (svg: string | null) => void
 }) {
   const t = useTranslate()
   const dark = useTheme() === 'dark'
@@ -18,6 +20,10 @@ export const MermaidDiagram = memo(function MermaidDiagram({
   latestCodeRef.current = code
   // 流式阶段从 ref 取最新文本，避免每个片段都取消绘制；结束后立即绘制完整内容。
   const finalCode = loading ? null : code
+
+  useEffect(() => {
+    onSvgChange?.(result.svg || null)
+  }, [onSvgChange, result.svg])
 
   useEffect(() => {
     let cancelled = false

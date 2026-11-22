@@ -29,6 +29,7 @@ type ChatDesktopApplyResult = {
   error?: 'overlap' | 'not-empty'
   dataDirectory?: string
   willMigrate?: boolean
+  unchanged?: boolean
 }
 
 interface Window {
@@ -36,6 +37,7 @@ interface Window {
     getAppInfo(): Promise<ChatDesktopAppInfo>
     chooseDataDirectory(): Promise<ChatDesktopDirectoryResult>
     applyDataDirectory(directory: string | null): Promise<ChatDesktopApplyResult>
+    restartApplication(): Promise<{ ok: boolean }>
   }
 }
 

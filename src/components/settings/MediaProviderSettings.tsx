@@ -203,6 +203,8 @@ export const MediaProviderSettings = () => {
         <Modal
           title={draft.id ? t('mediaProviderEditTitle') : t('mediaProviderAddTitle')}
           closable
+          closeOnEscape={false}
+          closeOnBackdrop={false}
           className={styles.mediaProviderModal}
           mainClassName={styles.mediaProviderModalMain}
           onClose={() => {
@@ -211,14 +213,9 @@ export const MediaProviderSettings = () => {
             }
           }}
           footer={
-            <>
-              <Button variant="outlined" disabled={busy} onClick={() => setDraft(null)}>
-                {t('cancel')}
-              </Button>
-              <Button disabled={busy} onClick={() => void save()}>
-                {busy ? t('saving') : t('save')}
-              </Button>
-            </>
+            <Button disabled={busy} onClick={() => void save()}>
+              {busy ? t('saving') : t('save')}
+            </Button>
           }
         >
           <div className={styles.mediaProviderForm}>

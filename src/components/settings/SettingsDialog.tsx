@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import {
+  IconContextOutline16,
   IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
@@ -42,6 +43,7 @@ import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
 import { HelpSettings } from './HelpSettings.js'
+import { ContextSettings } from '../context/ContextSettings.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
@@ -64,6 +66,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     value: 'chat',
     label: 'settingDialogAsideChatOptionLabel',
     icon: <IconThinkOutline16 />,
+  },
+  {
+    value: 'context',
+    label: 'settingDialogAsideContextOptionLabel',
+    icon: <IconContextOutline16 />,
   },
   { value: 'data', label: 'settingDialogAsideDataOptionLabel', icon: <IconDataOutline16 /> },
   { value: 'help', label: 'settingDialogAsideHelpOptionLabel', icon: <IconHelpOutline16 /> },
@@ -119,10 +126,7 @@ const SettingsContent = () => {
             </>
           ) : section === 'chat' ? (
             <>
-              <section
-                className={styles.settingsGroup}
-                aria-labelledby="settings-text-chat-title"
-              >
+              <section className={styles.settingsGroup} aria-labelledby="settings-text-chat-title">
                 <div className={styles.settingsGroupHeader}>
                   <div className={styles.settingsGroupText}>
                     <h3 id="settings-text-chat-title" className={styles.settingsGroupTitle}>
@@ -149,6 +153,8 @@ const SettingsContent = () => {
                 <MediaProviderSettings />
               </section>
             </>
+          ) : section === 'context' ? (
+            <ContextSettings />
           ) : section === 'data' ? (
             <>
               <DataLocationSetting />
@@ -458,6 +464,10 @@ const DataLocationSetting = () => {
     try {
       const result = await bridge.chooseDataDirectory()
       if (!result.canceled && result.path) {
+        if (result.path === info?.dataDirectory) {
+          setSaved(true)
+          return
+        }
         setPending({
           path: result.path,
           request: result.path === info?.defaultDataDirectory ? null : result.path,
@@ -485,22 +495,37 @@ const DataLocationSetting = () => {
     }
     setBusy(true)
     setError(null)
+    setSaved(false)
+    let result: ChatDesktopApplyResult
     try {
-      const result = await bridge.applyDataDirectory(pending.request)
-      if (!result.ok) {
-        setError(
-          result.error === 'overlap'
-            ? 'settingsDataLocationOverlap'
-            : result.error === 'not-empty'
-              ? 'settingsDataLocationNotEmpty'
-              : 'settingsDataLocationChangeFailed'
-        )
-        return
-      }
-      setPending(null)
-      setSaved(true)
+      result = await bridge.applyDataDirectory(pending.request)
     } catch {
       setError('settingsDataLocationChangeFailed')
+      setBusy(false)
+      return
+    }
+    if (!result.ok) {
+      setError(
+        result.error === 'overlap'
+          ? 'settingsDataLocationOverlap'
+          : result.error === 'not-empty'
+            ? 'settingsDataLocationNotEmpty'
+            : 'settingsDataLocationChangeFailed'
+      )
+      setBusy(false)
+      return
+    }
+
+    setPending(null)
+    setSaved(true)
+    if (result.unchanged) {
+      setBusy(false)
+      return
+    }
+    try {
+      await bridge.restartApplication()
+    } catch {
+      setError('settingsDataLocationRestartFailed')
     } finally {
       setBusy(false)
     }

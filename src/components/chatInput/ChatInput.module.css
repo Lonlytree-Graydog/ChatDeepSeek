@@ -63,6 +63,18 @@
   }
 }
 
+.imagePreviewButton {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: zoom-in;
+}
+
 .uploading {
   position: absolute;
   inset: 0;
@@ -163,6 +175,37 @@
   background-color: var(--dsw-alias-state-error-primary);
 }
 
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px;
+  background-color: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(6px);
+  cursor: zoom-out;
+
+  img {
+    display: block;
+    max-width: calc(100vw - 64px);
+    max-height: calc(100vh - 64px);
+    object-fit: contain;
+    border-radius: 12px;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    cursor: default;
+  }
+}
+
+.lightboxClose {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  color: var(--dsw-static-neutral-bluish-00);
+  background-color: rgba(255, 255, 255, 0.1);
+}
+
 .textareaWrapper {
   position: relative;
   width: 100%;
@@ -232,6 +275,15 @@
   .attachments,
   .functionRow {
     flex-shrink: 0;
+  }
+
+  .lightbox {
+    padding: 16px;
+
+    img {
+      max-width: calc(100vw - 32px);
+      max-height: calc(100vh - 32px);
+    }
   }
 }
 
@@ -364,6 +416,31 @@
   align-items: center;
   gap: 4px;
   margin-left: auto;
+}
+
+.contextButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  margin-left: 2px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  outline: none;
+  transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  &:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
 }
 
 .sendButton {

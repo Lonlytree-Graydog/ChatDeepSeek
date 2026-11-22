@@ -123,6 +123,26 @@ export type AssistantMessage = MessageBranch & {
 
 export type Message = UserMessage | AssistantMessage
 
+/**
+ * 较早对话的压缩检查点。原始消息保持不变，只在后续请求中替换
+ * `retainedFromId` 之前的轮次。
+ */
+export type ContextCompaction = {
+  summary: string
+  /** 已被摘要覆盖的最后一轮 assistant 消息 */
+  coveredThroughId: string
+  /** 第一轮仍按原文回传的 user 消息 */
+  retainedFromId: string
+  /** 当前检查点累计覆盖的轮数 */
+  coveredRounds: number
+  createdAt: number
+  /** 压缩前、压缩后的下一次请求估算提示词 token */
+  tokensBefore: number
+  tokensAfter: number
+  /** model 为 DeepSeek 摘要，local 为摘要失败后的本地抽取式兜底 */
+  strategy: 'model' | 'local'
+}
+
 export type Session = {
   id: string
   title: string
@@ -134,13 +154,12 @@ export type Session = {
   messages: Message[]
   /** undefined 表示线性消息列表；null 表示空会话。 */
   rootMessageId?: string | null
+  /** 较早轮次的自动压缩结果；切换分支后若检查点不匹配会被忽略。 */
+  contextCompaction?: ContextCompaction
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */
-export type SessionSummary = Pick<
-  Session,
-  'id' | 'title' | 'createdAt' | 'updatedAt' | 'pinned'
->
+export type SessionSummary = Pick<Session, 'id' | 'title' | 'createdAt' | 'updatedAt' | 'pinned'>
 
 /** 显式提取字段，避免将完整会话的消息带进列表。 */
 export const toSessionSummary = (session: SessionSummary): SessionSummary => ({

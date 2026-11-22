@@ -1,5 +1,87 @@
 # Changelog
 
+## 0.8.8 - 2026-11-22
+
+- Added a live context-usage ring beside Send that tracks the next DeepSeek request and updates while editing or streaming.
+- Added automatic context compaction at 80% pressure: recent turns stay verbatim, earlier turns become a reusable checkpoint, and a local extractive summary takes over if the DeepSeek summary call fails.
+- Added a Context settings dashboard with window occupancy, available space, composition, recent-request history, and compaction status.
+
+## 0.8.7 - 2026-11-20
+
+- Compressed full-row audio cards in the media library from 136px to 66px while keeping the native audio controls at their full working height.
+- Moved audio download and delete actions beside the player instead of below it, preventing overlap on desktop and mobile layouts.
+
+## 0.8.6 - 2026-11-20
+
+- Fixed conversation menus jumping to the upper-left corner when the pointer moves onto the adjacent sidebar scrollbar.
+- Made changing the desktop data directory a one-click migration that copies user data and restarts the app before Chromium reopens the database.
+- Skip browser caches and Chromium lock files during migration while retaining the original data directory as a safe fallback.
+
+## 0.8.5 - 2026-11-19
+
+- Fixed squeezed native audio controls by giving media-library audio cards a full grid row and a stable player width.
+- Added a stable minimum width to generated audio players and freed extra width on narrow screens.
+
+## 0.8.4 - 2026-11-19
+
+- Fixed Mermaid full-screen previews opening at their tiny intrinsic SVG size instead of filling the viewport.
+- Allow image and Mermaid preview panning at every zoom level so any content position can be moved to the center.
+- Archived the Windows x64 build as the third stable release.
+
+## 0.8.3 - 2026-11-19
+
+- Added a full-screen Mermaid diagram preview action beside the code block copy button.
+- Added cursor-centered wheel zoom, drag-to-pan, and zoom reset to image and Mermaid full-screen previews.
+
+## 0.8.2 - 2026-11-19
+
+- Disable HTML preview and download until the current response finishes generating.
+- Hide the question navigator while the HTML split preview is open.
+
+## 0.8.1 - 2026-11-19
+
+- Moved HTML download into the sticky code block toolbar.
+- Added a draggable divider for resizing the chat and HTML preview panes.
+
+## 0.8.0 - 2026-11-19
+
+- Moved HTML preview into a persistent split pane with an HTML download action.
+- Kept the preview pane and search sources mutually exclusive and aligned the question navigator to the chat pane.
+- Made code block headers sticky and refined question navigator pointer and scrollbar spacing.
+
+## 0.7.9 - 2026-11-19
+
+- Moved HTML preview into a right-side drawer and made code block headers sticky while scrolling.
+- Preserved sandboxed HTML execution, code copy actions, and the question navigator behavior.
+
+## 0.7.8 - 2026-11-19
+
+- Moved the question navigator left to keep it clear of the message scrollbar when expanded.
+- Collapse the question navigator after a pointer click and mouse leave instead of keeping it expanded through button focus.
+
+## 0.7.7 - 2026-11-18
+
+- Added sandboxed HTML preview with a code/preview switch for generated HTML blocks.
+- Added a collapsible right-side question navigator that expands on hover and jumps between user messages.
+
+## 0.7.6 - 2026-11-18
+
+- Open pasted or attached images in the composer as a full-screen preview before sending.
+
+## 0.7.5 - 2026-11-18
+
+- Added the native MiniMax speech adapter using `/v1/t2a_v2` and hex audio decoding.
+- Kept other audio providers on the existing OpenAI-compatible `/audio/speech` flow.
+
+## 0.7.4 - 2026-11-18
+
+- Require the header close button to dismiss the media provider add/edit dialog; backdrop clicks and Escape no longer close it.
+
+## 0.7.3 - 2026-11-18
+
+- Fixed MiniMax-H3 video generation to use the v2 content payload, path-based task polling, and returned CDN URL.
+- Kept legacy MiniMax, Zhipu, and generic video provider request flows isolated from the H3 adapter.
+
 ## 0.7.2 - 2026-11-18
 
 - Remember media mode, provider, model, voice, count, and image/video resolution per chat.

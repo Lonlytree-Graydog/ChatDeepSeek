@@ -3,6 +3,12 @@ import { app, BrowserWindow, dialog, ipcMain, Menu, session, shell } from 'elect
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { startServer } from '../server.js'
+import {
+  copyApplicationData,
+  directorySize,
+  hasApplicationData,
+  inspectDataDirectoryChange,
+} from './data-directory.js'
 
 const MAIN_DIR = path.dirname(fileURLToPath(import.meta.url))
 const APP_ROOT = path.resolve(MAIN_DIR, '..')
@@ -13,27 +19,12 @@ const STABLE_DATA_DIRECTORY = path.resolve(
 )
 const BOOTSTRAP_FILE = path.join(STABLE_DATA_DIRECTORY, 'bootstrap.json')
 const LEGACY_DATA_DIRECTORY = path.join(app.getPath('appData'), 'DeepSeek Chat Demo')
-const SKIPPED_DATA_ENTRIES = new Set([
-  'Cache',
-  'Code Cache',
-  'GPUCache',
-  'DawnGraphiteCache',
-  'DawnWebGPUCache',
-  'GrShaderCache',
-  'ShaderCache',
-  'DevToolsActivePort',
-  'SingletonCookie',
-  'SingletonLock',
-  'SingletonSocket',
-  'LOCK',
-  'LOG',
-  'bootstrap.json',
-])
 
 let backend
 let backendOrigin
 let mainWindow
 let dataDirectoryWarning
+let restartScheduled = false
 
 const readBootstrap = () => {
   try {
@@ -59,38 +50,6 @@ const writeBootstrap = (dataDirectory, migrateFrom, desktopPort) => {
     )}\n`,
     { encoding: 'utf8', mode: 0o600 }
   )
-}
-
-const isPathInside = (parent, child) => {
-  const relative = path.relative(parent, child)
-  return relative === '' || (!relative.startsWith('..') && !path.isAbsolute(relative))
-}
-
-const hasApplicationData = (directory) =>
-  ['IndexedDB', 'Local Storage', 'settings.json'].some((name) =>
-    fs.existsSync(path.join(directory, name))
-  )
-
-const directorySize = (directory) =>
-  fs.readdirSync(directory, { withFileTypes: true }).reduce((total, entry) => {
-    const entryPath = path.join(directory, entry.name)
-    return total + (entry.isDirectory() ? directorySize(entryPath) : fs.statSync(entryPath).size)
-  }, 0)
-
-const copyApplicationData = (source, destination) => {
-  if (source === destination) {
-    return
-  }
-  if (isPathInside(source, destination) || isPathInside(destination, source)) {
-    throw new Error('The selected data directory overlaps the current data directory.')
-  }
-  fs.mkdirSync(destination, { recursive: true })
-  fs.cpSync(source, destination, {
-    recursive: true,
-    force: true,
-    errorOnExist: false,
-    filter: (entry) => !SKIPPED_DATA_ENTRIES.has(path.basename(entry)),
-  })
 }
 
 const initializeDataDirectory = () => {
@@ -290,31 +249,30 @@ const bootstrap = async () => {
         ? path.resolve(requestedDirectory)
         : STABLE_DATA_DIRECTORY
     const current = path.resolve(app.getPath('userData'))
-    if (current === destination) {
-      return { ok: true, dataDirectory: current, willMigrate: false, unchanged: true }
+    const result = inspectDataDirectoryChange(current, destination)
+    if (!result.ok) {
+      return result
     }
-    if (
-      destination !== STABLE_DATA_DIRECTORY &&
-      (isPathInside(current, destination) || isPathInside(destination, current))
-    ) {
-      return { ok: false, error: 'overlap' }
+    if (!result.unchanged) {
+      writeBootstrap(result.dataDirectory, result.willMigrate ? current : undefined)
     }
-
-    fs.mkdirSync(destination, { recursive: true })
-    const entries = fs.readdirSync(destination).filter((name) => !SKIPPED_DATA_ENTRIES.has(name))
-    if (entries.length > 0 && !hasApplicationData(destination)) {
-      return { ok: false, error: 'not-empty' }
+    return result
+  })
+  ipcMain.handle('desktop:restart-app', () => {
+    if (!restartScheduled) {
+      restartScheduled = true
+      // 让 IPC 先返回，渲染进程可以显示“正在重启”，随后在完整退出流程中重启。
+      setTimeout(() => {
+        const portableExecutable = process.env.PORTABLE_EXECUTABLE_FILE
+        if (portableExecutable && fs.existsSync(portableExecutable)) {
+          app.relaunch({ execPath: portableExecutable, args: [] })
+        } else {
+          app.relaunch()
+        }
+        app.quit()
+      }, 250)
     }
-
-    writeBootstrap(
-      destination,
-      entries.length === 0 && !hasApplicationData(destination) ? current : undefined
-    )
-    return {
-      ok: true,
-      dataDirectory: destination,
-      willMigrate: entries.length === 0 && !hasApplicationData(destination),
-    }
+    return { ok: true }
   })
 
   backend = await startServer({

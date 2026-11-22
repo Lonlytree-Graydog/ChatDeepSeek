@@ -82,6 +82,18 @@ export const IconDataOutline16 = () => (
   </svg>
 )
 
+/** 上下文用量：同心环与中心占用点 */
+export const IconContextOutline16 = () => (
+  <svg width={16} height={16} viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path
+      d="M8 1.15a6.85 6.85 0 1 1-4.843 11.697l.955-.955A5.5 5.5 0 1 0 2.5 8c0 .43.05.85.145 1.252l-1.313.417A6.82 6.82 0 0 1 1.15 8 6.85 6.85 0 0 1 8 1.15Z"
+      fill="currentColor"
+    />
+    <path d="M8 4.15A3.85 3.85 0 1 1 4.15 8h1.35A2.5 2.5 0 1 0 8 5.5V4.15Z" fill="currentColor" />
+    <circle cx="8" cy="8" r="1.25" fill="currentColor" />
+  </svg>
+)
+
 export const IconUploadOutline14 = () => (
   <svg width={14} height={14} viewBox="0 0 14 14" fill="none" xmlns="http://www.w3.org/2000/svg">
     <path

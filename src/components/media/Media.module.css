@@ -323,6 +323,10 @@
   background-color: var(--dsw-alias-bg-base);
 }
 
+.mediaCardAudio {
+  grid-column: 1 / -1;
+}
+
 .libraryImageButton {
   display: block;
   width: 100%;
@@ -348,13 +352,15 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  min-height: 112px;
-  padding: 12px;
+  box-sizing: border-box;
+  min-height: 72px;
+  padding: 8px 12px;
   color: var(--dsw-alias-brand-primary);
 
   audio {
+    flex: 1 1 auto;
     width: 100%;
-    min-width: 0;
+    min-width: 320px;
   }
 }
 
@@ -454,6 +460,24 @@
   }
 }
 
+.mediaCardAudio.mediaCardCompact {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+
+  .audioPreview {
+    min-height: 54px;
+    padding: 0;
+  }
+
+  .mediaActions {
+    position: static;
+    align-self: center;
+  }
+}
+
 @media (hover: none) {
   .mediaCardCompact .mediaActions {
     opacity: 1;
@@ -534,6 +558,19 @@
 
   .gallery {
     grid-template-columns: 1fr;
+  }
+
+  .audioPreview {
+    gap: 8px;
+    padding: 10px 12px;
+
+    > svg {
+      display: none;
+    }
+
+    audio {
+      min-width: 0;
+    }
   }
 
   .lightbox {

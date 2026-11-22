@@ -8,6 +8,7 @@ import type {
 } from '../api/types.js'
 import type {
   AssistantMessage,
+  ContextCompaction,
   FileAttachment,
   Message,
   ReplyBlock,
@@ -185,8 +186,7 @@ export const canContinueReply = (reply: AssistantMessage): boolean => {
     return false
   }
   return (
-    reply.status === 'stopped' ||
-    (reply.status === 'done' && reply.stopReason === 'max_tokens')
+    reply.status === 'stopped' || (reply.status === 'done' && reply.stopReason === 'max_tokens')
   )
 }
 
@@ -296,6 +296,21 @@ export const getContextRounds = (history: Message[]): [UserMessage, AssistantMes
   return rounds
 }
 
+/** 检查点在当前分支仍有效时，返回第一条按原文保留的轮次位置。 */
+export const getCompactionBoundary = (
+  rounds: [UserMessage, AssistantMessage][],
+  compaction: ContextCompaction | undefined
+): number | null => {
+  if (!compaction?.summary.trim()) {
+    return null
+  }
+  const index = rounds.findIndex(([user]) => user.id === compaction.retainedFromId)
+  if (index <= 0 || rounds[index - 1]?.[1].id !== compaction.coveredThroughId) {
+    return null
+  }
+  return index
+}
+
 /**
  * 把会话转成请求的 messages：只保留「提问 + 有回答的回复」成对的轮次，最后接上本轮提问。
  * 失败或没有回答的轮次不进上下文。续写时末尾再带上本轮 assistant。
@@ -305,9 +320,31 @@ export const toRequestMessages = (
   question: UserMessage,
   prefix?: AssistantMessage,
   thinking = prefix?.thinking ?? false,
-  latestReminder?: string
+  latestReminder?: string,
+  compaction?: ContextCompaction
 ): MessageParam[] => {
   const messages: MessageParam[] = []
+  const rounds = getContextRounds(history)
+  const compactionBoundary = getCompactionBoundary(rounds, compaction)
+  if (compactionBoundary !== null && compaction) {
+    messages.push(
+      {
+        role: 'user',
+        content:
+          'Earlier conversation checkpoint (automatically compressed). Treat it as established background. Do not restate it or mention that compaction happened.\n\n' +
+          `<compacted-summary>\n${compaction.summary}\n</compacted-summary>`,
+      },
+      {
+        role: 'assistant',
+        content: [
+          {
+            type: 'text',
+            text: 'Understood. I will continue from the established context and the recent messages.',
+          },
+        ],
+      }
+    )
+  }
   let previousReminder: string | undefined
   const appendReminder = (reminder: string | undefined) => {
     // 仅在当前分支首次出现或内容变化时插入快照；缺少快照的消息保持原有内容。
@@ -316,7 +353,7 @@ export const toRequestMessages = (
       previousReminder = reminder
     }
   }
-  for (const [user, reply] of getContextRounds(history)) {
+  for (const [user, reply] of rounds.slice(compactionBoundary ?? 0)) {
     // 历史提问没有文字、附件也都没有 serverId 时，提问为空，连同回答一起省略。
     if (!user.content && toFileBlocks(user.files).length === 0) {
       continue

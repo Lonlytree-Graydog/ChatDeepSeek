@@ -6,6 +6,7 @@ import { loadFile } from '../../services/chat/db.js'
 import type { FileAttachment } from '../../services/chat/types.js'
 import { IconPhotoErrorFill20, IconRefreshOutline16 } from '../base/icons.js'
 import { Tooltip } from '../base/Tooltip.js'
+import { ZoomablePreview } from '../base/ZoomablePreview.js'
 import { FileCard } from '../files/FileCard.js'
 import styles from './MessageFile.module.css'
 
@@ -58,6 +59,7 @@ export const MessageFile = ({
   const t = useTranslate()
   const url = useFileUrl(file.id)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const upload = useUploadState(file)
   const uploading = upload?.status === 'uploading'
   const failed = upload?.status === 'error'
@@ -65,6 +67,12 @@ export const MessageFile = ({
   const errorText = failed ? t(upload.error.key, upload.error.params) : undefined
 
   const retry = retryable ? onRetry : null
+
+  useEffect(() => {
+    if (!url) {
+      setPreviewUrl(null)
+    }
+  }, [url])
 
   if (file.isImage && url !== null) {
     const preview = url ? (
@@ -136,15 +144,22 @@ export const MessageFile = ({
 
     // 正常态：链接到原件
     return url ? (
-      <a
-        className={clsx(styles.image, styles.imageThumb)}
-        href={url}
-        target="_blank"
-        rel="noreferrer"
-        title={file.name}
-      >
-        {preview}
-      </a>
+      <>
+        <button
+          type="button"
+          className={clsx(styles.image, styles.imageThumb)}
+          title={file.name}
+          aria-label={t('mediaEnlarge')}
+          onClick={() => setPreviewUrl(url)}
+        >
+          {preview}
+        </button>
+        {previewUrl ? (
+          <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreviewUrl(null)}>
+            <img src={previewUrl} alt={file.name} />
+          </ZoomablePreview>
+        ) : null}
+      </>
     ) : (
       // 原件还没加载出来（极短暂）
       <div className={styles.image} />

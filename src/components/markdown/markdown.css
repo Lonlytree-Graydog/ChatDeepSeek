@@ -326,6 +326,9 @@
 }
 
 .md-code-block-banner {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   background: var(--dsl-code-block-banner-background-color);
   display: flex;
   justify-content: space-between;

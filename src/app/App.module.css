@@ -4,6 +4,11 @@
   display: flex;
   overflow: hidden;
   background-color: var(--dsw-alias-bg-base);
+  --html-preview-pane-width: 0px;
+}
+
+.withPreview {
+  --html-preview-pane-width: clamp(360px, 42vw, 760px);
 }
 
 .siderPane {

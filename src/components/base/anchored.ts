@@ -97,6 +97,7 @@ export const useAnchoredPosition = <T extends HTMLElement, F extends HTMLElement
 ) => {
   const anchorRef = useRef<T | null>(null) as MutableRefObject<T | null>
   const floatingRef = useRef<F | null>(null) as MutableRefObject<F | null>
+  const lastValidAnchorRect = useRef<DOMRect | null>(null)
   const [position, setPosition] = useState<AnchoredPosition | null>(null)
 
   /** 位置没有实际变化时不更新状态，避免重新测量引起多余渲染 */
@@ -128,7 +129,17 @@ export const useAnchoredPosition = <T extends HTMLElement, F extends HTMLElement
     if (!anchor || !floating) {
       return
     }
-    const rect = anchor.getBoundingClientRect()
+    const measuredRect = anchor.getBoundingClientRect()
+    const hasBox = measuredRect.width > 0 && measuredRect.height > 0
+    if (hasBox) {
+      lastValidAnchorRect.current = measuredRect
+    }
+    // 悬停触发的菜单按钮会在指针移到滚动条时被隐藏。此时 anchor 的空矩形
+    // 不能作为 (0, 0) 定位依据，继续使用最后一次有效位置。
+    const rect = hasBox ? measuredRect : lastValidAnchorRect.current
+    if (!rect) {
+      return
+    }
     const spaceAbove = rect.top - offset - VIEWPORT_PADDING
     const spaceBelow = window.innerHeight - rect.bottom - offset - VIEWPORT_PADDING
 

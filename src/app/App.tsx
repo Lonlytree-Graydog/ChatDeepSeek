@@ -1,5 +1,10 @@
 import clsx from 'clsx'
-import { useEffect } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useState,
+  type CSSProperties,
+} from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { useSettings } from '../services/settings.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
@@ -11,7 +16,10 @@ import {
   useChatStore,
 } from '../services/chat/store.js'
 import { SearchPanel } from '../components/search/SearchPanel.js'
-import { closeSearchPanel } from '../components/search/searchPanelState.js'
+import {
+  closeSearchPanel,
+  useSearchPanel,
+} from '../components/search/searchPanelState.js'
 import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
@@ -27,7 +35,16 @@ import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { SessionSearch } from '../components/session/SessionSearch.js'
 import { MediaLibrary } from '../components/media/MediaLibrary.js'
+import { HtmlPreviewPane } from '../components/markdown/HtmlPreviewPane.js'
+import {
+  closeHtmlPreview,
+  useHtmlPreview,
+} from '../components/markdown/htmlPreviewState.js'
 import styles from './App.module.css'
+
+const MIN_PREVIEW_WIDTH = 320
+const MIN_CHAT_WIDTH = 280
+const MAX_PREVIEW_WIDTH = 960
 
 export const App = () => {
   const t = useTranslate()
@@ -48,10 +65,29 @@ export const App = () => {
     state.activeId === null ? false : state.sessionLoadErrors[state.activeId] === true
   )
   const frameRef = useMobileViewport(isMobile)
+  const [previewWidth, setPreviewWidth] = useState(() =>
+    Math.min(760, Math.max(MIN_PREVIEW_WIDTH, Math.round(window.innerWidth * 0.42)))
+  )
   const streaming = useChatStore((state) =>
     state.activeId === null ? false : Object.hasOwn(state.streaming, state.activeId)
   )
   const activeId = useChatStore((state) => state.activeId)
+  const searchOpen = useSearchPanel((state) => state.entry !== null)
+  const htmlPreviewOpen = useHtmlPreview((state) => state.preview !== null)
+  const splitPreviewOpen = htmlPreviewOpen && !searchOpen
+  const clampPreviewWidth = useCallback(
+    (width: number) => {
+      const frameWidth =
+        frameRef.current?.getBoundingClientRect().width ?? window.innerWidth
+      const siderWidth = isMobile || siderCollapsed ? 0 : 261
+      const maximum = Math.max(
+        MIN_PREVIEW_WIDTH,
+        Math.min(MAX_PREVIEW_WIDTH, frameWidth - siderWidth - MIN_CHAT_WIDTH)
+      )
+      return Math.min(maximum, Math.max(MIN_PREVIEW_WIDTH, Math.round(width)))
+    },
+    [frameRef, isMobile, siderCollapsed]
+  )
 
   usePreventPageScroll(isMobile)
 
@@ -65,6 +101,30 @@ export const App = () => {
 
   // 搜索结果面板只属于当前会话
   useEffect(closeSearchPanel, [activeId])
+  // HTML 预览跟随当前会话，切换会话时关闭
+  useEffect(closeHtmlPreview, [activeId])
+  // 搜索来源面板和 HTML 分屏共用右侧空间，同一时间只保留一个
+  useEffect(() => {
+    if (searchOpen) {
+      closeHtmlPreview()
+    }
+  }, [searchOpen])
+
+  useEffect(() => {
+    if (!splitPreviewOpen || isMobile) {
+      return
+    }
+    const resize = () => setPreviewWidth((width) => clampPreviewWidth(width))
+    resize()
+    window.addEventListener('resize', resize)
+    return () => window.removeEventListener('resize', resize)
+  }, [clampPreviewWidth, isMobile, siderCollapsed, splitPreviewOpen])
+
+  const previewWidthStyle = splitPreviewOpen
+    ? ({
+        '--html-preview-pane-width': `${previewWidth}px`,
+      } as CSSProperties)
+    : undefined
   // 切换会话时停止朗读
   useEffect(stopReadAloud, [activeId])
   // 移动端选中会话、切换布局后收起抽屉
@@ -78,7 +138,11 @@ export const App = () => {
 
   return (
     <>
-      <div ref={frameRef} className={styles.frame}>
+      <div
+        ref={frameRef}
+        className={clsx(styles.frame, splitPreviewOpen && styles.withPreview)}
+        style={previewWidthStyle}
+      >
         {isMobile ? (
           <MobileSider />
         ) : (
@@ -142,7 +206,12 @@ export const App = () => {
             )}
           </div>
         </main>
-        <SearchPanel />
+        {splitPreviewOpen ? (
+          <HtmlPreviewPane
+            onResize={(width) => setPreviewWidth(clampPreviewWidth(width))}
+          />
+        ) : null}
+        {searchOpen ? <SearchPanel /> : null}
       </div>
       <SettingsDialog />
       <MediaLibrary />

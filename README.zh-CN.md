@@ -36,18 +36,19 @@ pnpm start
 pnpm desktop
 ```
 
-生成 Windows 解包版或便携版：
+生成 Windows 解包版、便携版或安装器：
 
 ```sh
 pnpm desktop:pack
 pnpm desktop:dist
+pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`，便携版文件为 `ChatDeepSeek-0.7.2-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.8.8-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.8.8-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
-不可覆盖的稳定版归档位于 `release-stable/`，第二个稳定版目录为 `0.7.0-second-stable`。
+不可覆盖的稳定版归档位于 `release-stable/`，第三个稳定版目录为 `0.8.4-third-stable`；此前两个归档为 `0.7.0-second-stable` 和 `0.1.3-first-stable`。
 
-Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、生成媒体、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；下次启动时，空目录会接收当前数据的迁移副本，已有 ChatDeepSeek 数据的目录会直接复用。首次升级还会自动沿用已有 IndexedDB 的 Origin，避免端口变化后丢失旧数据。
+Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、生成媒体、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；选择空目录后点击“迁移并重启”，应用会在 Chromium 重新打开数据库前复制当前数据，然后自动重启。已有 ChatDeepSeek 数据的目录会直接复用，原目录会保留以便回退。首次升级还会自动沿用已有 IndexedDB 的 Origin，避免端口变化后丢失旧数据。
 
 ## 功能
 
@@ -56,16 +57,21 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
 - 输入框底部的 Harness 可手动切换图片、音频或视频厂商、模型；媒体厂商使用兼容 OpenAI Images、Audio Speech 或异步 Videos 的接口。生成过程直接显示在当前对话中，成功结果同时自动保存到本地媒体库。
 - 智谱 / BigModel 的 CogVideoX 视频厂商会自动使用其 `/videos/generations` 与 `/async-result/{id}` 原生任务流程。
-- MiniMax 视频厂商会自动使用 `video_generation`、`query/video_generation` 和 `files/retrieve` 原生任务流程。
+- MiniMax-H3 视频厂商会使用 v2 `content` 请求体、路径式 `query/video_generation` 轮询和返回的 CDN 地址；其他 MiniMax 厂商继续沿用原有视频流程。
+- MiniMax 的 `speech-*` 音频模型会使用原生 `/v1/t2a_v2` 语音流程；其他音频厂商继续沿用兼容 OpenAI 的 `/audio/speech` 流程。
 - 对话内和媒体库中的图片都支持点击放大预览。
+- 图片和 Mermaid 图表的全屏预览支持滚轮缩放、拖动查看和一键重置。
 - 一次可选择生成 1–4 个独立图片或视频。成功结果会分别显示在对话中，并逐个自动保存到媒体库；部分失败不会丢弃已经生成成功的结果。
 - 图片和视频分辨率可直接在对话选择栏中选择预设，或填写自定义宽 × 高；视频厂商还可配置默认时长和 MP4/WebM 偏好。
 - 媒体模式、厂商、模型、音色、数量和图片/视频分辨率会按对话分别记忆；切换对话或重启应用后恢复该对话上一次的选择。
 - 需要更多纵向输入空间时可收起底部媒体控制栏；收起后媒体类型图标位于左侧，媒体库按钮紧邻发送按钮。
+- 媒体库按钮与发送按钮之间显示动态上下文环，实时估算下一次 DeepSeek 请求的上下文占比；点击可直接打开上下文看板。
+- DeepSeek 上下文达到 80% 时会在下一次发送前自动压缩较早轮次，保留最近原文，并把旧对话整理成结构化检查点。摘要调用失败时会改用本地抽取式摘要，不阻断当前对话。
 - 媒体库使用始终可见的滚动条。“仅显示媒体”模式不显示文字标签；“显示文字标签”模式完整展示提示词、厂商和模型信息。
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
+- 生成的 HTML 代码块支持隔离沙箱预览；右侧问题导航默认收起，悬停展开并可点击跳转到对应用户提问。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
-- 设置分为外观与语言、模型与对话、数据与存储、帮助、关于五栏。媒体厂商 API 位于“模型与对话”，媒体库显示方式位于“外观与语言”。
+- 设置分为外观与语言、模型与对话、上下文、数据与存储、帮助、关于六栏。媒体厂商 API 位于“模型与对话”，上下文看板显示窗口占用、组成、最近请求和自动压缩状态，媒体库显示方式位于“外观与语言”。
 - 新增“帮助”栏，集中说明快速开始、API 配置、文件与媒体功能、快捷键和数据位置。
 - 图片尺寸、音频格式、视频时长/格式和默认音色可按厂商配置；GLM 兼容地址默认使用 `wav + female`，其他 OpenAI 兼容地址默认使用 `mp3 + alloy`。
 - 音频厂商可配置可用音色列表；输入框 Harness 可在每次生成前手动切换音色，所选音色会随生成结果一起保存和展示。
@@ -80,19 +86,20 @@ API Key 只由本地后端保存在 `.data/settings.json`，或通过 `DEEPSEEK_
 
 ## 开发
 
-| 命令              | 用途                         |
-| ----------------- | ---------------------------- |
-| `pnpm dev`        | 启动前端开发服务器           |
-| `pnpm dev:server` | 启动本地 API 与后端          |
-| `pnpm build`      | 构建到 `dist/`               |
-| `pnpm start`      | 托管构建产物并代理 API       |
-| `pnpm desktop`    | 构建并启动 Electron 桌面版   |
-| `pnpm desktop:pack` | 构建 Windows 解包版        |
-| `pnpm desktop:dist` | 构建 Windows 便携版        |
-| `pnpm test`       | 运行后端集成测试             |
-| `pnpm type`       | TypeScript 类型检查          |
-| `pnpm lint`       | oxlint 检查                  |
-| `pnpm format`     | oxfmt 格式化                 |
+| 命令                     | 用途                       |
+| ------------------------ | -------------------------- |
+| `pnpm dev`               | 启动前端开发服务器         |
+| `pnpm dev:server`        | 启动本地 API 与后端        |
+| `pnpm build`             | 构建到 `dist/`             |
+| `pnpm start`             | 托管构建产物并代理 API     |
+| `pnpm desktop`           | 构建并启动 Electron 桌面版 |
+| `pnpm desktop:pack`      | 构建 Windows 解包版        |
+| `pnpm desktop:dist`      | 构建 Windows 便携版        |
+| `pnpm desktop:installer` | 构建 Windows 安装器        |
+| `pnpm test`              | 运行后端集成测试           |
+| `pnpm type`              | TypeScript 类型检查        |
+| `pnpm lint`              | oxlint 检查                |
+| `pnpm format`            | oxfmt 格式化               |
 
 [rspack.config.ts](rspack.config.ts) 默认使用同源 `/api` 前缀，并在开发时代理到 `http://127.0.0.1:3000`。
 

@@ -36,18 +36,19 @@ Run the desktop app from source:
 pnpm desktop
 ```
 
-Create an unpacked Windows build or a portable EXE:
+Create an unpacked Windows build, portable EXE, or installer:
 
 ```sh
 pnpm desktop:pack
 pnpm desktop:dist
+pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.7.2-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.8.8-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.8.8-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
-Immutable release archives live under `release-stable/`. The second stable release is `0.7.0-second-stable`.
+Immutable release archives live under `release-stable/`. The third stable release is `0.8.4-third-stable`; previous archives are `0.7.0-second-stable` and `0.1.3-first-stable`.
 
-On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory; on the next launch, an empty destination receives a copy of the current data while an existing ChatDeepSeek data directory is reused directly. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
+On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory. After choosing an empty directory, “Migrate & restart” copies the current data before Chromium reopens the database and restarts the app automatically. An existing ChatDeepSeek data directory is reused directly, and the original directory is kept as a safe fallback. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
 
 ## Features
 
@@ -56,16 +57,21 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
 - Zhipu/BigModel CogVideoX providers automatically use their native `/videos/generations` and `/async-result/{id}` task flow.
-- MiniMax video providers automatically use `video_generation`, `query/video_generation`, and `files/retrieve`.
+- MiniMax-H3 video providers use the v2 content payload, path-based `query/video_generation` polling, and the returned CDN URL. Other MiniMax providers retain their existing native video flow.
+- MiniMax `speech-*` audio models use the native `/v1/t2a_v2` speech flow; other audio providers retain the OpenAI-compatible `/audio/speech` flow.
 - Click generated images in the conversation or media library to open a full-screen preview.
+- Full-screen image and Mermaid previews support wheel zoom, drag-to-pan, and a one-click reset.
 - Generate up to four independent images or videos at once. Successful results are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
 - Choose an image or video resolution preset, or enter a custom width × height, directly from the composer. Video providers also define a default duration and MP4/WebM preference.
 - Media mode, provider, model, voice, count, and resolution are remembered independently for each chat and restored after switching or restarting.
 - Collapse the media control bar when more vertical writing space is needed; the compact toolbar keeps the media toggle at left and the media-library button beside Send.
+- A live context ring sits between the media-library and Send buttons and tracks the next DeepSeek request as the draft or reply changes. Click it to open the Context dashboard.
+- At 80% context pressure, earlier DeepSeek turns are compacted before the next request. Recent turns remain verbatim, earlier turns become a structured checkpoint, and a local extractive summary is used if the DeepSeek summary call fails.
 - The media library uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
+- Generated HTML blocks include a sandboxed preview mode, and a collapsible right-side rail shows user questions with click-to-jump navigation.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
-- Settings are grouped into appearance, models and chat, data and storage, help, and about. Media provider APIs live under Models & chat; media library display preferences live under Appearance.
+- Settings are grouped into appearance, models and chat, context, data and storage, help, and about. Media provider APIs live under Models & chat; the Context dashboard shows window occupancy, composition, recent requests, and compaction status; media library display preferences live under Appearance.
 - A Help section summarizes quick start, API configuration, file/media features, keyboard shortcuts, and data storage.
 - Image size, audio format, video duration/format, and default voice are provider settings. GLM-compatible hosts default to `wav` and `female`; other OpenAI-compatible hosts default to `mp3` and `alloy`.
 - Audio providers can define a list of available voices. The composer harness lets users switch the voice for each generation, while the selected voice is recorded with the saved result.
@@ -80,19 +86,20 @@ Settings → Data → Delete all chats clears all local conversations, original 
 
 ## Development
 
-| Command       | Description                  |
-| ------------- | ---------------------------- |
-| `pnpm dev`       | Start the frontend development server |
-| `pnpm dev:server` | Start the local API and backend       |
-| `pnpm build`     | Build into `dist/`                    |
-| `pnpm start`     | Serve the built app and API           |
-| `pnpm desktop`   | Build and launch the Electron app     |
-| `pnpm desktop:pack` | Build an unpacked Windows app      |
-| `pnpm desktop:dist` | Build a portable Windows EXE       |
-| `pnpm test`      | Run the backend integration tests     |
-| `pnpm type`      | Run TypeScript type checks            |
-| `pnpm lint`      | Lint with oxlint                      |
-| `pnpm format`    | Format with oxfmt                     |
+| Command                  | Description                           |
+| ------------------------ | ------------------------------------- |
+| `pnpm dev`               | Start the frontend development server |
+| `pnpm dev:server`        | Start the local API and backend       |
+| `pnpm build`             | Build into `dist/`                    |
+| `pnpm start`             | Serve the built app and API           |
+| `pnpm desktop`           | Build and launch the Electron app     |
+| `pnpm desktop:pack`      | Build an unpacked Windows app         |
+| `pnpm desktop:dist`      | Build a portable Windows EXE          |
+| `pnpm desktop:installer` | Build a Windows installer             |
+| `pnpm test`              | Run the backend integration tests     |
+| `pnpm type`              | Run TypeScript type checks            |
+| `pnpm lint`              | Lint with oxlint                      |
+| `pnpm format`            | Format with oxfmt                     |
 
 [rspack.config.ts](rspack.config.ts) uses the same-origin `/api` prefix by default and proxies it to `http://127.0.0.1:3000` during development.
 

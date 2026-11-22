@@ -17,9 +17,10 @@ test('manages media providers and returns image/audio/video without exposing key
   const receivedBodies = {
     image: null,
     audio: null,
+    minimaxAudio: null,
     video: null,
     zhipuVideo: null,
-    minimaxVideo: null,
+    minimaxH3Video: null,
   }
   const mockProvider = http.createServer(async (request, response) => {
     const chunks = []
@@ -37,6 +38,17 @@ test('manages media providers and returns image/audio/video without exposing key
       receivedBodies.audio = requestBody
       response.writeHead(200, { 'Content-Type': 'audio/wav' })
       response.end(audio)
+      return
+    }
+    if (request.url === '/v1/t2a_v2') {
+      receivedBodies.minimaxAudio = requestBody
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          data: { audio: audio.toString('hex'), status: 2 },
+          base_resp: { status_code: 0, status_msg: 'success' },
+        })
+      )
       return
     }
     if (request.url === '/v1/videos/video-1/content') {
@@ -84,41 +96,28 @@ test('manages media providers and returns image/audio/video without exposing key
       response.end(video)
       return
     }
-    if (request.url === '/v1/video_generation' && request.method === 'POST') {
-      receivedBodies.minimaxVideo = requestBody
+    if (request.url === '/v2/video_generation' && request.method === 'POST') {
+      receivedBodies.minimaxH3Video = requestBody
       response.writeHead(200, { 'Content-Type': 'application/json' })
-      response.end(
-        JSON.stringify({
-          task_id: 'minimax-task-1',
-          base_resp: { status_code: 0, status_msg: 'success' },
-        })
-      )
+      response.end(JSON.stringify({ task_id: 'minimax-h3-task-1' }))
       return
     }
-    if (request.url === '/v1/query/video_generation?task_id=minimax-task-1') {
+    if (request.url === '/v2/query/video_generation/minimax-h3-task-1') {
       response.writeHead(200, { 'Content-Type': 'application/json' })
       response.end(
         JSON.stringify({
-          status: 'Success',
-          file_id: 'minimax-file-1',
-          base_resp: { status_code: 0, status_msg: 'success' },
-        })
-      )
-      return
-    }
-    if (request.url === '/v1/files/retrieve?file_id=minimax-file-1') {
-      response.writeHead(200, { 'Content-Type': 'application/json' })
-      response.end(
-        JSON.stringify({
-          file: {
-            download_url: `http://${request.headers.host}/v1/minimax-video.mp4`,
+          task: {
+            id: 'minimax-h3-task-1',
+            status: 'succeeded',
+            content: {
+              url: `http://${request.headers.host}/v2/minimax-h3-video.mp4`,
+            },
           },
-          base_resp: { status_code: 0, status_msg: 'success' },
         })
       )
       return
     }
-    if (request.url === '/v1/minimax-video.mp4') {
+    if (request.url === '/v2/minimax-h3-video.mp4') {
       response.writeHead(200, { 'Content-Type': 'video/mp4' })
       response.end(video)
       return
@@ -176,6 +175,16 @@ test('manages media providers and returns image/audio/video without exposing key
     voices: ['female', 'male'],
     defaultVoice: 'female',
   })
+  const minimaxAudioProvider = await createProvider(
+    'MiniMax Audio',
+    'audio',
+    'speech-2.8-hd',
+    {
+      audioFormat: 'mp3',
+      voices: ['female-shaonv', 'male-qn-jingying'],
+      defaultVoice: 'female-shaonv',
+    }
+  )
   const glmProvider = await createProvider('GLM', 'audio', 'glm-tts', {
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
   })
@@ -197,6 +206,7 @@ test('manages media providers and returns image/audio/video without exposing key
     'video',
     'MiniMax-H3-Lite',
     {
+      baseUrl: `http://127.0.0.1:${mockAddress.port}/v2`,
       videoSize: '1280x720',
       videoDuration: '8',
       videoFormat: 'mp4',
@@ -205,7 +215,7 @@ test('manages media providers and returns image/audio/video without exposing key
 
   const providersResponse = await fetch(`${origin}/api/media/providers`)
   const providers = await providersResponse.json()
-  assert.equal(providers.providers.length, 6)
+  assert.equal(providers.providers.length, 7)
   assert.equal(JSON.stringify(providers).includes('image-key'), false)
   assert.equal(JSON.stringify(providers).includes('audio-key'), false)
 
@@ -257,6 +267,26 @@ test('manages media providers and returns image/audio/video without exposing key
   assert.equal(receivedBodies.audio.voice, 'male')
   assert.equal(receivedBodies.audio.response_format, 'wav')
 
+  const minimaxAudioResponse = await fetch(`${origin}/api/media/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      providerId: minimaxAudioProvider.id,
+      model: 'speech-2.8-hd',
+      kind: 'audio',
+      prompt: 'MiniMax native speech test',
+      voice: 'male-qn-jingying',
+    }),
+  })
+  assert.equal(minimaxAudioResponse.status, 200)
+  assert.match(minimaxAudioResponse.headers.get('content-type') ?? '', /^audio\/mpeg/)
+  assert.deepEqual(Buffer.from(await minimaxAudioResponse.arrayBuffer()), audio)
+  assert.equal(receivedBodies.minimaxAudio.model, 'speech-2.8-hd')
+  assert.equal(receivedBodies.minimaxAudio.text, 'MiniMax native speech test')
+  assert.equal(receivedBodies.minimaxAudio.stream, false)
+  assert.equal(receivedBodies.minimaxAudio.voice_setting.voice_id, 'male-qn-jingying')
+  assert.equal(receivedBodies.minimaxAudio.audio_setting.format, 'mp3')
+
   const videoResponse = await fetch(`${origin}/api/media/generate`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -302,17 +332,21 @@ test('manages media providers and returns image/audio/video without exposing key
       model: 'MiniMax-H3-Lite',
       kind: 'video',
       prompt: 'a short moving landscape',
-      size: '720x480',
+      size: '720x1280',
     }),
   })
   assert.equal(minimaxVideoResponse.status, 200)
   assert.match(minimaxVideoResponse.headers.get('content-type') ?? '', /^video\/mp4/)
   assert.deepEqual(Buffer.from(await minimaxVideoResponse.arrayBuffer()), video)
-  assert.equal(receivedBodies.minimaxVideo.model, 'MiniMax-H3-Lite')
-  assert.equal(receivedBodies.minimaxVideo.resolution, '768P')
-  assert.equal(receivedBodies.minimaxVideo.duration, 6)
+  assert.equal(receivedBodies.minimaxH3Video.model, 'MiniMax-H3-Lite')
+  assert.deepEqual(receivedBodies.minimaxH3Video.content, [
+    { type: 'text', text: 'a short moving landscape' },
+  ])
+  assert.equal(receivedBodies.minimaxH3Video.resolution, '768P')
+  assert.equal(receivedBodies.minimaxH3Video.duration, 8)
+  assert.equal(receivedBodies.minimaxH3Video.ratio, '9:16')
 
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
-  assert.equal(stored.mediaProviders.length, 6)
+  assert.equal(stored.mediaProviders.length, 7)
 })

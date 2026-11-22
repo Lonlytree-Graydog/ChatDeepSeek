@@ -9,12 +9,14 @@ import styles from './Modal.module.css'
 /** 当前打开的弹窗，后打开的在末尾；叠放时 Esc 只关闭最上层 */
 const openModals: object[] = []
 
-/** 遮罩 + 居中卡片，Esc / 点遮罩关闭 */
+/** 遮罩 + 居中卡片，默认支持 Esc / 点遮罩关闭 */
 export const Modal = ({
   title,
   children,
   footer,
   closable = false,
+  closeOnEscape = true,
+  closeOnBackdrop = true,
   className,
   mainClassName,
   onClose,
@@ -24,6 +26,10 @@ export const Modal = ({
   footer?: ReactNode
   /** 标题栏右侧显示关闭按钮 */
   closable?: boolean
+  /** 是否允许 Esc 关闭 */
+  closeOnEscape?: boolean
+  /** 是否允许点击遮罩关闭 */
+  closeOnBackdrop?: boolean
   className?: string
   /** 内容区的 class */
   mainClassName?: string
@@ -33,11 +39,17 @@ export const Modal = ({
   const titleId = useId()
   const onCloseRef = useRef(onClose)
   onCloseRef.current = onClose
+  const closeOnEscapeRef = useRef(closeOnEscape)
+  closeOnEscapeRef.current = closeOnEscape
   useEffect(() => {
     const token = {}
     openModals.push(token)
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && openModals.at(-1) === token) {
+      if (
+        event.key === 'Escape' &&
+        closeOnEscapeRef.current &&
+        openModals.at(-1) === token
+      ) {
         onCloseRef.current()
       }
     }
@@ -51,7 +63,11 @@ export const Modal = ({
   return createPortal(
     <div
       className={styles.overlay}
-      onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+      onMouseDown={(event) => {
+        if (closeOnBackdrop && event.target === event.currentTarget) {
+          onClose()
+        }
+      }}
     >
       <div
         className={clsx(styles.content, className)}

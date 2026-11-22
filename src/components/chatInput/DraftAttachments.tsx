@@ -1,10 +1,14 @@
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useUploads, type UploadTask } from '../../services/attachments.js'
 import type { DraftAttachment } from '../../services/chat/drafts.js'
-import { IconCloseFill14, IconRefreshOutline16 } from '../base/icons.js'
+import {
+  IconCloseFill14,
+  IconRefreshOutline16,
+} from '../base/icons.js'
 import { Tooltip } from '../base/Tooltip.js'
+import { ZoomablePreview } from '../base/ZoomablePreview.js'
 import { FileCard } from '../files/FileCard.js'
 import styles from './ChatInput.module.css'
 
@@ -20,30 +24,54 @@ export const DraftAttachments = memo(function DraftAttachments({
   onRetry: (id: string) => void
   onRemove: (id: string) => void
 }) {
+  const t = useTranslate()
+  const [preview, setPreview] = useState<DraftAttachment | null>(null)
+
+  useEffect(() => {
+    if (
+      preview &&
+      !items.some((item) => item.id === preview.id && item.previewUrl === preview.previewUrl)
+    ) {
+      setPreview(null)
+    }
+  }, [items, preview])
+
   if (items.length === 0) {
     return null
   }
   return (
-    <div className={styles.attachments}>
-      {items.map((item) => (
-        <AttachmentItem
-          key={item.id}
-          item={item}
-          onRetry={() => onRetry(item.id)}
-          onRemove={() => onRemove(item.id)}
-        />
-      ))}
-    </div>
+    <>
+      <div className={styles.attachments}>
+        {items.map((item) => (
+          <AttachmentItem
+            key={item.id}
+            item={item}
+            onPreview={() => setPreview(item)}
+            onRetry={() => onRetry(item.id)}
+            onRemove={() => onRemove(item.id)}
+          />
+        ))}
+      </div>
+      {preview?.previewUrl
+        ? (
+            <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)}>
+              <img src={preview.previewUrl} alt={preview.file.name} />
+            </ZoomablePreview>
+          )
+        : null}
+    </>
   )
 })
 
 /** 输入框里的文件：图片显示缩略图，其余显示文件卡片 */
 const AttachmentItem = ({
   item,
+  onPreview,
   onRetry,
   onRemove,
 }: {
   item: DraftAttachment
+  onPreview: () => void
   onRetry: () => void
   onRemove: () => void
 }) => {
@@ -62,7 +90,14 @@ const AttachmentItem = ({
       className={clsx(styles.attachment, failed && styles.attachmentFailed)}
       title={error ?? item.file.name}
     >
-      <img src={item.previewUrl} alt={item.file.name} />
+      <button
+        type="button"
+        className={styles.imagePreviewButton}
+        aria-label={t('mediaEnlarge')}
+        onClick={onPreview}
+      >
+        <img src={item.previewUrl} alt={item.file.name} />
+      </button>
       {status === 'uploading' ? <div className={styles.uploading} /> : null}
       {failed && retry ? (
         <Tooltip content={retryLabel}>

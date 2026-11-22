@@ -1,7 +1,7 @@
 {
   "name": "chatdeepseek",
   "productName": "ChatDeepSeek",
-  "version": "0.7.2",
+  "version": "0.8.8",
   "description": "ChatDeepSeek 桌面聊天应用。",
   "author": "ChatDeepSeek",
   "main": "electron/main.js",
@@ -16,6 +16,7 @@
     "desktop": "pnpm build && electron .",
     "desktop:pack": "pnpm build && electron-builder --win dir",
     "desktop:dist": "pnpm build && electron-builder --win portable",
+    "desktop:installer": "pnpm build && electron-builder --win nsis",
     "test": "node --test tests/*.test.mjs",
     "type": "tsc -p tsconfig.json",
     "lint": "oxlint src rspack.config.ts electron/main.js server.js",
@@ -70,6 +71,16 @@
       "LICENSE"
     ],
     "npmRebuild": false,
+    "nsis": {
+      "artifactName": "ChatDeepSeek-Setup-${version}-${arch}.${ext}",
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ChatDeepSeek",
+      "runAfterFinish": true
+    },
     "win": {
       "icon": "assets/deepseek-icon.png",
       "target": [

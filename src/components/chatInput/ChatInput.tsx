@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import {
   IconAudioWaveOutline16,
   IconGalleryOutline16,
@@ -32,7 +32,7 @@ import {
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import { IconButton } from '../base/IconButton.js'
 import { Tooltip } from '../base/Tooltip.js'
-import { ensureApiKey } from '../settings/settingsDialogState.js'
+import { ensureApiKey, openSettings } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
 import { ACCEPT, useUploads } from '../../services/attachments.js'
@@ -49,6 +49,14 @@ import {
   useMediaComposer,
 } from '../media/mediaState.js'
 import { useMediaProviders } from '../../services/api/media.js'
+import { getVisibleMessages } from '../../services/chat/branches.js'
+import {
+  DEEPSEEK_SYSTEM_PROMPT,
+  formatTokenCount,
+  formatUsagePercent,
+  getContextUsage,
+} from '../../services/chat/context.js'
+import { ContextUsageRing } from '../context/ContextUsageRing.js'
 import styles from './ChatInput.module.css'
 
 /** 输入框：自适应高度的文本框 + 文件 + 深度思考与智能搜索开关 + 语音输入 + 发送 / 停止 */
@@ -89,9 +97,41 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const mediaVideoSize = useMediaComposer((state) => state.videoSize)
   const mediaControlsCollapsed = useMediaComposer((state) => state.controlsCollapsed)
   const providers = useMediaProviders((state) => state.providers)
+  const session = useChatStore((state) =>
+    sessionId !== null && Object.hasOwn(state.sessionCache, sessionId)
+      ? state.sessionCache[sessionId]
+      : undefined
+  )
+  const compacting = useChatStore((state) =>
+    sessionId === null ? false : state.compacting[sessionId] === true
+  )
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const togglesRef = useRef<HTMLDivElement>(null)
+  const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
+  const draftFiles = useMemo(
+    () =>
+      draft.attachments.map(({ id, file, isImage }) => ({
+        id,
+        serverId: null,
+        name: file.name,
+        size: file.size,
+        isImage,
+        mimeType: file.type,
+      })),
+    [draft.attachments]
+  )
+  const contextUsage = useMemo(
+    () =>
+      getContextUsage({
+        session,
+        history,
+        draftText: text,
+        draftFiles,
+        systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+      }),
+    [draftFiles, history, session, text]
+  )
 
   useLayoutEffect(() => {
     const toggles = togglesRef.current
@@ -190,9 +230,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       const prompt = getDraft(sessionId).text.trim()
       const provider = providers.find(
         (item) =>
-          item.id === mediaProviderId &&
-          item.kind === mediaMode &&
-          item.models.includes(mediaModel)
+          item.id === mediaProviderId && item.kind === mediaMode && item.models.includes(mediaModel)
       )
       if (!prompt) {
         return
@@ -265,9 +303,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               ? t('mediaImageHint')
               : mediaMode === 'video'
                 ? t('mediaVideoHint')
-              : mediaMode === 'audio'
-                ? t('mediaAudioHint')
-                : t('chatInputPlaceholderChat')
+                : mediaMode === 'audio'
+                  ? t('mediaAudioHint')
+                  : t('chatInputPlaceholderChat')
           }
           rows={2}
           // 移动端不自动聚焦，避免一打开就弹出键盘
@@ -400,6 +438,34 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               <IconGalleryOutline16 />
               <span>{t('mediaLibrary')}</span>
             </button>
+          ) : null}
+          {mediaMode === 'chat' ? (
+            <Tooltip
+              content={
+                compacting
+                  ? t('contextUsageCompacting', {
+                      percent: formatUsagePercent(contextUsage.ratio),
+                    })
+                  : t('contextUsageTooltip', {
+                      percent: formatUsagePercent(contextUsage.ratio),
+                      used: formatTokenCount(contextUsage.promptTokens),
+                      total: formatTokenCount(contextUsage.contextWindow),
+                    })
+              }
+            >
+              <button
+                type="button"
+                className={styles.contextButton}
+                aria-label={t('contextUsageTitle')}
+                onClick={() => openSettings('context')}
+              >
+                <ContextUsageRing
+                  ratio={contextUsage.ratio}
+                  compacting={compacting}
+                  ariaLabel={t('contextUsageTitle')}
+                />
+              </button>
+            </Tooltip>
           ) : null}
           {streaming && sessionId ? (
             <button

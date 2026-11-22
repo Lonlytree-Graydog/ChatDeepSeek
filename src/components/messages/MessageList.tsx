@@ -8,10 +8,13 @@ import {
 import { selectMessageVersion } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
+import { useHtmlPreview } from '../markdown/htmlPreviewState.js'
 import { AssistantMessage } from './AssistantMessage.js'
+import { MessageNavigator } from './MessageNavigator.js'
 import { ScrollToBottomContext } from './scrollContext.js'
 import { UserMessage } from './UserMessage.js'
 import type { Message } from '../../services/chat/types.js'
+import { useTranslate } from '../../i18n/index.js'
 
 /**
  * 会话共用可重试的附件上传失败入口，覆盖当前提问与历史消息中的附件。
@@ -42,6 +45,8 @@ export const MessageList = ({
   streaming: boolean
   footer: React.ReactNode
 }) => {
+  const t = useTranslate()
+  const htmlPreviewOpen = useHtmlPreview((state) => state.preview !== null)
   const isMobile = useIsMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -49,6 +54,19 @@ export const MessageList = ({
   const scrollTopRef = useRef(0)
   const restoreScrollRef = useRef<{ messageId: string; top: number } | null>(null)
   const messages = getVisibleMessages(session)
+  const navigatorItems = messages
+    .filter((message) => message.role === 'user')
+    .map((message) => {
+      const text = message.content.replace(/\s+/g, ' ').trim()
+      return {
+        id: message.id,
+        label: text || message.files[0]?.name || t('untitledChat'),
+      }
+    })
+  const navigatorIdsRef = useRef<string[]>([])
+  navigatorIdsRef.current = navigatorItems.map((item) => item.id)
+  const lastUserMessageId = navigatorIdsRef.current.at(-1) ?? null
+  const [activeMessageId, setActiveMessageId] = useState<string | null>(lastUserMessageId)
   const [previousVersions, setPreviousVersions] = useState(() =>
     buildMessageVersions(session, new Map())
   )
@@ -101,6 +119,10 @@ export const MessageList = ({
 
   useEffect(closeSearchPanel, [session.id, lastMessageId])
 
+  useEffect(() => {
+    setActiveMessageId(lastUserMessageId)
+  }, [session.id, lastUserMessageId])
+
   const selectVersion = useCallback(
     (messageId: string, anchorTop: number) => {
       if (streaming) {
@@ -125,6 +147,7 @@ export const MessageList = ({
     } else {
       el.scrollTop = scrollTopRef.current
     }
+    let raf: number | null = null
     const onScroll = () => {
       const nearBottom = el.scrollHeight - el.scrollTop - el.clientHeight < STICKY_THRESHOLD
       // 仅在用户向上滚动时停止跟随底部，布局或内容增高时保持跟随状态。
@@ -134,10 +157,61 @@ export const MessageList = ({
         stickyRef.current = false
       }
       scrollTopRef.current = el.scrollTop
+      if (raf !== null) {
+        return
+      }
+      raf = requestAnimationFrame(() => {
+        raf = null
+        const ids = navigatorIdsRef.current
+        if (ids.length === 0) {
+          return
+        }
+        const scanLine = el.getBoundingClientRect().top + Math.min(120, el.clientHeight / 3)
+        let current = ids[0]
+        for (const id of ids) {
+          const item = el.querySelector<HTMLElement>(
+            `[data-message-id="${CSS.escape(id)}"]`
+          )
+          if (!item) {
+            continue
+          }
+          if (item.getBoundingClientRect().top > scanLine) {
+            break
+          }
+          current = id
+        }
+        setActiveMessageId((previous) => (previous === current ? previous : current))
+      })
     }
     el.addEventListener('scroll', onScroll, { passive: true })
-    return () => el.removeEventListener('scroll', onScroll)
+    return () => {
+      el.removeEventListener('scroll', onScroll)
+      if (raf !== null) {
+        cancelAnimationFrame(raf)
+      }
+    }
   }, [isMobile, scrollToBottom])
+
+  const scrollToUserMessage = useCallback((messageId: string) => {
+    const scroll = scrollRef.current
+    if (!scroll) {
+      return
+    }
+    const message = scroll.querySelector<HTMLElement>(
+      `[data-message-id="${CSS.escape(messageId)}"]`
+    )
+    if (!message) {
+      return
+    }
+    stickyRef.current = false
+    setActiveMessageId(messageId)
+    const top =
+      message.getBoundingClientRect().top -
+      scroll.getBoundingClientRect().top +
+      scroll.scrollTop -
+      12
+    scroll.scrollTo({ top: Math.max(0, top), behavior: 'smooth' })
+  }, [])
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, streaming)
@@ -175,6 +249,13 @@ export const MessageList = ({
           </div>
         </div>
         {footer}
+        {!isMobile && !htmlPreviewOpen && navigatorItems.length > 1 ? (
+          <MessageNavigator
+            items={navigatorItems}
+            activeId={activeMessageId}
+            onNavigate={scrollToUserMessage}
+          />
+        ) : null}
       </div>
     </ScrollToBottomContext.Provider>
   )
