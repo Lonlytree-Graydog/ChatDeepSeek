@@ -312,6 +312,8 @@ export const en = {
   mediaPartialFailure: 'Some images were generated. {count}/{total} failed: {message}',
   mediaEnlarge: 'Enlarge preview',
   mediaPreview: 'Image preview',
+  previewRotateLeft: 'Rotate left 90°',
+  previewRotateRight: 'Rotate right 90°',
   previewResetZoom: 'Double-click or click to reset zoom',
   edit: 'Edit',
   save: 'Save',

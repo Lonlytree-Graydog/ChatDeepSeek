@@ -73,7 +73,7 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
               ? t('mediaGeneratingCount', { count: media.requestedCount ?? 1 })
               : media.kind === 'video' && (media.requestedCount ?? 1) > 1
                 ? t('mediaGeneratingVideos', { count: media.requestedCount ?? 1 })
-              : t('mediaGenerating')}
+                : t('mediaGenerating')}
           </div>
           <div className={styles.meta}>
             {media.providerName} · {media.model}
@@ -116,11 +116,7 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
                   <img src={item.url} alt={item.stored.prompt} />
                   <span className={styles.enlargeHint}>{t('mediaEnlarge')}</span>
                 </button>
-                <a
-                  className={styles.itemDownload}
-                  href={item.url}
-                  download={fileName(item.stored)}
-                >
+                <a className={styles.itemDownload} href={item.url} download={fileName(item.stored)}>
                   <IconDownloadOutline16 />
                   {t('mediaDownload')}
                 </a>
@@ -131,17 +127,8 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
           <div className={videoItems.length > 1 ? styles.videoGrid : styles.singleVideo}>
             {videoItems.map((item) => (
               <div key={item.stored.id} className={styles.videoItem}>
-                <video
-                  controls
-                  preload="metadata"
-                  src={item.url}
-                  aria-label={item.stored.prompt}
-                />
-                <a
-                  className={styles.itemDownload}
-                  href={item.url}
-                  download={fileName(item.stored)}
-                >
+                <video controls preload="metadata" src={item.url} aria-label={item.stored.prompt} />
+                <a className={styles.itemDownload} href={item.url} download={fileName(item.stored)}>
                   <IconDownloadOutline16 />
                   {t('mediaDownload')}
                 </a>
@@ -189,13 +176,11 @@ export const GeneratedMediaMessage = ({ media }: { media: GeneratedMediaPart }) 
           </div>
         ) : null}
       </div>
-      {preview
-        ? (
-            <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)}>
-              <img src={preview.url} alt={preview.stored.prompt} />
-            </ZoomablePreview>
-          )
-        : null}
+      {preview ? (
+        <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)} allowRotate>
+          <img src={preview.url} alt={preview.stored.prompt} />
+        </ZoomablePreview>
+      ) : null}
     </>
   )
 }

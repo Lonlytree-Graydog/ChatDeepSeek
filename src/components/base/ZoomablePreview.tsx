@@ -9,7 +9,7 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
-import { IconCloseOutline16 } from './icons.js'
+import { IconCloseOutline16, IconRotateLeftOutline16, IconRotateRightOutline16 } from './icons.js'
 import { IconButton } from './IconButton.js'
 import styles from './ZoomablePreview.module.css'
 
@@ -20,6 +20,7 @@ type View = {
   scale: number
   x: number
   y: number
+  rotation: number
 }
 
 const clamp = (value: number, minimum: number, maximum: number) =>
@@ -28,16 +29,19 @@ const clamp = (value: number, minimum: number, maximum: number) =>
 export const ZoomablePreview = ({
   title,
   onClose,
+  allowRotate = false,
   children,
 }: {
   title: string
   onClose: () => void
+  /** 仅图片查看器显示旋转控制，图表等其他内容保持原交互。 */
+  allowRotate?: boolean
   children: ReactNode
 }) => {
   const t = useTranslate()
   const viewportRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
-  const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0 })
+  const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0, rotation: 0 })
   const viewRef = useRef(view)
   viewRef.current = view
   const [dragging, setDragging] = useState(false)
@@ -59,8 +63,9 @@ export const ZoomablePreview = ({
     if (viewport && stage) {
       // Allow any content edge to reach the viewport center, even when the
       // scaled content is still smaller than the viewport.
-      const maxX = (stage.offsetWidth * candidate.scale) / 2
-      const maxY = (stage.offsetHeight * candidate.scale) / 2
+      const quarterTurn = Math.abs(candidate.rotation % 180) === 90
+      const maxX = ((quarterTurn ? stage.offsetHeight : stage.offsetWidth) * candidate.scale) / 2
+      const maxY = ((quarterTurn ? stage.offsetWidth : stage.offsetHeight) * candidate.scale) / 2
       next = {
         ...candidate,
         x: clamp(candidate.x, -maxX, maxX),
@@ -90,14 +95,26 @@ export const ZoomablePreview = ({
         scale: nextScale,
         x: pointerX - (pointerX - current.x) * ratio,
         y: pointerY - (pointerY - current.y) * ratio,
+        rotation: current.rotation,
       })
     },
     [applyView]
   )
 
   const reset = useCallback(() => {
-    applyView({ scale: 1, x: 0, y: 0 })
+    applyView({ scale: 1, x: 0, y: 0, rotation: viewRef.current.rotation })
   }, [applyView])
+
+  const rotate = useCallback(
+    (degrees: number) => {
+      const current = viewRef.current
+      applyView({
+        ...current,
+        rotation: (current.rotation + degrees + 360) % 360,
+      })
+    },
+    [applyView]
+  )
 
   const restoreBodyStyle = () => {
     const drag = dragRef.current
@@ -179,6 +196,7 @@ export const ZoomablePreview = ({
       scale: drag.startView.scale,
       x: drag.startView.x + deltaX,
       y: drag.startView.y + deltaY,
+      rotation: drag.startView.rotation,
     })
   }
 
@@ -213,6 +231,24 @@ export const ZoomablePreview = ({
       <div className={styles.header}>
         <span className={styles.title}>{title}</span>
         <div className={styles.actions}>
+          {allowRotate ? (
+            <>
+              <IconButton
+                size="m"
+                tone="primary"
+                icon={<IconRotateLeftOutline16 />}
+                tooltip={t('previewRotateLeft')}
+                onClick={() => rotate(-90)}
+              />
+              <IconButton
+                size="m"
+                tone="primary"
+                icon={<IconRotateRightOutline16 />}
+                tooltip={t('previewRotateRight')}
+                onClick={() => rotate(90)}
+              />
+            </>
+          ) : null}
           <button
             type="button"
             className={styles.zoomReset}
@@ -244,7 +280,7 @@ export const ZoomablePreview = ({
           ref={stageRef}
           className={styles.stage}
           style={{
-            transform: `translate(calc(-50% + ${view.x}px), calc(-50% + ${view.y}px)) scale(${view.scale})`,
+            transform: `translate(calc(-50% + ${view.x}px), calc(-50% + ${view.y}px)) rotate(${view.rotation}deg) scale(${view.scale})`,
           }}
         >
           {children}

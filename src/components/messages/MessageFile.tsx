@@ -155,7 +155,11 @@ export const MessageFile = ({
           {preview}
         </button>
         {previewUrl ? (
-          <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreviewUrl(null)}>
+          <ZoomablePreview
+            title={t('mediaPreview')}
+            onClose={() => setPreviewUrl(null)}
+            allowRotate
+          >
             <img src={previewUrl} alt={file.name} />
           </ZoomablePreview>
         ) : null}

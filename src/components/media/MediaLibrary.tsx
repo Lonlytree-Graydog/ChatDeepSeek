@@ -183,13 +183,11 @@ export const MediaLibrary = () => {
           ))}
         </div>
       )}
-      {preview
-        ? (
-            <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)}>
-              <img src={preview.url} alt={preview.prompt} />
-            </ZoomablePreview>
-          )
-        : null}
+      {preview ? (
+        <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)} allowRotate>
+          <img src={preview.url} alt={preview.prompt} />
+        </ZoomablePreview>
+      ) : null}
     </Modal>
   ) : null
 }

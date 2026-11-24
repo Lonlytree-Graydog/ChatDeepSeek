@@ -295,6 +295,8 @@ export const zh = {
   mediaPartialFailure: '已生成部分图片；{count}/{total} 张失败：{message}',
   mediaEnlarge: '放大预览',
   mediaPreview: '图片预览',
+  previewRotateLeft: '向左旋转 90°',
+  previewRotateRight: '向右旋转 90°',
   previewResetZoom: '双击或点击重置缩放',
   edit: '编辑',
   save: '保存',

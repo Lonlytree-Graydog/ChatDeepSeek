@@ -3,10 +3,7 @@ import { memo, useEffect, useState } from 'react'
 import { useTranslate } from '../../i18n/index.js'
 import { useUploads, type UploadTask } from '../../services/attachments.js'
 import type { DraftAttachment } from '../../services/chat/drafts.js'
-import {
-  IconCloseFill14,
-  IconRefreshOutline16,
-} from '../base/icons.js'
+import { IconCloseFill14, IconRefreshOutline16 } from '../base/icons.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ZoomablePreview } from '../base/ZoomablePreview.js'
 import { FileCard } from '../files/FileCard.js'
@@ -52,13 +49,11 @@ export const DraftAttachments = memo(function DraftAttachments({
           />
         ))}
       </div>
-      {preview?.previewUrl
-        ? (
-            <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)}>
-              <img src={preview.previewUrl} alt={preview.file.name} />
-            </ZoomablePreview>
-          )
-        : null}
+      {preview?.previewUrl ? (
+        <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)} allowRotate>
+          <img src={preview.previewUrl} alt={preview.file.name} />
+        </ZoomablePreview>
+      ) : null}
     </>
   )
 })

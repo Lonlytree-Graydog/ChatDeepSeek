@@ -44,7 +44,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.8.10-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.8.10-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.8.11-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.8.11-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 不可覆盖的稳定版归档位于 `release-stable/`，第三个稳定版目录为 `0.8.4-third-stable`；此前两个归档为 `0.7.0-second-stable` 和 `0.1.3-first-stable`。
 
@@ -60,7 +60,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - MiniMax-H3 视频厂商会使用 v2 `content` 请求体、路径式 `query/video_generation` 轮询和返回的 CDN 地址；其他 MiniMax 厂商继续沿用原有视频流程。
 - MiniMax 的 `speech-*` 音频模型会使用原生 `/v1/t2a_v2` 语音流程；其他音频厂商继续沿用兼容 OpenAI 的 `/audio/speech` 流程。
 - 对话内和媒体库中的图片都支持点击放大预览。
-- 图片和 Mermaid 图表的全屏预览支持滚轮缩放、拖动查看和一键重置。
+- 图片全屏预览支持滚轮缩放、拖动查看、一键重置缩放，以及向左/向右旋转 90°；Mermaid 图表预览保持原有缩放和拖动功能。
 - 一次可选择生成 1–4 个独立图片或视频。成功结果会分别显示在对话中，并逐个自动保存到媒体库；部分失败不会丢弃已经生成成功的结果。
 - 图片和视频分辨率可直接在对话选择栏中选择预设，或填写自定义宽 × 高；视频厂商还可配置默认时长和 MP4/WebM 偏好。
 - 媒体模式、厂商、模型、音色、数量和图片/视频分辨率会按对话分别记忆；切换对话或重启应用后恢复该对话上一次的选择。
@@ -69,7 +69,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 上下文看板以服务端提示词用量作为总量，将消息组成明确标记为本地估算，并用“工具/服务端”类别和缓存读取量解释常见差额。
 - DeepSeek 上下文达到 80% 时会在下一次发送前自动压缩较早轮次，保留最近原文，并把旧对话整理成结构化检查点。摘要调用失败时会改用本地抽取式摘要，不阻断当前对话。
 - 媒体库使用始终可见的滚动条。“仅显示媒体”模式不显示文字标签；“显示文字标签”模式完整展示提示词、厂商和模型信息。
-- Markdown、代码高亮、KaTeX 公式和 Mermaid 图表。
+- Markdown、代码高亮、KaTeX 公式和 Mermaid 图表；兼容汉字后紧跟中文引号或括号的加粗写法。
 - 生成的 HTML 代码块支持隔离沙箱预览；右侧问题导航默认收起，悬停展开并可点击跳转到对应用户提问。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
 - 设置分为外观与语言、模型与对话、上下文、数据与存储、帮助、关于六栏。媒体厂商 API 位于“模型与对话”，上下文看板显示窗口占用、组成、最近请求和自动压缩状态，媒体库显示方式位于“外观与语言”。

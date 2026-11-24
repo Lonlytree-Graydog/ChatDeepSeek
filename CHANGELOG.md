@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.8.11 - 2026-11-24
+
+- Fixed bold Markdown that begins immediately after Chinese text and an opening quote or bracket, without changing escaped delimiters or inline code.
+- Added left and right 90-degree rotation actions to image previews while preserving zoom, pan, and zoom reset. Mermaid previews keep their existing controls.
+
 ## 0.8.10 - 2026-11-22
 
 - Aligned the Context composition total with provider-reported prompt usage while keeping category values explicitly marked as estimates.

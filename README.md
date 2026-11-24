@@ -44,7 +44,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.8.10-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.8.10-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.8.11-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.8.11-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Immutable release archives live under `release-stable/`. The third stable release is `0.8.4-third-stable`; previous archives are `0.7.0-second-stable` and `0.1.3-first-stable`.
 
@@ -60,7 +60,7 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - MiniMax-H3 video providers use the v2 content payload, path-based `query/video_generation` polling, and the returned CDN URL. Other MiniMax providers retain their existing native video flow.
 - MiniMax `speech-*` audio models use the native `/v1/t2a_v2` speech flow; other audio providers retain the OpenAI-compatible `/audio/speech` flow.
 - Click generated images in the conversation or media library to open a full-screen preview.
-- Full-screen image and Mermaid previews support wheel zoom, drag-to-pan, and a one-click reset.
+- Full-screen image previews support wheel zoom, drag-to-pan, zoom reset, and left/right 90-degree rotation. Mermaid previews retain their existing zoom and pan controls.
 - Generate up to four independent images or videos at once. Successful results are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
 - Choose an image or video resolution preset, or enter a custom width × height, directly from the composer. Video providers also define a default duration and MP4/WebM preference.
 - Media mode, provider, model, voice, count, and resolution are remembered independently for each chat and restored after switching or restarting.
@@ -69,7 +69,7 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - The Context dashboard uses provider prompt usage as the total, marks message categories as local estimates, and explains common differences with cache-read and `Tools/server` figures.
 - At 80% context pressure, earlier DeepSeek turns are compacted before the next request. Recent turns remain verbatim, earlier turns become a structured checkpoint, and a local extractive summary is used if the DeepSeek summary call fails.
 - The media library uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
-- Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams.
+- Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams, including bold text that follows Chinese text with an opening quote or bracket.
 - Generated HTML blocks include a sandboxed preview mode, and a collapsible right-side rail shows user questions with click-to-jump navigation.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
 - Settings are grouped into appearance, models and chat, context, data and storage, help, and about. Media provider APIs live under Models & chat; the Context dashboard shows window occupancy, composition, recent requests, and compaction status; media library display preferences live under Appearance.

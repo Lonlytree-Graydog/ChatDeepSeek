@@ -26,6 +26,18 @@ declare module 'mdast' {
 const text = (value: string): Text => ({ type: 'text', value })
 
 /**
+ * CommonMark 默认不把“汉字后立即接引号/括号再开始强调”视为可开启定界符。
+ * 将中文排版常用标点加入 attention markers，可兼容模型常输出的
+ * `是**“定义结构”**`，同时不改写正文、转义或行内代码。
+ */
+const CJK_FRIENDLY_ATTENTION_MARKERS = Array.from(
+  '“”‘’「」『』〈〉《》【】〔〕（）［］｛｝〖〗〝〞〟„‟«»‹›"\'。，、；：！？…—–·・'
+).flatMap((character) => {
+  const code = character.codePointAt(0)
+  return code === undefined ? [] : [code]
+})
+
+/**
  * 解析正文，并把渲染器不单独处理的节点提前换掉，渲染时无需再读原文：
  * - 传入 sources 时，[citation:N] 换成角标节点，找不到来源的直接去掉
  * - disableLink 时链接只保留文字
@@ -40,6 +52,7 @@ export function toMdAst(
       // codeIndented 语法导致有前导空格的列表无法正常渲染
       { ...gfm(), disable: { null: ['codeIndented'] } },
       math({ singleDollarTextMath: true }),
+      { attentionMarkers: { null: CJK_FRIENDLY_ATTENTION_MARKERS } },
     ],
     mdastExtensions: [gfmFromMarkdown(), mathFromMarkdown()],
   })
