@@ -1,18 +1,26 @@
-# chat-demo
+# ChatDeepSeek
 
-[English](README.md) | 简体中文
+**本地优先的 DeepSeek 工作台，整合多轮对话、媒体生成与长上下文管理。**
 
-基于 DeepSeek API 的聊天示例，附带一个轻量 Node 后端。浏览器只请求本地后端，由后端保存 API Key 并代理 DeepSeek 请求。
+[English](README.md) · [最新版本](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest) · [参与贡献](CONTRIBUTING.md) · [反馈问题](https://github.com/Lonlytree-Graydog/ChatDeepSeek/issues)
 
-可以点击 [原始在线体验](https://deepseek-ai.github.io/chat-demo/)。当前仓库的本地版本需要随项目提供的后端，因为 API Key 不再保存在浏览器中。
+[![CI](https://github.com/Lonlytree-Graydog/ChatDeepSeek/actions/workflows/ci.yml/badge.svg)](https://github.com/Lonlytree-Graydog/ChatDeepSeek/actions/workflows/ci.yml)
+[![最新版本](https://img.shields.io/github/v/release/Lonlytree-Graydog/ChatDeepSeek)](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest)
+[![MIT 许可证](https://img.shields.io/github/license/Lonlytree-Graydog/ChatDeepSeek)](LICENSE)
 
-## 运行
+ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows 桌面应用，同时支持在本地托管 Web 版。它将 DeepSeek 多轮对话、图像 / 音频 / 视频生成、富内容预览和自动上下文压缩整合到一个工作台中。所有 API 请求都经过本地后端，厂商密钥不会写入浏览器存储。
+
+项目最初基于 [DeepSeek 官方聊天示例](https://deepseek-ai.github.io/chat-demo/)扩展，目前已经维护独立的桌面产品代码与发布历史。
+
+## 快速开始
+
+无需从源码构建时，请打开 [GitHub 最新版本](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest)，下载 Windows 安装器或便携版。
 
 准备 Node.js 22.12+ 和 pnpm 12.6.0：
 
 ```sh
-git clone https://github.com/deepseek-ai/chat-demo.git
-cd chat-demo
+git clone https://github.com/Lonlytree-Graydog/ChatDeepSeek.git
+cd ChatDeepSeek
 pnpm install
 pnpm dev:server
 ```
@@ -28,7 +36,9 @@ pnpm start
 
 产物位于 `dist/`，打开 http://127.0.0.1:3000 。`server.js` 负责托管构建产物、代理 `/api/*` 到 `api.deepseek.com`，并把 API Key 保存到 `.data/settings.json`。如果没有本地配置，可改用 `DEEPSEEK_API_KEY` 环境变量。
 
-## Electron 桌面版
+## Windows 桌面版
+
+预构建的 Windows x64 软件包可从 [GitHub Releases](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases) 下载。每个版本同时提供安装器、便携版和 SHA-256 校验和。
 
 从源码启动桌面版：
 
@@ -46,11 +56,11 @@ pnpm desktop:installer
 
 桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.8.11-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.8.11-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
-不可覆盖的稳定版归档位于 `release-stable/`，第三个稳定版目录为 `0.8.4-third-stable`；此前两个归档为 `0.7.0-second-stable` 和 `0.1.3-first-stable`。
+已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 
 Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据位置，对话、附件、生成媒体、本地设置和 API Key 都保存在这里。设置 → 数据与存储会显示完整路径，并支持选择其他目录；选择空目录后点击“迁移并重启”，应用会在 Chromium 重新打开数据库前复制当前数据，然后自动重启。已有 ChatDeepSeek 数据的目录会直接复用，原目录会保留以便回退。首次升级还会自动沿用已有 IndexedDB 的 Origin，避免端口变化后丢失旧数据。
 
-## 功能
+## 功能亮点
 
 - 多会话、自动标题、重命名与删除；编辑提问、重新生成和切换消息分支。会话菜单支持重命名、置顶/取消置顶、多选和删除；多选模式支持批量置顶、取消置顶、全选和永久删除。侧边栏带收起/展开动画，`Ctrl K` 可搜索标题、消息正文和附件名。
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
