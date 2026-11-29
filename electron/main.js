@@ -109,8 +109,7 @@ const selectDesktopPort = (directory) => {
     .readdirSync(indexedDbDirectory, { withFileTypes: true })
     .filter(
       (entry) =>
-        entry.isDirectory() &&
-        /^http_127\.0\.0\.1_\d+\.indexeddb\.leveldb$/.test(entry.name)
+        entry.isDirectory() && /^http_127\.0\.0\.1_\d+\.indexeddb\.leveldb$/.test(entry.name)
     )
     .map((entry) => {
       const port = Number(entry.name.match(/_(\d+)\.indexeddb/)?.[1])
@@ -155,9 +154,7 @@ const isLocalUrl = (url) => {
 
 const configurePermissions = () => {
   const isLocalAudioRequest = (requestingUrl, mediaTypes = []) =>
-    isLocalUrl(requestingUrl) &&
-    mediaTypes.length === 1 &&
-    mediaTypes[0] === 'audio'
+    isLocalUrl(requestingUrl) && mediaTypes.length === 1 && mediaTypes[0] === 'audio'
   const isLocalFullscreenRequest = (permission, requestingUrl) =>
     (permission === 'fullscreen' || permission === 'automatic-fullscreen') &&
     isLocalUrl(requestingUrl)
@@ -309,13 +306,16 @@ if (!hasSingleInstanceLock) {
     mainWindow.focus()
   })
 
-  app.whenReady().then(bootstrap).catch((error) => {
-    dialog.showErrorBox(
-      'ChatDeepSeek',
-      `Unable to start the local backend.\n\n${error instanceof Error ? error.message : String(error)}`
-    )
-    app.quit()
-  })
+  app
+    .whenReady()
+    .then(bootstrap)
+    .catch((error) => {
+      dialog.showErrorBox(
+        'ChatDeepSeek',
+        `Unable to start the local backend.\n\n${error instanceof Error ? error.message : String(error)}`
+      )
+      app.quit()
+    })
 }
 
 app.on('activate', () => {

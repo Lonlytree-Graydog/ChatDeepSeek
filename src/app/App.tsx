@@ -1,10 +1,5 @@
 import clsx from 'clsx'
-import {
-  useCallback,
-  useEffect,
-  useState,
-  type CSSProperties,
-} from 'react'
+import { useCallback, useEffect, useState, type CSSProperties } from 'react'
 import { useTranslate } from '../i18n/index.js'
 import { useSettings } from '../services/settings.js'
 import { useIsMobile, useMobileViewport, usePreventPageScroll } from './viewport.js'
@@ -16,10 +11,7 @@ import {
   useChatStore,
 } from '../services/chat/store.js'
 import { SearchPanel } from '../components/search/SearchPanel.js'
-import {
-  closeSearchPanel,
-  useSearchPanel,
-} from '../components/search/searchPanelState.js'
+import { closeSearchPanel, useSearchPanel } from '../components/search/searchPanelState.js'
 import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
@@ -36,10 +28,7 @@ import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { SessionSearch } from '../components/session/SessionSearch.js'
 import { MediaLibrary } from '../components/media/MediaLibrary.js'
 import { HtmlPreviewPane } from '../components/markdown/HtmlPreviewPane.js'
-import {
-  closeHtmlPreview,
-  useHtmlPreview,
-} from '../components/markdown/htmlPreviewState.js'
+import { closeHtmlPreview, useHtmlPreview } from '../components/markdown/htmlPreviewState.js'
 import styles from './App.module.css'
 
 const MIN_PREVIEW_WIDTH = 320
@@ -77,8 +66,7 @@ export const App = () => {
   const splitPreviewOpen = htmlPreviewOpen && !searchOpen
   const clampPreviewWidth = useCallback(
     (width: number) => {
-      const frameWidth =
-        frameRef.current?.getBoundingClientRect().width ?? window.innerWidth
+      const frameWidth = frameRef.current?.getBoundingClientRect().width ?? window.innerWidth
       const siderWidth = isMobile || siderCollapsed ? 0 : 261
       const maximum = Math.max(
         MIN_PREVIEW_WIDTH,
@@ -207,9 +195,7 @@ export const App = () => {
           </div>
         </main>
         {splitPreviewOpen ? (
-          <HtmlPreviewPane
-            onResize={(width) => setPreviewWidth(clampPreviewWidth(width))}
-          />
+          <HtmlPreviewPane onResize={(width) => setPreviewWidth(clampPreviewWidth(width))} />
         ) : null}
         {searchOpen ? <SearchPanel /> : null}
       </div>

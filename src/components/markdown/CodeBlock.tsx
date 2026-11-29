@@ -6,11 +6,7 @@ import {
   isHighlightLoaded,
   loadHighlight,
 } from '../../services/markdown/highlight.js'
-import {
-  IconCheckOutline16,
-  IconCopyOutline16,
-  IconDownloadOutline16,
-} from '../base/icons.js'
+import { IconCheckOutline16, IconCopyOutline16, IconDownloadOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
 import { ZoomablePreview } from '../base/ZoomablePreview.js'
 import { copyText } from '../../utils/clipboard.js'
@@ -152,9 +148,7 @@ export const CodeBlock = memo(function CodeBlock({
   const isMermaid = infostring.toLowerCase() === 'mermaid'
   const language = infostring.trim().split(/\s+/, 1)[0]?.toLowerCase()
   const isHtml =
-    language === 'html' ||
-    language === 'htm' ||
-    /^\s*(?:<!doctype\s+html|<html[\s>])/i.test(code)
+    language === 'html' || language === 'htm' || /^\s*(?:<!doctype\s+html|<html[\s>])/i.test(code)
   const [showDiagram, setShowDiagram] = useState(true)
   const [mermaidSvg, setMermaidSvg] = useState<string | null>(null)
   const [mermaidPreviewOpen, setMermaidPreviewOpen] = useState(false)
@@ -245,19 +239,14 @@ export const CodeBlock = memo(function CodeBlock({
       ) : (
         <pre dangerouslySetInnerHTML={{ __html: renderedHtml }}></pre>
       )}
-      {mermaidPreviewOpen && mermaidSvg
-        ? (
-            <ZoomablePreview
-              title={t('mermaidPreviewTitle')}
-              onClose={() => setMermaidPreviewOpen(false)}
-            >
-              <div
-                className={styles.diagramCanvas}
-                dangerouslySetInnerHTML={{ __html: mermaidSvg }}
-              />
-            </ZoomablePreview>
-          )
-        : null}
+      {mermaidPreviewOpen && mermaidSvg ? (
+        <ZoomablePreview
+          title={t('mermaidPreviewTitle')}
+          onClose={() => setMermaidPreviewOpen(false)}
+        >
+          <div className={styles.diagramCanvas} dangerouslySetInnerHTML={{ __html: mermaidSvg }} />
+        </ZoomablePreview>
+      ) : null}
     </div>
   )
 })

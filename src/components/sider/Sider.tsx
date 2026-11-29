@@ -93,9 +93,7 @@ export const Sider = ({
   }
 
   const toggleSelectAll = () => {
-    setSelectedIds(
-      allSelected ? new Set() : new Set(sessions.map((session) => session.id))
-    )
+    setSelectedIds(allSelected ? new Set() : new Set(sessions.map((session) => session.id)))
   }
 
   const pinSelected = async () => {
@@ -257,13 +255,7 @@ export const Sider = ({
               onClick={() => void pinSelected()}
             >
               <IconPinOutline16 />
-              <span>
-                {t(
-                  allSelectedPinned
-                    ? 'unpinSelectedSessions'
-                    : 'pinSelectedSessions'
-                )}
-              </span>
+              <span>{t(allSelectedPinned ? 'unpinSelectedSessions' : 'pinSelectedSessions')}</span>
             </button>
             <span className={styles.selectionDivider} aria-hidden />
             <button

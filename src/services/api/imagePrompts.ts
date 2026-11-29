@@ -27,14 +27,8 @@ export const buildSingleImagePrompt = (prompt: string, index: number, count: num
 export const buildSingleVideoPrompt = (prompt: string, index: number, count: number) =>
   buildSingleVisualPrompt(prompt, index, count, 'video')
 
-export const fallbackVisualPrompts = (
-  prompt: string,
-  count: number,
-  kind: VisualMediaKind
-) =>
-  Array.from({ length: count }, (_, index) =>
-    buildSingleVisualPrompt(prompt, index, count, kind)
-  )
+export const fallbackVisualPrompts = (prompt: string, count: number, kind: VisualMediaKind) =>
+  Array.from({ length: count }, (_, index) => buildSingleVisualPrompt(prompt, index, count, kind))
 
 export const fallbackImagePrompts = (prompt: string, count: number) =>
   fallbackVisualPrompts(prompt, count, 'image')
@@ -58,15 +52,14 @@ export const parseImagePromptPlan = (raw: string, count: number): string[] | nul
   for (const candidate of candidates) {
     try {
       const value: unknown = JSON.parse(candidate)
-      const values =
-        Array.isArray(value)
-          ? value
-          : typeof value === 'object' &&
-              value !== null &&
-              'prompts' in value &&
-              Array.isArray(value.prompts)
-            ? value.prompts
-            : null
+      const values = Array.isArray(value)
+        ? value
+        : typeof value === 'object' &&
+            value !== null &&
+            'prompts' in value &&
+            Array.isArray(value.prompts)
+          ? value.prompts
+          : null
       if (
         values?.length !== count ||
         !values.every(

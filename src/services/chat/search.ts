@@ -21,9 +21,7 @@ const messageText = (message: Message) => {
     const files = message.files.map((file) => file.name).join('\n')
     return [message.content, files].filter(Boolean).join('\n')
   }
-  return message.blocks
-    .flatMap((block) => (block.type === 'text' ? [block.text] : []))
-    .join('\n')
+  return message.blocks.flatMap((block) => (block.type === 'text' ? [block.text] : [])).join('\n')
 }
 
 const excerpt = (text: string, index: number, queryLength: number) => {

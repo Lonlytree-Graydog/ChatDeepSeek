@@ -1,0 +1,86 @@
+name: 缺陷报告
+description: 报告可复现的问题或回归
+title: '[Bug]: '
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        请删除日志中的 API Key、会话内容、文件路径和其他个人信息。安全漏洞不要提交公开 Issue。
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: 问题描述
+      description: 一句话说明发生了什么，以及影响范围。
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 打开...
+        2. 选择...
+        3. 观察到...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: 预期行为
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际行为
+      description: 可附脱敏后的错误信息或截图。
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 影响区域
+      multiple: true
+      options:
+        - 聊天与会话
+        - Markdown 与预览
+        - 图片、音频或视频
+        - 设置与 API 配置
+        - 历史导入导出
+        - Electron 桌面版
+        - 构建或开发工具
+        - 其他
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+      description: ChatDeepSeek 版本、安装类型和操作系统。
+      placeholder: 例如 0.8.11 / Windows 11 / portable
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 补充信息
+      description: 是否首次出现、能否稳定复现、是否迁移过数据目录。
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认
+      options:
+        - label: 我已移除 API Key、私人会话和其他敏感信息。
+          required: true

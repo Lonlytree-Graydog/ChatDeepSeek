@@ -169,9 +169,7 @@ export const MessageList = ({
         const scanLine = el.getBoundingClientRect().top + Math.min(120, el.clientHeight / 3)
         let current = ids[0]
         for (const id of ids) {
-          const item = el.querySelector<HTMLElement>(
-            `[data-message-id="${CSS.escape(id)}"]`
-          )
+          const item = el.querySelector<HTMLElement>(`[data-message-id="${CSS.escape(id)}"]`)
           if (!item) {
             continue
           }

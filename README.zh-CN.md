@@ -8,7 +8,7 @@
 
 ## 运行
 
-准备 Node.js 22.12+ 和 pnpm：
+准备 Node.js 22.12+ 和 pnpm 12.6.0：
 
 ```sh
 git clone https://github.com/deepseek-ai/chat-demo.git
@@ -87,20 +87,26 @@ API Key 只由本地后端保存在 `.data/settings.json`，或通过 `DEEPSEEK_
 
 ## 开发
 
-| 命令                     | 用途                       |
-| ------------------------ | -------------------------- |
-| `pnpm dev`               | 启动前端开发服务器         |
-| `pnpm dev:server`        | 启动本地 API 与后端        |
-| `pnpm build`             | 构建到 `dist/`             |
-| `pnpm start`             | 托管构建产物并代理 API     |
-| `pnpm desktop`           | 构建并启动 Electron 桌面版 |
-| `pnpm desktop:pack`      | 构建 Windows 解包版        |
-| `pnpm desktop:dist`      | 构建 Windows 便携版        |
-| `pnpm desktop:installer` | 构建 Windows 安装器        |
-| `pnpm test`              | 运行后端集成测试           |
-| `pnpm type`              | TypeScript 类型检查        |
-| `pnpm lint`              | oxlint 检查                |
-| `pnpm format`            | oxfmt 格式化               |
+| 命令                     | 用途                              |
+| ------------------------ | --------------------------------- |
+| `pnpm dev`               | 启动前端开发服务器                |
+| `pnpm dev:server`        | 启动本地 API 与后端               |
+| `pnpm build`             | 构建到 `dist/`                    |
+| `pnpm start`             | 托管构建产物并代理 API            |
+| `pnpm desktop`           | 构建并启动 Electron 桌面版        |
+| `pnpm desktop:pack`      | 构建 Windows 解包版               |
+| `pnpm desktop:dist`      | 构建 Windows 便携版               |
+| `pnpm desktop:installer` | 构建 Windows 安装器               |
+| `pnpm test`              | 运行后端集成测试                  |
+| `pnpm type`              | TypeScript 类型检查               |
+| `pnpm lint`              | oxlint 检查                       |
+| `pnpm format`            | oxfmt 格式化                      |
+| `pnpm format:check`      | 只检查格式，不写入文件            |
+| `pnpm verify`            | 运行版本、格式、类型、lint 与测试 |
+| `pnpm version:check`     | 检查版本与 Changelog 一致性       |
+| `pnpm version:bump`      | 准备下一个发布版本                |
+
+修改代码前请阅读 [CONTRIBUTING.md](CONTRIBUTING.md)；分支、提交、标签和桌面版发布规则见[版本管理方案](docs/version-management.md)。发布候选必须通过 `pnpm verify && pnpm build`，已发布标签不得移动。
 
 [rspack.config.ts](rspack.config.ts) 默认使用同源 `/api` 前缀，并在开发时代理到 `http://127.0.0.1:3000`。
 

@@ -27,15 +27,7 @@ export const getFileExt = (name: string) => {
 export const isAcceptedExt = (name: string) => ACCEPTED_EXTS.includes(getFileExt(name))
 
 /** 交给 Files API 云端解析的文档；其余非图片文件（纯文本、代码、电子书）按 user_data 上传 */
-const DOCUMENT_PARSE_EXTS = new Set([
-  'pdf',
-  'doc',
-  'docx',
-  'ppt',
-  'pptx',
-  'xls',
-  'xlsx',
-])
+const DOCUMENT_PARSE_EXTS = new Set(['pdf', 'doc', 'docx', 'ppt', 'pptx', 'xls', 'xlsx'])
 
 /** 上传时的 purpose：图片不传，文档按用户选择的模式云端解析，其余按 user_data 上传 */
 export const getUploadPurpose = (

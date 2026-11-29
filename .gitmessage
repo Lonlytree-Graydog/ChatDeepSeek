@@ -1,0 +1,7 @@
+# <type>(<scope>): <summary>
+
+# type: feat | fix | docs | style | refactor | perf | test | build | ci | chore | revert
+# scope: optional, for example ui, api, chat, markdown, electron, release
+# summary: imperative, concise, no trailing period, ideally <= 72 characters
+#
+# Explain why and any compatibility or data-migration impact below.

@@ -129,7 +129,8 @@ const readStoredKey = async () => {
   return typeof config.apiKey === 'string' && config.apiKey.trim() ? config.apiKey.trim() : null
 }
 
-const readApiKey = async () => (await readStoredKey()) || process.env.DEEPSEEK_API_KEY?.trim() || null
+const readApiKey = async () =>
+  (await readStoredKey()) || process.env.DEEPSEEK_API_KEY?.trim() || null
 
 const saveApiKey = async (apiKey) => {
   const config = await readStoredConfig()
@@ -312,9 +313,7 @@ const parseProviderBody = (body, existing) => {
     typeof body.defaultVoice === 'string' && body.defaultVoice.trim()
       ? body.defaultVoice.trim()
       : existing?.defaultVoice || inferred.defaultVoice
-  const defaultVoice = selectedVoices.includes(requestedVoice)
-    ? requestedVoice
-    : selectedVoices[0]
+  const defaultVoice = selectedVoices.includes(requestedVoice) ? requestedVoice : selectedVoices[0]
   return {
     id: existing?.id || `media-${randomUUID()}`,
     name,
@@ -328,8 +327,7 @@ const parseProviderBody = (body, existing) => {
     audioFormat:
       body.audioFormat === 'mp3' || body.audioFormat === 'wav' || body.audioFormat === 'pcm'
         ? body.audioFormat
-        : existing?.audioFormat ||
-          mediaProviderDefaults({ baseUrl }).audioFormat,
+        : existing?.audioFormat || mediaProviderDefaults({ baseUrl }).audioFormat,
     videoSize:
       typeof body.videoSize === 'string' && body.videoSize.trim()
         ? body.videoSize.trim()
@@ -440,7 +438,10 @@ const imageMime = (bytes, contentType = '') => {
   if (bytes[0] === 0xff && bytes[1] === 0xd8) {
     return 'image/jpeg'
   }
-  if (bytes.subarray(0, 6).toString() === 'GIF87a' || bytes.subarray(0, 6).toString() === 'GIF89a') {
+  if (
+    bytes.subarray(0, 6).toString() === 'GIF87a' ||
+    bytes.subarray(0, 6).toString() === 'GIF89a'
+  ) {
     return 'image/gif'
   }
   if (bytes.subarray(0, 4).toString() === 'RIFF' && bytes.subarray(8, 12).toString() === 'WEBP') {
@@ -540,21 +541,17 @@ const generateZhipuVideoMedia = async ({ provider, model, prompt, size, signal }
     Authorization: `Bearer ${provider.apiKey}`,
     'Content-Type': 'application/json',
   }
-  const createResponse = await fetch(
-    mediaEndpoint(provider.baseUrl, 'videos/generations'),
-    {
-      method: 'POST',
-      headers,
-      body: JSON.stringify({
-        model,
-        prompt,
-        size:
-          typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize,
-        duration: Number(provider.videoDuration) || 4,
-      }),
-      signal,
-    }
-  )
+  const createResponse = await fetch(mediaEndpoint(provider.baseUrl, 'videos/generations'), {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      model,
+      prompt,
+      size: typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize,
+      duration: Number(provider.videoDuration) || 4,
+    }),
+    signal,
+  })
   if (!createResponse.ok) {
     throw new MediaProviderRequestError(
       createResponse.status,
@@ -645,9 +642,7 @@ const minimaxH3VideoResolution = (model, value) => {
 const minimaxH3VideoDuration = (model, value) => {
   const minimum = /^minimax-h3-max$/i.test(model) ? 5 : 4
   const duration = Number(value)
-  return Number.isFinite(duration)
-    ? Math.min(15, Math.max(minimum, Math.round(duration)))
-    : minimum
+  return Number.isFinite(duration) ? Math.min(15, Math.max(minimum, Math.round(duration))) : minimum
 }
 
 const minimaxH3VideoRatio = (value) => {
@@ -665,8 +660,7 @@ const minimaxH3VideoRatio = (value) => {
     ['21:9', 21 / 9],
   ]
   return ratios.reduce((nearest, [label, ratio]) =>
-    Math.abs(Math.log(requested / ratio)) <
-    Math.abs(Math.log(requested / nearest[1]))
+    Math.abs(Math.log(requested / ratio)) < Math.abs(Math.log(requested / nearest[1]))
       ? [label, ratio]
       : nearest
   )[0]
@@ -690,8 +684,7 @@ const parseMiniMaxPayload = async (response) => {
 
 const generateMiniMaxH3VideoMedia = async ({ provider, model, prompt, size, signal }) => {
   const headers = { Authorization: `Bearer ${provider.apiKey}` }
-  const requestedSize =
-    typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize
+  const requestedSize = typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize
   const createPayload = await parseMiniMaxPayload(
     await fetch(mediaEndpoint(provider.baseUrl, 'video_generation'), {
       method: 'POST',
@@ -718,10 +711,7 @@ const generateMiniMaxH3VideoMedia = async ({ provider, model, prompt, size, sign
   for (;;) {
     const statusPayload = await parseMiniMaxPayload(
       await fetch(
-        mediaEndpoint(
-          provider.baseUrl,
-          `query/video_generation/${encodeURIComponent(taskId)}`
-        ),
+        mediaEndpoint(provider.baseUrl, `query/video_generation/${encodeURIComponent(taskId)}`),
         { headers, signal }
       )
     )
@@ -752,16 +742,9 @@ const generateMiniMaxH3VideoMedia = async ({ provider, model, prompt, size, sign
   }
 }
 
-const generateMiniMaxLegacyVideoMedia = async ({
-  provider,
-  model,
-  prompt,
-  size,
-  signal,
-}) => {
+const generateMiniMaxLegacyVideoMedia = async ({ provider, model, prompt, size, signal }) => {
   const headers = { Authorization: `Bearer ${provider.apiKey}` }
-  const requestedSize =
-    typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize
+  const requestedSize = typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize
   const createPayload = await parseMiniMaxPayload(
     await fetch(mediaEndpoint(provider.baseUrl, 'video_generation'), {
       method: 'POST',
@@ -815,10 +798,7 @@ const generateMiniMaxLegacyVideoMedia = async ({
 
   const filePayload = await parseMiniMaxPayload(
     await fetch(
-      mediaEndpoint(
-        provider.baseUrl,
-        `files/retrieve?file_id=${encodeURIComponent(fileId)}`
-      ),
+      mediaEndpoint(provider.baseUrl, `files/retrieve?file_id=${encodeURIComponent(fileId)}`),
       { headers, signal }
     )
   )
@@ -854,8 +834,7 @@ const generateVideoMedia = async ({ provider, model, prompt, size, signal }) => 
     body: JSON.stringify({
       model,
       prompt,
-      size:
-        typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize,
+      size: typeof size === 'string' && size.trim() ? size.trim() : provider.videoSize,
       seconds: provider.videoDuration,
       ...(provider.videoFormat === 'webm' ? { format: 'webm' } : {}),
     }),
@@ -886,14 +865,22 @@ const generateVideoMedia = async ({ provider, model, prompt, size, signal }) => 
 
   const videoId = typeof payload?.id === 'string' ? payload.id.trim() : ''
   if (!videoId) {
-    throw new MediaProviderRequestError(502, 'Video provider returned no job ID', 'invalid_media_response')
+    throw new MediaProviderRequestError(
+      502,
+      'Video provider returned no job ID',
+      'invalid_media_response'
+    )
   }
 
   for (;;) {
     if (payload?.status === 'completed' || payload?.status === 'succeeded') {
       break
     }
-    if (payload?.status === 'failed' || payload?.status === 'error' || payload?.status === 'cancelled') {
+    if (
+      payload?.status === 'failed' ||
+      payload?.status === 'error' ||
+      payload?.status === 'cancelled'
+    ) {
       videoJobError(payload)
     }
     await wait(1_500, signal)
@@ -946,13 +933,7 @@ const isMiniMaxSpeechModel = (model) => /^speech-\d/i.test(model)
 const miniMaxAudioMime = (format) =>
   format === 'wav' ? 'audio/wav' : format === 'pcm' ? 'audio/pcm' : 'audio/mpeg'
 
-const generateMiniMaxSpeechMedia = async ({
-  provider,
-  model,
-  prompt,
-  voice,
-  signal,
-}) => {
+const generateMiniMaxSpeechMedia = async ({ provider, model, prompt, voice, signal }) => {
   const audioFormat = ['mp3', 'wav', 'pcm'].includes(provider.audioFormat)
     ? provider.audioFormat
     : 'mp3'
@@ -982,13 +963,8 @@ const generateMiniMaxSpeechMedia = async ({
     signal,
   })
   const payload = await parseMiniMaxPayload(response)
-  const encodedAudio =
-    typeof payload?.data?.audio === 'string' ? payload.data.audio.trim() : ''
-  if (
-    !encodedAudio ||
-    encodedAudio.length % 2 !== 0 ||
-    !/^[0-9a-f]+$/i.test(encodedAudio)
-  ) {
+  const encodedAudio = typeof payload?.data?.audio === 'string' ? payload.data.audio.trim() : ''
+  if (!encodedAudio || encodedAudio.length % 2 !== 0 || !/^[0-9a-f]+$/i.test(encodedAudio)) {
     throw new MediaProviderRequestError(
       502,
       'MiniMax speech provider returned no audio data',
@@ -1026,7 +1002,12 @@ const handleMediaGenerate = async (request, response) => {
     return
   }
   if (!prompt || prompt.length > 20_000) {
-    sendError(response, 400, 'Prompt is required and must be under 20000 characters', 'invalid_prompt')
+    sendError(
+      response,
+      400,
+      'Prompt is required and must be under 20000 characters',
+      'invalid_prompt'
+    )
     return
   }
 
@@ -1158,12 +1139,11 @@ const handleMediaGenerate = async (request, response) => {
       contentType = imageMime(bytes, contentType)
     } else {
       bytes = await readLimitedBody(upstream.body)
-      contentType =
-        isImage
-          ? imageMime(bytes, upstreamType)
-          : upstreamType.startsWith('audio/')
-            ? upstreamType.split(';')[0]
-            : 'audio/mpeg'
+      contentType = isImage
+        ? imageMime(bytes, upstreamType)
+        : upstreamType.startsWith('audio/')
+          ? upstreamType.split(';')[0]
+          : 'audio/mpeg'
       if (!isImage && upstreamType.includes('application/json')) {
         const message = bytes.toString('utf8')
         sendError(response, 502, message, 'invalid_media_response')
@@ -1263,7 +1243,9 @@ const proxyApi = async (request, response, url) => {
   const headers = {
     'Cache-Control':
       upstream.headers.get('cache-control') ||
-      (upstream.headers.get('content-type')?.includes('text/event-stream') ? 'no-cache' : 'no-store'),
+      (upstream.headers.get('content-type')?.includes('text/event-stream')
+        ? 'no-cache'
+        : 'no-store'),
   }
   for (const name of [
     'content-type',
@@ -1310,10 +1292,7 @@ const resolveStaticFile = async (pathname) => {
   }
   const relative = decoded === '/' ? 'index.html' : decoded.replace(/^\/+/, '')
   const candidate = path.resolve(runtime.distDir, relative)
-  if (
-    candidate !== runtime.distDir &&
-    !candidate.startsWith(`${runtime.distDir}${path.sep}`)
-  ) {
+  if (candidate !== runtime.distDir && !candidate.startsWith(`${runtime.distDir}${path.sep}`)) {
     return null
   }
   try {
@@ -1343,7 +1322,9 @@ const serveStatic = async (request, response, url) => {
 
   response.writeHead(200, {
     'Content-Type': MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
-    'Cache-Control': file.endsWith('index.html') ? 'no-cache' : 'public, max-age=31536000, immutable',
+    'Cache-Control': file.endsWith('index.html')
+      ? 'no-cache'
+      : 'public, max-age=31536000, immutable',
   })
   if (request.method === 'HEAD') {
     response.end()

@@ -8,7 +8,7 @@ You can [try the original online demo](https://deepseek-ai.github.io/chat-demo/)
 
 ## Getting started
 
-Install Node.js 22.12+ and pnpm, then run:
+Install Node.js 22.12+ and pnpm 12.6.0, then run:
 
 ```sh
 git clone https://github.com/deepseek-ai/chat-demo.git
@@ -101,6 +101,12 @@ Settings → Data → Delete all chats clears all local conversations, original 
 | `pnpm type`              | Run TypeScript type checks            |
 | `pnpm lint`              | Lint with oxlint                      |
 | `pnpm format`            | Format with oxfmt                     |
+| `pnpm format:check`      | Check formatting without writing      |
+| `pnpm verify`            | Run version, format, type, lint, test |
+| `pnpm version:check`     | Check version and Changelog alignment |
+| `pnpm version:bump`      | Prepare the next release version      |
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. The [version and Git management plan (Chinese)](docs/version-management.md) defines branch, commit, tag, and desktop release rules. Release candidates must pass `pnpm verify && pnpm build`; published tags are immutable.
 
 [rspack.config.ts](rspack.config.ts) uses the same-origin `/api` prefix by default and proxies it to `http://127.0.0.1:3000` during development.
 

@@ -10,11 +10,7 @@ import { IconButton } from '../base/IconButton.js'
 import { closeHtmlPreview, useHtmlPreview } from './htmlPreviewState.js'
 import styles from './HtmlPreviewPane.module.css'
 
-export const HtmlPreviewPane = ({
-  onResize,
-}: {
-  onResize: (width: number) => void
-}) => {
+export const HtmlPreviewPane = ({ onResize }: { onResize: (width: number) => void }) => {
   const t = useTranslate()
   const preview = useHtmlPreview((state) => state.preview)
   const paneRef = useRef<HTMLElement>(null)
@@ -109,12 +105,7 @@ export const HtmlPreviewPane = ({
   }
 
   return (
-    <aside
-      ref={paneRef}
-      className={styles.pane}
-      role="region"
-      aria-label={t('htmlPreviewTitle')}
-    >
+    <aside ref={paneRef} className={styles.pane} role="region" aria-label={t('htmlPreviewTitle')}>
       <div
         className={styles.resizer}
         role="separator"

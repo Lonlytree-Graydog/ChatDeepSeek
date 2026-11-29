@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Added repository-wide Git workflow, version consistency checks, and release standards.
+
 ## 0.8.11 - 2026-11-24
 
 - Fixed bold Markdown that begins immediately after Chinese text and an opening quote or bracket, without changing escaped delimiters or inline code.

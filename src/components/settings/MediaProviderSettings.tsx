@@ -173,8 +173,7 @@ export const MediaProviderSettings = () => {
                       ? 'mediaKindVideo'
                       : 'mediaKindAudio'
                 )}{' '}
-                ·{' '}
-                {provider.models.join(', ')}
+                · {provider.models.join(', ')}
               </div>
               <div className={styles.mediaProviderUrl} title={provider.baseUrl}>
                 {provider.baseUrl}
@@ -294,9 +293,7 @@ export const MediaProviderSettings = () => {
                     step={1}
                     value={draft.videoDuration}
                     placeholder="4"
-                    onChange={(event) =>
-                      setDraft({ ...draft, videoDuration: event.target.value })
-                    }
+                    onChange={(event) => setDraft({ ...draft, videoDuration: event.target.value })}
                   />
                 </label>
                 <label>
@@ -399,11 +396,7 @@ export const MediaProviderSettings = () => {
               <Button variant="outlined" disabled={busy} onClick={() => setDeleting(null)}>
                 {t('cancel')}
               </Button>
-              <Button
-                variant="danger"
-                disabled={busy}
-                onClick={() => void confirmDelete()}
-              >
+              <Button variant="danger" disabled={busy} onClick={() => void confirmDelete()}>
                 {t('delete')}
               </Button>
             </>

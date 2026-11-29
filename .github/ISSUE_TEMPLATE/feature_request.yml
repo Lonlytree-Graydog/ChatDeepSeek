@@ -1,0 +1,53 @@
+name: 功能建议
+description: 提议新的用户能力或改进
+title: '[Feature]: '
+labels:
+  - enhancement
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 要解决的问题
+      description: 描述当前工作流中的阻碍，而不只是 UI 方案。
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 建议方案
+      description: 说明期望行为、主要入口和可接受的取舍。
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 已考虑的替代方案
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: 影响区域
+      multiple: true
+      options:
+        - 聊天与会话
+        - Markdown 与预览
+        - 图片、音频或视频
+        - 设置与 API 配置
+        - 历史导入导出
+        - Electron 桌面版
+        - 构建或开发工具
+        - 其他
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: compatibility
+    attributes:
+      label: 兼容性
+      options:
+        - label: 此建议可能改变已有数据结构或用户工作流。
+          required: false

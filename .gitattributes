@@ -1,0 +1,35 @@
+# Store text canonically with LF so checks behave the same on Windows and CI.
+* text=auto eol=lf
+
+# Windows-native scripts keep CRLF when they are added.
+*.ps1 text eol=crlf
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary assets.
+*.avif binary
+*.gif binary
+*.ico binary
+*.icns binary
+*.jpeg binary
+*.jpg binary
+*.mp3 binary
+*.mp4 binary
+*.node binary
+*.ogg binary
+*.otf binary
+*.pdf binary
+*.png binary
+*.ttf binary
+*.wav binary
+*.webm binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+*.zip binary
+*.7z binary
+*.dll binary
+*.exe binary
+
+# Keep generated dependency data out of language statistics.
+pnpm-lock.yaml linguist-generated=true

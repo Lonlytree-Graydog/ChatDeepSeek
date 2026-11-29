@@ -18,13 +18,12 @@
   height: 56px;
   overflow: hidden;
   border-radius: 14px;
-  background:
-    linear-gradient(
-      110deg,
-      var(--dsw-alias-bg-skeleton) 30%,
-      var(--dsw-alias-interactive-bg-hover) 50%,
-      var(--dsw-alias-bg-skeleton) 70%
-    );
+  background: linear-gradient(
+    110deg,
+    var(--dsw-alias-bg-skeleton) 30%,
+    var(--dsw-alias-interactive-bg-hover) 50%,
+    var(--dsw-alias-bg-skeleton) 70%
+  );
   background-size: 220% 100%;
   color: var(--dsw-alias-label-tertiary);
   animation: shimmer 1.4s ease-in-out infinite;

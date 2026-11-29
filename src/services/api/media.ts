@@ -137,7 +137,12 @@ export const saveMediaProvider = async (input: MediaProviderInput): Promise<Medi
     body: JSON.stringify(input),
   })
   const body: unknown = await response.json().catch(() => null)
-  if (typeof body !== 'object' || body === null || !('provider' in body) || !isProvider(body.provider)) {
+  if (
+    typeof body !== 'object' ||
+    body === null ||
+    !('provider' in body) ||
+    !isProvider(body.provider)
+  ) {
     throw new ApiError('protocol', 'Invalid media provider response')
   }
   return body.provider
@@ -162,8 +167,7 @@ export const generateMedia = async (
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      Accept:
-        input.kind === 'image' ? 'image/*' : input.kind === 'video' ? 'video/*' : 'audio/*',
+      Accept: input.kind === 'image' ? 'image/*' : input.kind === 'video' ? 'video/*' : 'audio/*',
     },
     body: JSON.stringify(input),
     signal,

@@ -3,10 +3,7 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import {
-  copyApplicationData,
-  inspectDataDirectoryChange,
-} from '../electron/data-directory.js'
+import { copyApplicationData, inspectDataDirectoryChange } from '../electron/data-directory.js'
 
 const exists = async (target) => {
   try {
@@ -26,7 +23,10 @@ test('copies user data to an empty destination without browser caches or locks',
     recursive: true,
   })
   await mkdir(path.join(source, 'Cache'), { recursive: true })
-  await writeFile(path.join(source, 'IndexedDB', 'http_127.0.0.1_32178.indexeddb.leveldb', 'CURRENT'), 'db')
+  await writeFile(
+    path.join(source, 'IndexedDB', 'http_127.0.0.1_32178.indexeddb.leveldb', 'CURRENT'),
+    'db'
+  )
   await writeFile(path.join(source, 'Cache', 'discard-me'), 'cache')
   await writeFile(path.join(source, 'settings.json'), '{"apiKey":"kept"}')
   await writeFile(path.join(source, 'bootstrap.json'), '{"discard":true}')

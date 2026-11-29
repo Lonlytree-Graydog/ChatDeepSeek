@@ -118,9 +118,7 @@ export const SessionItem = memo(function SessionItem({
               },
               {
                 key: 'pin',
-                label: t(
-                  session.pinned ? 'unpinSelectedSessions' : 'pinSelectedSessions'
-                ),
+                label: t(session.pinned ? 'unpinSelectedSessions' : 'pinSelectedSessions'),
                 icon: <IconPinOutline16 />,
                 onSelect: onPin,
               },

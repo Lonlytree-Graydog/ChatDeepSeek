@@ -175,16 +175,11 @@ test('manages media providers and returns image/audio/video without exposing key
     voices: ['female', 'male'],
     defaultVoice: 'female',
   })
-  const minimaxAudioProvider = await createProvider(
-    'MiniMax Audio',
-    'audio',
-    'speech-2.8-hd',
-    {
-      audioFormat: 'mp3',
-      voices: ['female-shaonv', 'male-qn-jingying'],
-      defaultVoice: 'female-shaonv',
-    }
-  )
+  const minimaxAudioProvider = await createProvider('MiniMax Audio', 'audio', 'speech-2.8-hd', {
+    audioFormat: 'mp3',
+    voices: ['female-shaonv', 'male-qn-jingying'],
+    defaultVoice: 'female-shaonv',
+  })
   const glmProvider = await createProvider('GLM', 'audio', 'glm-tts', {
     baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
   })
@@ -201,17 +196,12 @@ test('manages media providers and returns image/audio/video without exposing key
     videoDuration: '8',
     videoFormat: 'mp4',
   })
-  const minimaxVideoProvider = await createProvider(
-    'MiniMax Video',
-    'video',
-    'MiniMax-H3-Lite',
-    {
-      baseUrl: `http://127.0.0.1:${mockAddress.port}/v2`,
-      videoSize: '1280x720',
-      videoDuration: '8',
-      videoFormat: 'mp4',
-    }
-  )
+  const minimaxVideoProvider = await createProvider('MiniMax Video', 'video', 'MiniMax-H3-Lite', {
+    baseUrl: `http://127.0.0.1:${mockAddress.port}/v2`,
+    videoSize: '1280x720',
+    videoDuration: '8',
+    videoFormat: 'mp4',
+  })
 
   const providersResponse = await fetch(`${origin}/api/media/providers`)
   const providers = await providersResponse.json()

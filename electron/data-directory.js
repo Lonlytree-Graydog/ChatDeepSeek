@@ -38,9 +38,7 @@ export const directorySize = (directory) =>
   }, 0)
 
 const usableEntries = (directory) =>
-  fs
-    .readdirSync(directory)
-    .filter((name) => !SKIPPED_DATA_ENTRIES.has(name))
+  fs.readdirSync(directory).filter((name) => !SKIPPED_DATA_ENTRIES.has(name))
 
 /**
  * 判断目标目录是应接收迁移的空目录、应直接复用的 ChatDeepSeek 数据目录，
@@ -57,10 +55,7 @@ export const inspectDataDirectoryChange = (current, destination) => {
       dataDirectory: currentPath,
     }
   }
-  if (
-    isPathInside(currentPath, destinationPath) ||
-    isPathInside(destinationPath, currentPath)
-  ) {
+  if (isPathInside(currentPath, destinationPath) || isPathInside(destinationPath, currentPath)) {
     return { ok: false, error: 'overlap' }
   }
 
@@ -88,10 +83,7 @@ export const copyApplicationData = (source, destination) => {
   if (sourcePath === destinationPath) {
     return
   }
-  if (
-    isPathInside(sourcePath, destinationPath) ||
-    isPathInside(destinationPath, sourcePath)
-  ) {
+  if (isPathInside(sourcePath, destinationPath) || isPathInside(destinationPath, sourcePath)) {
     throw new Error('The selected data directory overlaps the current data directory.')
   }
 

@@ -8,7 +8,13 @@
   "license": "MIT",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.6.0",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
+    "prepare": "node scripts/install-git-hooks.mjs",
+    "hooks:install": "node scripts/install-git-hooks.mjs",
     "dev": "rspack serve -c rspack.config.ts",
     "dev:server": "node server.js",
     "build": "rspack build -c rspack.config.ts",
@@ -19,8 +25,12 @@
     "desktop:installer": "pnpm build && electron-builder --win nsis",
     "test": "node --test tests/*.test.mjs",
     "type": "tsc -p tsconfig.json",
-    "lint": "oxlint src rspack.config.ts electron/main.js server.js",
-    "format": "oxfmt --write ."
+    "lint": "oxlint src scripts tests rspack.config.ts electron server.js",
+    "format": "oxfmt --write .",
+    "format:check": "oxfmt --check .",
+    "version:check": "node scripts/versioning.mjs check",
+    "version:bump": "node scripts/versioning.mjs bump",
+    "verify": "pnpm version:check && pnpm format:check && pnpm type && pnpm lint && pnpm test"
   },
   "devDependencies": {
     "@types/katex": "^0.16.5",

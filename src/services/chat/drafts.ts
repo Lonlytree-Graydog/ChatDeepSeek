@@ -82,10 +82,7 @@ export const addDraftFiles = (
   return null
 }
 
-export const retryDraftAttachment = (
-  sessionId: string | null,
-  attachmentId: string
-) => {
+export const retryDraftAttachment = (sessionId: string | null, attachmentId: string) => {
   const attachment = getDraft(sessionId).attachments.find((item) => item.id === attachmentId)
   if (attachment) {
     upload(attachment)

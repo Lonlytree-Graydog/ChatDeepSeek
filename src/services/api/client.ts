@@ -104,10 +104,7 @@ export const getApiKeyStatus = async (signal?: AbortSignal): Promise<boolean> =>
   const response = await request(API_KEY_SETTINGS_URL, { signal })
   const body: unknown = await response.json().catch(() => null)
   return (
-    typeof body === 'object' &&
-    body !== null &&
-    'configured' in body &&
-    body.configured === true
+    typeof body === 'object' && body !== null && 'configured' in body && body.configured === true
   )
 }
 

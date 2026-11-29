@@ -62,7 +62,8 @@ export const MediaHarness = () => {
       mode === 'image'
         ? ['1024x1024', '1024x1536', '1536x1024']
         : ['1280x720', '720x1280', '1792x1024', '1024x1792']
-    const providerDefault = mode === 'image' ? selectedProvider?.imageSize : selectedProvider?.videoSize
+    const providerDefault =
+      mode === 'image' ? selectedProvider?.imageSize : selectedProvider?.videoSize
     const values = [providerDefault, ...defaults, currentResolution].filter(
       (size): size is string => typeof size === 'string' && /^\d+x\d+$/.test(size)
     )
@@ -213,9 +214,7 @@ export const MediaHarness = () => {
             placeholder={t('mediaModelLabel')}
             className={styles.modelSelect}
             disabled={!selectedProvider}
-            options={
-              selectedProvider?.models.map((item) => ({ value: item, label: item })) ?? []
-            }
+            options={selectedProvider?.models.map((item) => ({ value: item, label: item })) ?? []}
             onChange={setMediaModel}
           />
           {(mode === 'image' || mode === 'video') && selectedProvider ? (
@@ -242,9 +241,7 @@ export const MediaHarness = () => {
           {mode === 'audio' && selectedProvider ? (
             <Select
               value={
-                selectedProvider.voices.includes(voice)
-                  ? voice
-                  : selectedProvider.defaultVoice
+                selectedProvider.voices.includes(voice) ? voice : selectedProvider.defaultVoice
               }
               ariaLabel={t('mediaAudioVoice')}
               placeholder={t('mediaAudioVoice')}
@@ -263,10 +260,9 @@ export const MediaHarness = () => {
               className={styles.modelSelect}
               options={[1, 2, 3, 4].map((count) => ({
                 value: String(count),
-                label: t(
-                  mode === 'image' ? 'mediaImageCountOption' : 'mediaVideoCountOption',
-                  { count }
-                ),
+                label: t(mode === 'image' ? 'mediaImageCountOption' : 'mediaVideoCountOption', {
+                  count,
+                }),
               }))}
               onChange={(value) => setMediaCount(Number(value))}
             />

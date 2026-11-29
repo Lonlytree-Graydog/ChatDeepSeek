@@ -103,8 +103,7 @@ export const loadSession = async (id: string): Promise<Session | undefined> =>
   (await getDB()).get('sessions', id)
 
 /** 对话搜索需要匹配消息正文；仅在打开搜索时读取全部会话，不进入常驻缓存。 */
-export const loadAllSessions = async (): Promise<Session[]> =>
-  (await getDB()).getAll('sessions')
+export const loadAllSessions = async (): Promise<Session[]> => (await getDB()).getAll('sessions')
 
 export const saveSession = async (session: Session, files: StoredFile[] = []): Promise<void> => {
   const summary = storedSummary(session)
