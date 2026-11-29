@@ -38,6 +38,7 @@ export const zh = {
   copy: '复制',
   copied: '已复制',
   copyFailed: '复制失败，请长按或选中文本后复制',
+  downloadMarkdown: '下载 Markdown',
   send: '发送',
   editMessage: '编辑消息',
   regenerate: '重新生成',

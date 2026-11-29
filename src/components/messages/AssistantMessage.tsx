@@ -15,6 +15,7 @@ import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
 import { ReadAloudButton } from './ReadAloudButton.js'
 import { CopyButton } from './CopyButton.js'
+import { DownloadMarkdownButton } from './DownloadMarkdownButton.js'
 import { GeneratedMediaMessage } from './GeneratedMedia.js'
 import { ReplyArea } from './ReplyArea.js'
 import { useReplyView } from './useReplyView.js'
@@ -55,6 +56,9 @@ export const AssistantMessage = memo(function AssistantMessage({
     .filter(Boolean)
     .join('\n\n')
   const copyText = responseText || notice?.text
+  const markdownText = [answer?.markdown, notice?.presentation === 'response' ? notice.text : null]
+    .filter(Boolean)
+    .join('\n\n')
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const generatedMedia = message.media
   const summaryEntry = `${message.id}-summary`
@@ -147,6 +151,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           {generatedMedia ? null : (
             <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
               {copyText ? <CopyButton text={copyText} /> : null}
+              {markdownText ? <DownloadMarkdownButton markdown={markdownText} /> : null}
               {responseText && !refused ? (
                 <ReadAloudButton messageId={message.id} text={responseText} />
               ) : null}

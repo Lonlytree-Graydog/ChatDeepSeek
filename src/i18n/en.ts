@@ -42,6 +42,7 @@ export const en = {
   copy: 'Copy',
   copied: 'Copied',
   copyFailed: 'Copy failed. Please long-press or select the text to copy.',
+  downloadMarkdown: 'Download Markdown',
   send: 'Send',
   editMessage: 'Edit message',
   regenerate: 'Regenerate',

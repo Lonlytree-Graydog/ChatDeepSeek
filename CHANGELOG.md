@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Added a Markdown download action to assistant replies.
 - Added repository-wide Git workflow, version consistency checks, and release standards.
 
 ## 0.8.11 - 2026-11-24
