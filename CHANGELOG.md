@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Refreshed the English and Chinese README titles, project positioning, quick-start links, and current release download guidance.
 - Added a Markdown download action to assistant replies.
 - Added repository-wide Git workflow, version consistency checks, and release standards.
 
