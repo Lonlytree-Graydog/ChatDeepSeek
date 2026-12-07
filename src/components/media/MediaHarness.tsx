@@ -3,6 +3,7 @@ import { useTranslate } from '../../i18n/index.js'
 import { loadMediaProviders, useMediaProviders } from '../../services/api/media.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { Button } from '../base/Button.js'
+import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
 import {
@@ -269,15 +270,13 @@ export const MediaHarness = () => {
           ) : null}
         </>
       ) : null}
-      <button
-        type="button"
+      <IconButton
+        size="m"
         className={styles.libraryButton}
-        aria-label={t('mediaOpenLibrary')}
+        icon={<IconGalleryOutline16 />}
+        tooltip={t('mediaOpenLibrary')}
         onClick={openMediaLibrary}
-      >
-        <IconGalleryOutline16 />
-        <span>{t('mediaLibrary')}</span>
-      </button>
+      />
       {customOpen ? (
         <Modal
           title={t('mediaResolutionCustomTitle')}
