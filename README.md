@@ -54,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.8.11-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.8.11-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.8.12-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.8.12-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 
@@ -74,11 +74,11 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Generate up to four independent images or videos at once. Successful results are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
 - Choose an image or video resolution preset, or enter a custom width × height, directly from the composer. Video providers also define a default duration and MP4/WebM preference.
 - Media mode, provider, model, voice, count, and resolution are remembered independently for each chat and restored after switching or restarting.
-- Collapse the media control bar when more vertical writing space is needed; the compact toolbar keeps the media toggle at left and the media-library button beside Send.
+- Collapse the media control bar when more vertical writing space is needed; the compact toolbar keeps the media toggle at left and an icon-only media-library button beside Send.
 - A live context ring sits between the media-library and Send buttons and tracks the next DeepSeek request as the draft or reply changes. The default compact style is a 24px hollow ring without a number; Appearance can switch to the 34px percentage ring. Click it to open the Context dashboard.
 - The Context dashboard uses provider prompt usage as the total, marks message categories as local estimates, and explains common differences with cache-read and `Tools/server` figures.
 - At 80% context pressure, earlier DeepSeek turns are compacted before the next request. Recent turns remain verbatim, earlier turns become a structured checkpoint, and a local extractive summary is used if the DeepSeek summary call fails.
-- The media library uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
+- The media library separates Video, Image, and Audio into top tabs, shows the newest result first on each page, and uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams, including bold text that follows Chinese text with an opening quote or bracket.
 - Generated HTML blocks include a sandboxed preview mode, and a collapsible right-side rail shows user questions with click-to-jump navigation.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
