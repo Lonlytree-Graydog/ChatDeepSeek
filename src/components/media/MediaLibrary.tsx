@@ -159,7 +159,17 @@ export const MediaLibrary = () => {
 
   return open ? (
     <Modal
-      title={t('mediaLibrary')}
+      title={
+        <div className={styles.libraryTitle}>
+          <span>{t('mediaLibrary')}</span>
+          <span
+            className={styles.libraryCount}
+            aria-label={t('mediaLibraryCount', { count: gallery.length })}
+          >
+            {gallery.length}
+          </span>
+        </div>
+      }
       closable
       className={styles.studioDialog}
       mainClassName={styles.studioMain}
@@ -197,15 +207,7 @@ export const MediaLibrary = () => {
         })}
       </div>
       <div className={styles.libraryHeader}>
-        <div>
-          <div className={styles.libraryDescription}>{t('mediaHistoryDescription')}</div>
-        </div>
-        <span
-          className={styles.libraryCount}
-          aria-label={t('mediaLibraryCount', { count: gallery.length })}
-        >
-          {gallery.length}
-        </span>
+        <div className={styles.libraryDescription}>{t('mediaHistoryDescription')}</div>
       </div>
       {error ? <div className={styles.error}>{error}</div> : null}
       <div
