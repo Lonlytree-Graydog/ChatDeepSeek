@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 0.8.12 - 2026-12-07
+
+- Added Video, Image, and Audio tabs to the media library, with item counts and newest-first ordering on each page, and moved the total count beside the Media Library title.
+- Changed the composer media-library entry to an icon-only control while keeping its tooltip and accessible name.
 - Refreshed the English and Chinese README titles, project positioning, quick-start links, and current release download guidance.
 - Added a Markdown download action to assistant replies.
 - Added repository-wide Git workflow, version consistency checks, and release standards.

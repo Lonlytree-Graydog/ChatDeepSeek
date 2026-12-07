@@ -430,15 +430,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             </>
           ) : null}
           {mediaControlsCollapsed ? (
-            <button
-              type="button"
-              className={styles.compactLibraryButton}
-              aria-label={t('mediaOpenLibrary')}
+            <IconButton
+              size="m"
+              icon={<IconGalleryOutline16 />}
+              tooltip={t('mediaOpenLibrary')}
               onClick={openMediaLibrary}
-            >
-              <IconGalleryOutline16 />
-              <span>{t('mediaLibrary')}</span>
-            </button>
+            />
           ) : null}
           {mediaMode === 'chat' ? (
             <Tooltip

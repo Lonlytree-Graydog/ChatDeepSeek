@@ -287,8 +287,13 @@ export const en = {
   mediaGenerate: 'Generate',
   mediaGenerating: 'Generating...',
   mediaLibrary: 'Media library',
-  mediaHistoryDescription: 'Generated results are stored in the current local data directory',
-  mediaNoResults: 'No generated media yet',
+  mediaLibraryTypes: 'Media types',
+  mediaLibraryCount: '{count} items',
+  mediaHistoryDescription:
+    'Browse local results on separate video, image, and audio pages, newest first',
+  mediaNoVideos: 'No videos yet',
+  mediaNoImages: 'No images yet',
+  mediaNoAudios: 'No audio yet',
   mediaNoProviders:
     'Configure an image, audio, or video provider in Settings → Models & chat → Media generation first',
   mediaDownload: 'Download',
