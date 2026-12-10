@@ -49,6 +49,7 @@ import {
   useMediaComposer,
 } from '../media/mediaState.js'
 import { useMediaProviders } from '../../services/api/media.js'
+import { COMFYUI_PROVIDER_ID, useComfyUI } from '../../services/api/comfyui.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import {
   DEEPSEEK_SYSTEM_PROMPT,
@@ -98,6 +99,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const mediaVideoSize = useMediaComposer((state) => state.videoSize)
   const mediaControlsCollapsed = useMediaComposer((state) => state.controlsCollapsed)
   const providers = useMediaProviders((state) => state.providers)
+  const comfyWorkflows = useComfyUI((state) => state.workflows)
   const session = useChatStore((state) =>
     sessionId !== null && Object.hasOwn(state.sessionCache, sessionId)
       ? state.sessionCache[sessionId]
@@ -211,6 +213,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const recording = voice.status === 'recording'
 
   // 排队、上传中或上传失败的附件都留在输入框，全部上传成功后才能发送
+  const selectedMediaProviderReady =
+    mediaMode === 'image' && mediaProviderId === COMFYUI_PROVIDER_ID
+      ? comfyWorkflows.some((workflow) => workflow.id === mediaModel)
+      : providers.some(
+          (provider) =>
+            provider.id === mediaProviderId &&
+            provider.kind === mediaMode &&
+            provider.models.includes(mediaModel)
+        )
   const canSend =
     mediaMode === 'chat'
       ? !importingHistory && !streaming && voice.status === 'idle' && draftReady
@@ -219,16 +230,36 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         voice.status === 'idle' &&
         Boolean(text.trim()) &&
         attachments.length === 0 &&
-        providers.some(
-          (provider) =>
-            provider.id === mediaProviderId &&
-            provider.kind === mediaMode &&
-            provider.models.includes(mediaModel)
-        )
+        selectedMediaProviderReady
 
   const send = () => {
     if (mediaMode !== 'chat') {
       const prompt = getDraft(sessionId).text.trim()
+      if (mediaProviderId === COMFYUI_PROVIDER_ID && mediaMode === 'image') {
+        const workflow = comfyWorkflows.find((item) => item.id === mediaModel)
+        if (!prompt) {
+          return
+        }
+        if (!workflow) {
+          showToast({ key: 'mediaNoWorkflow', type: 'error' })
+          return
+        }
+        if (
+          !sendMediaMessage(sessionId, {
+            kind: 'image',
+            providerId: COMFYUI_PROVIDER_ID,
+            model: workflow.id,
+            count: mediaCount,
+            size: mediaImageSize,
+            prompt,
+          })
+        ) {
+          showToast({ key: 'mediaGenerationFailed', type: 'error' })
+          return
+        }
+        stopReadAloud()
+        return
+      }
       const provider = providers.find(
         (item) =>
           item.id === mediaProviderId && item.kind === mediaMode && item.models.includes(mediaModel)
@@ -301,7 +332,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           className={clsx(styles.textarea, recording && isMobile && styles.textareaHidden)}
           placeholder={
             mediaMode === 'image'
-              ? t('mediaImageHint')
+              ? t(mediaProviderId === COMFYUI_PROVIDER_ID ? 'mediaComfyUIHint' : 'mediaImageHint')
               : mediaMode === 'video'
                 ? t('mediaVideoHint')
                 : mediaMode === 'audio'

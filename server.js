@@ -5,6 +5,7 @@ import path from 'node:path'
 import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
+import { createComfyUIMediaAdapter } from './comfyui-media.js'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DIST_DIR = path.join(ROOT, 'dist')
@@ -36,6 +37,7 @@ const runtime = {
   configFile: path.join(DEFAULT_DATA_DIR, 'settings.json'),
   upstreamOrigin: DEFAULT_UPSTREAM_ORIGIN,
   apiKeyPath: DEFAULT_API_KEY_PATH,
+  comfyuiMedia: null,
 }
 
 const MIME_TYPES = {
@@ -1353,6 +1355,10 @@ const createChatServer = () =>
         }
         return
       }
+      if (url.pathname === '/api/media/comfyui' || url.pathname.startsWith('/api/media/comfyui/')) {
+        await runtime.comfyuiMedia.handle(request, response, url)
+        return
+      }
       if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
         await proxyApi(request, response, url)
         return
@@ -1380,6 +1386,7 @@ export const startServer = async (options = {}) => {
   runtime.configFile = path.join(runtime.dataDir, 'settings.json')
   runtime.upstreamOrigin = options.upstreamOrigin || DEFAULT_UPSTREAM_ORIGIN
   runtime.apiKeyPath = options.apiKeyPath || DEFAULT_API_KEY_PATH
+  runtime.comfyuiMedia = createComfyUIMediaAdapter({ dataDir: runtime.dataDir })
 
   const host = options.host || process.env.HOST || '127.0.0.1'
   const port = options.port ?? Number(process.env.PORT || 3000)

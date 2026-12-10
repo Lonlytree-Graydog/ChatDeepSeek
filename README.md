@@ -66,6 +66,7 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
+- Configure ComfyUI separately below the existing media providers in Settings → Models & chat. Save a local service URL and import API-format workflows; ComfyUI is then available as a fixed image provider whose model selector lists workflow files. This first version supports text-to-image only.
 - Zhipu/BigModel CogVideoX providers automatically use their native `/videos/generations` and `/async-result/{id}` task flow.
 - MiniMax-H3 video providers use the v2 content payload, path-based `query/video_generation` polling, and the returned CDN URL. Other MiniMax providers retain their existing native video flow.
 - MiniMax `speech-*` audio models use the native `/v1/t2a_v2` speech flow; other audio providers retain the OpenAI-compatible `/audio/speech` flow.
@@ -90,6 +91,8 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 ## Data and storage
 
 The API key is stored only by the local backend in `.data/settings.json` or supplied through `DEEPSEEK_API_KEY`; it is not written to browser storage. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content through the local backend to DeepSeek.
+
+The ComfyUI URL and imported API workflows are stored separately in the data directory's `comfyui.json`, isolated from the existing media provider configuration. Text-to-image jobs are submitted to the configured ComfyUI service by the local backend.
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
 

@@ -191,7 +191,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation. Chat uses DeepSeek; media generation uses providers configured under Models & chat. The ring between the media library and Send shows context usage and compacts earlier turns at 80%. Press Enter to send and Shift+Enter for a new line.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'The DeepSeek API Key and media provider APIs are under Models & chat. Keys stay in the local backend. Media providers support models, default sizes, audio and video formats, video duration, available voices, and a default voice.',
+    'The DeepSeek API Key, media provider APIs, and ComfyUI are under Models & chat. Keys stay in the local backend. Media providers support models, default sizes, audio and video formats, video duration, available voices, and a default voice. ComfyUI has its own section below the existing providers and currently supports text-to-image only.',
   helpFilesTitle: 'Files and media',
   helpFilesBody:
     'PDF, Word, PowerPoint, and Excel files are parsed in the cloud through the DeepSeek Files API. Generate 1–4 independent images or videos at once; successful results appear in the conversation and are saved automatically to the media library.',
@@ -256,6 +256,26 @@ export const en = {
   mediaProviderApiKeyKeep: 'Leave blank to keep the current API Key',
   mediaProviderCompatibility:
     'Use an OpenAI-compatible API root such as https://api.openai.com/v1. The app calls images/generations, audio/speech, or the asynchronous videos API.',
+  mediaProviderComfyUILabel: 'ComfyUI (text-to-image only)',
+  mediaComfyUITitle: 'ComfyUI compatibility layer',
+  mediaComfyUIDescription:
+    'Connect a local ComfyUI service separately below the existing media providers. This first version generates images from API-format workflows only.',
+  mediaComfyUIOnlyTextToImage: 'Text-to-image only',
+  mediaComfyUIBaseUrl: 'ComfyUI URL',
+  mediaComfyUIWorkflows: 'Workflow files',
+  mediaComfyUIWorkflowHint: 'Import API-format JSON exported from the ComfyUI File menu.',
+  mediaComfyUIImportWorkflow: 'Import workflow',
+  mediaComfyUIWorkflowPlaceholders:
+    'Supports {{prompt}}, {{width}}, {{height}}, and {{seed}} placeholders. Without a prompt placeholder, the first non-negative text-encoding node is used.',
+  mediaComfyUIEmpty: 'No ComfyUI workflow imported',
+  mediaComfyUIWorkflowMeta: 'ComfyUI API workflow · text-to-image',
+  mediaComfyUIConfigureWorkflow: 'Configure ComfyUI workflow…',
+  mediaComfyUIHint: 'Describe an image, choose a ComfyUI workflow, then send (text-to-image only)',
+  mediaComfyUILoadFailed: 'Unable to load the ComfyUI configuration',
+  mediaComfyUISaveFailed: 'Unable to save the ComfyUI URL',
+  mediaComfyUIImportFailed: 'Unable to import the ComfyUI workflow',
+  mediaComfyUIInvalidWorkflow: 'The workflow file must contain a ComfyUI API-format JSON object',
+  mediaComfyUIDeleteFailed: 'Unable to delete the ComfyUI workflow',
   mediaProviderSaveFailed: 'Unable to save the media provider',
   mediaProviderDeleteFailed: 'Unable to delete the media provider',
   mediaProviderAddTitle: 'Add media provider',
@@ -272,6 +292,7 @@ export const en = {
   composerVideo: 'Generate video',
   mediaProviderLabel: 'Provider',
   mediaModelLabel: 'Model',
+  mediaWorkflowLabel: 'Workflow file',
   mediaResolution: 'Resolution',
   mediaResolutionCustom: 'Custom…',
   mediaResolutionCustomTitle: 'Custom resolution',
@@ -296,6 +317,8 @@ export const en = {
   mediaNoAudios: 'No audio yet',
   mediaNoProviders:
     'Configure an image, audio, or video provider in Settings → Models & chat → Media generation first',
+  mediaNoWorkflow:
+    'Import a workflow in Settings → Models & chat → ComfyUI compatibility layer first',
   mediaDownload: 'Download',
   mediaDelete: 'Delete',
   mediaDeleteFailed: 'Unable to delete generated media',

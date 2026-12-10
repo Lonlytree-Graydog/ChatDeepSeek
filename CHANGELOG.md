@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Added an isolated ComfyUI compatibility layer with configurable local URL and API-format workflow import. ComfyUI appears as a fixed image provider and currently supports text-to-image only.
 
 ## 0.8.12 - 2026-12-07
 

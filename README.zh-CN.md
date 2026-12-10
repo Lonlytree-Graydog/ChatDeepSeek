@@ -66,6 +66,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
 - 输入框底部的 Harness 可手动切换图片、音频或视频厂商、模型；媒体厂商使用兼容 OpenAI Images、Audio Speech 或异步 Videos 的接口。生成过程直接显示在当前对话中，成功结果同时自动保存到本地媒体库。
+- 设置 → 模型与对话中的现有媒体厂商下方可单独配置 ComfyUI：保存本地服务地址并导入 API 格式工作流。生成图片时可把 ComfyUI 作为固定厂商，并把“模型”切换为“工作流文件”；当前仅支持文生图。
 - 智谱 / BigModel 的 CogVideoX 视频厂商会自动使用其 `/videos/generations` 与 `/async-result/{id}` 原生任务流程。
 - MiniMax-H3 视频厂商会使用 v2 `content` 请求体、路径式 `query/video_generation` 轮询和返回的 CDN 地址；其他 MiniMax 厂商继续沿用原有视频流程。
 - MiniMax 的 `speech-*` 音频模型会使用原生 `/v1/t2a_v2` 语音流程；其他音频厂商继续沿用兼容 OpenAI 的 `/audio/speech` 流程。
@@ -90,6 +91,8 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 ## 数据
 
 API Key 只由本地后端保存在 `.data/settings.json`，或通过 `DEEPSEEK_API_KEY` 环境变量提供，不写入浏览器存储。其他设置保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会经本地后端提交给 DeepSeek。
+
+ComfyUI 地址和导入的 API 工作流单独保存在数据目录的 `comfyui.json`，与现有媒体厂商配置隔离。文生图任务由本地后端提交到所配置的 ComfyUI 服务。
 
 设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、设置或非图片附件原件。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
 
