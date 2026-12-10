@@ -8,6 +8,7 @@ import {
   IconFollowsystemOutline16,
   IconHelpOutline16,
   IconInfoOutline16,
+  IconKeyboardOutline16,
   IconLightOutline16,
   IconSettingsOutline16,
   IconThinkOutline16,
@@ -44,12 +45,13 @@ import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
 import { HelpSettings } from './HelpSettings.js'
+import { ShortcutSettings } from './ShortcutSettings.js'
 import { ContextSettings } from '../context/ContextSettings.js'
 import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
 /**
- * 设置弹窗：外观、模型、数据、帮助与关于五栏。
+ * 设置弹窗：外观、模型、快捷键、上下文、数据、帮助与关于。
  * 桌面端为居中弹窗、左侧导航；移动端为底部弹层、导航横排在内容上方
  */
 export const SettingsDialog = () => {
@@ -67,6 +69,11 @@ const sections: { value: SettingsSection; label: TranslationKey; icon: ReactNode
     value: 'chat',
     label: 'settingDialogAsideChatOptionLabel',
     icon: <IconThinkOutline16 />,
+  },
+  {
+    value: 'shortcuts',
+    label: 'settingDialogAsideShortcutsOptionLabel',
+    icon: <IconKeyboardOutline16 />,
   },
   {
     value: 'context',
@@ -157,6 +164,8 @@ const SettingsContent = () => {
             </>
           ) : section === 'context' ? (
             <ContextSettings />
+          ) : section === 'shortcuts' ? (
+            <ShortcutSettings />
           ) : section === 'data' ? (
             <>
               <DataLocationSetting />

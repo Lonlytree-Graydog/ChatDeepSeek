@@ -20,6 +20,13 @@
   color: #fff;
 }
 
+.heading {
+  display: flex;
+  min-width: 0;
+  align-items: baseline;
+  gap: 10px;
+}
+
 .title {
   min-width: 0;
   overflow: hidden;
@@ -27,6 +34,13 @@
   font-weight: 500;
   white-space: nowrap;
   text-overflow: ellipsis;
+}
+
+.counter {
+  flex-shrink: 0;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
 }
 
 .actions {
@@ -66,6 +80,66 @@
   cursor: grabbing;
 }
 
+.navigationButton {
+  position: absolute;
+  top: 50%;
+  z-index: 3;
+  display: flex;
+  width: 48px;
+  height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 50%;
+  opacity: 0;
+  background-color: rgba(22, 24, 28, 0.68);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+  color: rgba(255, 255, 255, 0.92);
+  cursor: pointer;
+  outline: none;
+  pointer-events: none;
+  transform: translateY(-50%) scale(0.92);
+  backdrop-filter: blur(14px);
+  transition:
+    opacity 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 160ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  &:hover {
+    background-color: rgba(38, 41, 47, 0.88);
+    transform: translateY(-50%) scale(1.04);
+  }
+
+  &:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+    box-shadow:
+      0 8px 24px rgba(0, 0, 0, 0.24),
+      0 0 0 2px rgba(255, 255, 255, 0.9);
+    transform: translateY(-50%) scale(1);
+  }
+}
+
+.navigationPrevious {
+  left: clamp(14px, 2.4vw, 30px);
+}
+
+.navigationNext {
+  right: clamp(14px, 2.4vw, 30px);
+}
+
+.navigationVisible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(-50%) scale(1);
+}
+
 .stage {
   position: absolute;
   top: 50%;
@@ -101,5 +175,32 @@
       max-width: calc(100vw - 24px);
       max-height: calc(100vh - 92px);
     }
+  }
+
+  .navigationButton {
+    width: 42px;
+    height: 42px;
+  }
+
+  .navigationPrevious {
+    left: 10px;
+  }
+
+  .navigationNext {
+    right: 10px;
+  }
+}
+
+@media (hover: none) {
+  .navigationButton {
+    opacity: 0.82;
+    pointer-events: auto;
+    transform: translateY(-50%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .navigationButton {
+    transition: none;
   }
 }

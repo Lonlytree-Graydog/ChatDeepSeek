@@ -141,10 +141,24 @@ export const en = {
   settingDialogAsideGeneralOptionLabel: 'General',
   settingDialogAsideAppearanceOptionLabel: 'Appearance',
   settingDialogAsideChatOptionLabel: 'Models & chat',
+  settingDialogAsideShortcutsOptionLabel: 'Shortcuts',
   settingDialogAsideContextOptionLabel: 'Context',
   settingDialogAsideDataOptionLabel: 'Data & storage',
   settingDialogAsideHelpOptionLabel: 'Help',
   settingDialogAsideAboutOptionLabel: 'About',
+  settingsShortcutsTitle: 'Keyboard shortcuts',
+  settingsShortcutsDescription:
+    'Switch input modes with a familiar key chord. Changes are stored on this device.',
+  settingsShortcutsLocal: 'On this device',
+  settingsShortcutCycleMediaMode: 'Switch input mode',
+  settingsShortcutCycleMediaModeDescription:
+    'Cycles through Chat, Generate image, Generate audio, and Generate video. Click the keys to record another shortcut.',
+  settingsShortcutChange: 'Change shortcut. Current shortcut: {shortcut}',
+  settingsShortcutRecording: 'Press a new shortcut…',
+  settingsShortcutInvalid: 'Use at least two keys, including a modifier key',
+  settingsShortcutReset: 'Use default',
+  settingsShortcutSaved: 'Shortcut updated',
+  shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'Text chat',
   settingsTextChatDescription:
     'Streaming replies and document parsing use the DeepSeek API. The API Key stays in the local backend.',
@@ -200,7 +214,7 @@ export const en = {
     'PDF, Word, PowerPoint, and Excel files are parsed in the cloud through the DeepSeek Files API. Generate 1–4 independent images or videos at once; successful results appear in the conversation and are saved automatically to the media library.',
   helpShortcutsTitle: 'Keyboard shortcuts',
   helpShortcutsBody:
-    'Ctrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
+    'Ctrl+Alt: switch input mode (change it under Shortcuts)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
   helpDataTitle: 'Data and updates',
   helpDataBody:
     'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage. Selecting an empty folder copies the current data and restarts the app automatically; the original folder is kept.',
@@ -353,6 +367,9 @@ export const en = {
   mediaPartialFailure: 'Some images were generated. {count}/{total} failed: {message}',
   mediaEnlarge: 'Enlarge preview',
   mediaPreview: 'Image preview',
+  previewImagePosition: '{current} / {total}',
+  previewPreviousImage: 'Previous image',
+  previewNextImage: 'Next image',
   previewRotateLeft: 'Rotate left 90°',
   previewRotateRight: 'Rotate right 90°',
   previewResetZoom: 'Double-click or click to reset zoom',

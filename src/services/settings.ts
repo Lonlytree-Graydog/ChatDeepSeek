@@ -1,6 +1,11 @@
 import { create } from 'zustand'
 import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
+import {
+  decodeKeyboardShortcut,
+  encodeKeyboardShortcut,
+  type KeyboardShortcut,
+} from './shortcuts.js'
 
 export type Locale = 'zh-CN' | 'en-US'
 
@@ -12,7 +17,7 @@ export type DocumentParseMode = 'text_recognition' | 'rich_layout_recognition'
 
 /**
  * 本机设置，存 localStorage：语言、主题、位置、朗读音色、文档解析模式、
- * 深度思考与智能搜索开关、侧边栏收起状态。API Key 只保存在本地后端。
+ * 快捷键、深度思考与智能搜索开关、侧边栏收起状态。API Key 只保存在本地后端。
  */
 type Settings = {
   /** 由本地后端返回的配置状态 */
@@ -23,6 +28,7 @@ type Settings = {
   ttsVoice: TtsVoice
   documentParseMode: DocumentParseMode
   mediaLabelsExpanded: boolean
+  mediaModeShortcut: KeyboardShortcut
   contextRingShowsValue: boolean
   thinking: boolean
   search: boolean
@@ -36,6 +42,7 @@ const KEYS = {
   ttsVoice: 'chat-demo:tts-voice',
   documentParseMode: 'chat-demo:document-parse-mode',
   mediaLabelsExpanded: 'chat-demo:media-labels-expanded',
+  mediaModeShortcut: 'chat-demo:media-mode-shortcut',
   contextRingShowsValue: 'chat-demo:context-ring-shows-value',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
@@ -123,6 +130,7 @@ export const useSettings = create<Settings>(() => ({
   ttsVoice: initialTtsVoice(),
   documentParseMode: initialDocumentParseMode(),
   mediaLabelsExpanded: read(KEYS.mediaLabelsExpanded) === 'true',
+  mediaModeShortcut: decodeKeyboardShortcut(read(KEYS.mediaModeShortcut)),
   contextRingShowsValue: read(KEYS.contextRingShowsValue) === 'true',
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
@@ -158,6 +166,11 @@ export const setDocumentParseMode = (documentParseMode: DocumentParseMode) => {
 export const setMediaLabelsExpanded = (mediaLabelsExpanded: boolean) => {
   write(KEYS.mediaLabelsExpanded, String(mediaLabelsExpanded))
   useSettings.setState({ mediaLabelsExpanded })
+}
+
+export const setMediaModeShortcut = (mediaModeShortcut: KeyboardShortcut) => {
+  write(KEYS.mediaModeShortcut, encodeKeyboardShortcut(mediaModeShortcut))
+  useSettings.setState({ mediaModeShortcut })
 }
 
 export const setContextRingShowsValue = (contextRingShowsValue: boolean) => {

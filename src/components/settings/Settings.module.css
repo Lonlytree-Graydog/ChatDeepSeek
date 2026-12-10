@@ -108,6 +108,99 @@
   padding: 0 13px;
 }
 
+.shortcutCell {
+  align-items: flex-start;
+}
+
+.shortcutActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.shortcutRecorder {
+  box-sizing: border-box;
+  min-width: 168px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background-color: var(--dsw-specific-input-major);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color var(--ds-transition-duration) var(--ds-ease-in-out),
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  &:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:focus-visible {
+    border-color: var(--dsw-alias-brand-primary);
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
+}
+
+.shortcutRecorderActive {
+  border-color: var(--dsw-alias-brand-primary);
+  background-color: var(--dsw-specific-selector);
+}
+
+.shortcutRecorderInvalid {
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+.shortcutKeys {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.shortcutTokenGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shortcutPlus {
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+}
+
+.shortcutKey {
+  display: inline-flex;
+  min-width: 24px;
+  min-height: 24px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 1px 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.shortcutRecordingText {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.shortcutReset {
+  flex-shrink: 0;
+}
+
 .locationCell {
   flex-wrap: wrap;
 }
@@ -910,6 +1003,21 @@
   .cellButton {
     flex-shrink: 0;
     min-height: 44px;
+  }
+
+  .shortcutActions {
+    width: 100%;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .shortcutRecorder {
+    flex: 1 1 180px;
+    min-height: 44px;
+  }
+
+  .shortcutRecordingText {
+    white-space: normal;
   }
 
   .locationCell {

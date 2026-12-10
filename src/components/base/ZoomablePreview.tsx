@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type PointerEvent as ReactPointerEvent,
@@ -9,7 +10,14 @@ import {
 } from 'react'
 import { createPortal } from 'react-dom'
 import { useTranslate } from '../../i18n/index.js'
-import { IconCloseOutline16, IconRotateLeftOutline16, IconRotateRightOutline16 } from './icons.js'
+import { previewNavigationEdge, type PreviewNavigationEdge } from './previewNavigation.js'
+import {
+  IconChevronLeftOutline14,
+  IconChevronRightOutline14,
+  IconCloseOutline16,
+  IconRotateLeftOutline16,
+  IconRotateRightOutline16,
+} from './icons.js'
 import { IconButton } from './IconButton.js'
 import styles from './ZoomablePreview.module.css'
 
@@ -30,18 +38,29 @@ export const ZoomablePreview = ({
   title,
   onClose,
   allowRotate = false,
+  contentKey,
+  counter,
+  onPrevious,
+  onNext,
   children,
 }: {
   title: string
   onClose: () => void
   /** 仅图片查看器显示旋转控制，图表等其他内容保持原交互。 */
   allowRotate?: boolean
+  /** 内容切换时重置缩放和旋转，同时保留查看器自身的界面状态。 */
+  contentKey?: string
+  /** 多图预览时显示当前位置，例如 2 / 8。 */
+  counter?: string
+  onPrevious?: () => void
+  onNext?: () => void
   children: ReactNode
 }) => {
   const t = useTranslate()
   const viewportRef = useRef<HTMLDivElement>(null)
   const stageRef = useRef<HTMLDivElement>(null)
   const [view, setView] = useState<View>({ scale: 1, x: 0, y: 0, rotation: 0 })
+  const [navigationEdge, setNavigationEdge] = useState<PreviewNavigationEdge | null>(null)
   const viewRef = useRef(view)
   viewRef.current = view
   const [dragging, setDragging] = useState(false)
@@ -55,6 +74,12 @@ export const ZoomablePreview = ({
     startedOnBackground: boolean
     moved: boolean
   } | null>(null)
+
+  useLayoutEffect(() => {
+    const initial = { scale: 1, x: 0, y: 0, rotation: 0 }
+    viewRef.current = initial
+    setView(initial)
+  }, [contentKey])
 
   const applyView = useCallback((candidate: View) => {
     const viewport = viewportRef.current
@@ -144,11 +169,17 @@ export const ZoomablePreview = ({
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         onClose()
+      } else if (event.key === 'ArrowLeft' && onPrevious) {
+        event.preventDefault()
+        onPrevious()
+      } else if (event.key === 'ArrowRight' && onNext) {
+        event.preventDefault()
+        onNext()
       }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [onClose])
+  }, [onClose, onNext, onPrevious])
 
   useEffect(
     () => () => {
@@ -200,6 +231,21 @@ export const ZoomablePreview = ({
     })
   }
 
+  const moveNavigationPointer = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.pointerType === 'touch' || (!onPrevious && !onNext)) {
+      return
+    }
+    const viewport = viewportRef.current
+    if (!viewport) {
+      return
+    }
+    const rect = viewport.getBoundingClientRect()
+    const edge = previewNavigationEdge(event.clientX, rect.left, rect.width)
+    setNavigationEdge(
+      (edge === 'previous' && !onPrevious) || (edge === 'next' && !onNext) ? null : edge
+    )
+  }
+
   const finishDrag = (event: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== event.pointerId) {
@@ -229,7 +275,14 @@ export const ZoomablePreview = ({
   return createPortal(
     <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={title}>
       <div className={styles.header}>
-        <span className={styles.title}>{title}</span>
+        <div className={styles.heading}>
+          <span className={styles.title}>{title}</span>
+          {counter ? (
+            <span className={styles.counter} aria-live="polite">
+              {counter}
+            </span>
+          ) : null}
+        </div>
         <div className={styles.actions}>
           {allowRotate ? (
             <>
@@ -270,12 +323,50 @@ export const ZoomablePreview = ({
         ref={viewportRef}
         className={clsx(styles.viewport, dragging && styles.dragging)}
         onPointerDown={startDrag}
-        onPointerMove={moveDrag}
+        onPointerMove={(event) => {
+          moveNavigationPointer(event)
+          moveDrag(event)
+        }}
         onPointerUp={finishDrag}
         onPointerCancel={cancelDrag}
+        onPointerLeave={() => setNavigationEdge(null)}
         onDoubleClick={reset}
         onDragStart={(event) => event.preventDefault()}
       >
+        {onPrevious ? (
+          <button
+            type="button"
+            className={clsx(
+              styles.navigationButton,
+              styles.navigationPrevious,
+              navigationEdge === 'previous' && styles.navigationVisible
+            )}
+            aria-label={t('previewPreviousImage')}
+            onPointerDown={(event) => event.stopPropagation()}
+            onFocus={() => setNavigationEdge('previous')}
+            onBlur={() => setNavigationEdge(null)}
+            onClick={onPrevious}
+          >
+            <IconChevronLeftOutline14 />
+          </button>
+        ) : null}
+        {onNext ? (
+          <button
+            type="button"
+            className={clsx(
+              styles.navigationButton,
+              styles.navigationNext,
+              navigationEdge === 'next' && styles.navigationVisible
+            )}
+            aria-label={t('previewNextImage')}
+            onPointerDown={(event) => event.stopPropagation()}
+            onFocus={() => setNavigationEdge('next')}
+            onBlur={() => setNavigationEdge(null)}
+            onClick={onNext}
+          >
+            <IconChevronRightOutline14 />
+          </button>
+        ) : null}
         <div
           ref={stageRef}
           className={styles.stage}

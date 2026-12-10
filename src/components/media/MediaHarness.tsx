@@ -25,8 +25,8 @@ import {
   setMediaVoice,
   toggleMediaControls,
   useMediaComposer,
-  type ComposerMode,
 } from './mediaState.js'
+import type { ComposerMode } from './mediaModes.js'
 import styles from './Media.module.css'
 
 const CONFIGURE_VALUE = '__configure__'
