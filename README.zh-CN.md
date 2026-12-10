@@ -54,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.9.0-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.9.0-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.9.1-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.9.1-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 

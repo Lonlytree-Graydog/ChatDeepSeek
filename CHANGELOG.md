@@ -2,8 +2,13 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 0.9.1 - 2026-12-10
+
 - Added edge-revealed previous and next controls to media image previews, with arrow-key navigation and a position counter.
 - Added a Shortcuts settings section where the input-mode cycle shortcut can be recorded and persisted; the default is Ctrl+Alt.
+- Fixed temporary data-directory overrides being written into the saved app data location.
 
 ## 0.9.0 - 2026-12-10
 
