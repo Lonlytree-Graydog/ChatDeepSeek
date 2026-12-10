@@ -14,7 +14,7 @@ This project began as an extension of the [original DeepSeek chat demo](https://
 
 ## Quick start
 
-To install without building from source, open the [latest GitHub release](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest) and choose either the Windows installer or the portable executable.
+To install without building from source, open the [latest GitHub release](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest) and download the Windows installer.
 
 Install Node.js 22.12+ and pnpm 12.6.0, then run:
 
@@ -38,7 +38,7 @@ The output is written to `dist/`. Open http://127.0.0.1:3000. `server.js` serves
 
 ## Windows desktop app
 
-Prebuilt Windows x64 packages are available from [GitHub Releases](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases). Release assets include the installer, portable executable, and SHA-256 checksums.
+Prebuilt Windows x64 installers are available from [GitHub Releases](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases). The current release includes the installer and its SHA-256 in the release notes.
 
 Run the desktop app from source:
 
@@ -66,12 +66,12 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
-- Configure ComfyUI separately below the existing media providers in Settings → Models & chat. Save a local service URL and import API-format workflows; ComfyUI is then available as a fixed image provider whose model selector lists workflow files. This first version supports text-to-image only.
+- Configure ComfyUI separately below the existing media providers in Settings → Models & chat. Save a local service URL and import API-format workflows; ComfyUI is then available as a fixed image provider whose model selector lists workflow files. This is an experimental feature and currently supports text-to-image only.
 - Zhipu/BigModel CogVideoX providers automatically use their native `/videos/generations` and `/async-result/{id}` task flow.
 - MiniMax-H3 video providers use the v2 content payload, path-based `query/video_generation` polling, and the returned CDN URL. Other MiniMax providers retain their existing native video flow.
 - MiniMax `speech-*` audio models use the native `/v1/t2a_v2` speech flow; other audio providers retain the OpenAI-compatible `/audio/speech` flow.
 - Click generated images in the conversation or media library to open a full-screen preview.
-- Full-screen image previews support wheel zoom, drag-to-pan, zoom reset, and left/right 90-degree rotation. Mermaid previews retain their existing zoom and pan controls.
+- Full-screen image previews support edge-revealed previous/next controls, arrow-key switching, wheel zoom, drag-to-pan, zoom reset, and left/right 90-degree rotation. Mermaid previews retain their existing zoom and pan controls.
 - Generate up to four independent images or videos at once. Successful results are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
 - Choose an image or video resolution preset, or enter a custom width × height, directly from the composer. Video providers also define a default duration and MP4/WebM preference.
 - Media mode, provider, model, voice, count, and resolution are remembered independently for each chat and restored after switching or restarting.
@@ -83,7 +83,7 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 - Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams, including bold text that follows Chinese text with an opening quote or bracket.
 - Generated HTML blocks include a sandboxed preview mode, and a collapsible right-side rail shows user questions with click-to-jump navigation.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
-- Settings are grouped into appearance, models and chat, context, data and storage, help, and about. Media provider APIs live under Models & chat; the Context dashboard shows window occupancy, composition, recent requests, and compaction status; media library display preferences live under Appearance.
+- Settings are grouped into appearance, models and chat, shortcuts, context, data and storage, help, and about. The configurable `Ctrl+Alt` shortcut cycles input modes. Media provider APIs live under Models & chat; the Context dashboard shows window occupancy, composition, recent requests, and compaction status; media library display preferences live under Appearance.
 - A Help section summarizes quick start, API configuration, file/media features, keyboard shortcuts, and data storage.
 - Image size, audio format, video duration/format, and default voice are provider settings. GLM-compatible hosts default to `wav` and `female`; other OpenAI-compatible hosts default to `mp3` and `alloy`.
 - Audio providers can define a list of available voices. The composer harness lets users switch the voice for each generation, while the selected voice is recorded with the saved result.
@@ -92,7 +92,7 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 
 The API key is stored only by the local backend in `.data/settings.json` or supplied through `DEEPSEEK_API_KEY`; it is not written to browser storage. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content through the local backend to DeepSeek.
 
-The ComfyUI URL and imported API workflows are stored separately in the data directory's `comfyui.json`, isolated from the existing media provider configuration. Text-to-image jobs are submitted to the configured ComfyUI service by the local backend.
+The experimental ComfyUI URL and imported API workflows are stored separately in the data directory's `comfyui.json`, isolated from the existing media provider configuration. Text-to-image jobs are submitted to the configured ComfyUI service by the local backend.
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
 
@@ -110,7 +110,7 @@ Settings → Data → Delete all chats clears all local conversations, original 
 | `pnpm desktop:pack`      | Build an unpacked Windows app         |
 | `pnpm desktop:dist`      | Build a portable Windows EXE          |
 | `pnpm desktop:installer` | Build a Windows installer             |
-| `pnpm test`              | Run the backend integration tests     |
+| `pnpm test`              | Run the automated test suite          |
 | `pnpm type`              | Run TypeScript type checks            |
 | `pnpm lint`              | Lint with oxlint                      |
 | `pnpm format`            | Format with oxfmt                     |
