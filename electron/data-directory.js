@@ -31,6 +31,10 @@ export const hasApplicationData = (directory) =>
     fs.existsSync(path.join(directory, name))
   )
 
+/** 环境变量覆盖只对当前进程有效，不能替换用户已保存的数据位置。 */
+export const shouldPersistStartupDataDirectory = (override) =>
+  !(typeof override === 'string' && override.trim().length > 0)
+
 export const directorySize = (directory) =>
   fs.readdirSync(directory, { withFileTypes: true }).reduce((total, entry) => {
     const entryPath = path.join(directory, entry.name)

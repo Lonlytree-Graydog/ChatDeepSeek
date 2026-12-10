@@ -17,6 +17,7 @@ import {
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { ZoomablePreview } from '../base/ZoomablePreview.js'
+import { adjacentMediaIndex } from '../base/previewNavigation.js'
 import { closeMediaLibrary, useMediaComposer } from './mediaState.js'
 import { useSettings } from '../../services/settings.js'
 import styles from './Media.module.css'
@@ -70,6 +71,7 @@ export const MediaLibrary = () => {
   const activeTab =
     LIBRARY_SECTIONS.find((section) => section.kind === activeKind) ?? LIBRARY_SECTIONS[0]
   const activeItems = groupedGallery[activeKind]
+  const previewIndex = preview ? activeItems.findIndex((media) => media.id === preview.id) : -1
 
   useEffect(() => {
     if (!open) {
@@ -136,6 +138,14 @@ export const MediaLibrary = () => {
   const selectTab = (kind: MediaLibraryKind) => {
     setActiveKind(kind)
     requestAnimationFrame(() => document.getElementById(`${tabId}-${kind}-tab`)?.focus())
+  }
+
+  const navigatePreview = (direction: -1 | 1) => {
+    const index =
+      previewIndex === -1 ? -1 : adjacentMediaIndex(activeItems.length, previewIndex, direction)
+    if (index !== -1) {
+      setPreview(activeItems[index])
+    }
   }
 
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, kind: MediaLibraryKind) => {
@@ -294,7 +304,22 @@ export const MediaLibrary = () => {
         )}
       </div>
       {preview ? (
-        <ZoomablePreview title={t('mediaPreview')} onClose={() => setPreview(null)} allowRotate>
+        <ZoomablePreview
+          title={t('mediaPreview')}
+          contentKey={preview.id}
+          counter={
+            activeItems.length > 1
+              ? t('previewImagePosition', {
+                  current: previewIndex + 1,
+                  total: activeItems.length,
+                })
+              : undefined
+          }
+          onClose={() => setPreview(null)}
+          onPrevious={activeItems.length > 1 ? () => navigatePreview(-1) : undefined}
+          onNext={activeItems.length > 1 ? () => navigatePreview(1) : undefined}
+          allowRotate
+        >
           <img src={preview.url} alt={preview.prompt} />
         </ZoomablePreview>
       ) : null}

@@ -10,6 +10,7 @@ import {
   useMediaProviders,
   type MediaKind,
 } from '../api/media.js'
+import { COMFYUI_PROVIDER_ID, generateComfyUIImage, useComfyUI } from '../api/comfyui.js'
 import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
@@ -731,6 +732,7 @@ const generateMediaReply = async (
     voice?: string
     count?: number
     size?: string
+    workflowId?: string
     prompt: string
   }
 ) => {
@@ -742,8 +744,10 @@ const generateMediaReply = async (
       request.kind === 'image' || request.kind === 'video'
         ? Math.min(4, Math.max(1, request.count ?? 1))
         : 1
-    const visualPrompts =
-      request.kind === 'image'
+    const isComfyUI = request.providerId === COMFYUI_PROVIDER_ID
+    const visualPrompts = isComfyUI
+      ? Array.from({ length: count }, () => request.prompt)
+      : request.kind === 'image'
         ? await planImagePrompts(request.prompt, count, controller.signal)
         : request.kind === 'video'
           ? await planVideoPrompts(request.prompt, count, controller.signal)
@@ -759,17 +763,26 @@ const generateMediaReply = async (
         }
         controller.signal.throwIfAborted()
         try {
-          const result = await generateMedia(
-            {
-              providerId: request.providerId,
-              model: request.model,
-              kind: request.kind,
-              prompt: visualPrompts[index] ?? request.prompt,
-              ...(request.size ? { size: request.size } : {}),
-              ...(request.kind === 'audio' && request.voice ? { voice: request.voice } : {}),
-            },
-            controller.signal
-          )
+          const result = isComfyUI
+            ? await generateComfyUIImage(
+                {
+                  workflowId: request.workflowId ?? request.model,
+                  prompt: visualPrompts[index] ?? request.prompt,
+                  ...(request.size ? { size: request.size } : {}),
+                },
+                controller.signal
+              )
+            : await generateMedia(
+                {
+                  providerId: request.providerId,
+                  model: request.model,
+                  kind: request.kind,
+                  prompt: visualPrompts[index] ?? request.prompt,
+                  ...(request.size ? { size: request.size } : {}),
+                  ...(request.kind === 'audio' && request.voice ? { voice: request.voice } : {}),
+                },
+                controller.signal
+              )
           const mediaId = createId()
           const mimeType =
             result.blob.type ||
@@ -872,15 +885,21 @@ export const sendMediaMessage = (
   if (!prompt || getDraft(targetSessionId).attachments.length > 0) {
     return false
   }
-  const provider = useMediaProviders
-    .getState()
-    .providers.find(
-      (item) =>
-        item.id === request.providerId &&
-        item.kind === request.kind &&
-        item.models.includes(request.model)
-    )
-  if (!provider) {
+  const comfyWorkflow =
+    request.kind === 'image' && request.providerId === COMFYUI_PROVIDER_ID
+      ? useComfyUI.getState().workflows.find((workflow) => workflow.id === request.model)
+      : null
+  const provider = comfyWorkflow
+    ? null
+    : useMediaProviders
+        .getState()
+        .providers.find(
+          (item) =>
+            item.id === request.providerId &&
+            item.kind === request.kind &&
+            item.models.includes(request.model)
+        )
+  if (!provider && !comfyWorkflow) {
     return false
   }
 
@@ -921,17 +940,24 @@ export const sendMediaMessage = (
     files: [],
     createdAt: now,
   }
+  const mediaProviderId = comfyWorkflow ? COMFYUI_PROVIDER_ID : provider?.id
+  const mediaProviderName = comfyWorkflow ? 'ComfyUI' : provider?.name
+  if (!mediaProviderId || !mediaProviderName) {
+    return false
+  }
+  const selectedVoice =
+    provider && request.kind === 'audio'
+      ? provider.voices.includes(request.voice ?? '')
+        ? request.voice
+        : provider.defaultVoice
+      : undefined
   const mediaRequest = {
     kind: request.kind,
-    providerId: provider.id,
-    providerName: provider.name,
-    model: request.model,
-    voice:
-      request.kind === 'audio'
-        ? provider.voices.includes(request.voice ?? '')
-          ? request.voice
-          : provider.defaultVoice
-        : undefined,
+    providerId: mediaProviderId,
+    providerName: mediaProviderName,
+    model: comfyWorkflow ? comfyWorkflow.name : request.model,
+    workflowId: comfyWorkflow?.id,
+    voice: selectedVoice,
     count:
       request.kind === 'image' || request.kind === 'video'
         ? Math.min(4, Math.max(1, request.count ?? 1))

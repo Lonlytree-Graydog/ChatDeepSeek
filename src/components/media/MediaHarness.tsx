@@ -6,6 +6,7 @@ import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
+import { COMFYUI_PROVIDER_ID, loadComfyUIConfig, useComfyUI } from '../../services/api/comfyui.js'
 import {
   IconAudioWaveOutline16,
   IconGalleryOutline16,
@@ -24,8 +25,8 @@ import {
   setMediaVoice,
   toggleMediaControls,
   useMediaComposer,
-  type ComposerMode,
 } from './mediaState.js'
+import type { ComposerMode } from './mediaModes.js'
 import styles from './Media.module.css'
 
 const CONFIGURE_VALUE = '__configure__'
@@ -46,11 +47,15 @@ export const MediaHarness = () => {
   const [customHeight, setCustomHeight] = useState('')
   const providers = useMediaProviders((state) => state.providers)
   const loaded = useMediaProviders((state) => state.loaded)
+  const comfyLoaded = useComfyUI((state) => state.loaded)
+  const comfyWorkflows = useComfyUI((state) => state.workflows)
   const available = useMemo(
     () => providers.filter((provider) => mode !== 'chat' && provider.kind === mode),
     [mode, providers]
   )
   const selectedProvider = available.find((provider) => provider.id === providerId)
+  const comfySelected = mode === 'image' && providerId === COMFYUI_PROVIDER_ID
+  const selectedWorkflow = comfyWorkflows.find((workflow) => workflow.id === model)
   const selectedSize =
     mode === 'image'
       ? imageSize || selectedProvider?.imageSize || '1024x1024'
@@ -104,7 +109,19 @@ export const MediaHarness = () => {
   }, [loaded])
 
   useEffect(() => {
+    if (!comfyLoaded) {
+      void loadComfyUIConfig().catch(() => {})
+    }
+  }, [comfyLoaded])
+
+  useEffect(() => {
     if (mode === 'chat') {
+      return
+    }
+    if (comfySelected) {
+      if (!selectedWorkflow) {
+        setMediaModel(comfyWorkflows[0]?.id ?? '')
+      }
       return
     }
     if (!selectedProvider) {
@@ -126,7 +143,16 @@ export const MediaHarness = () => {
     ) {
       setMediaVoice(selectedProvider.defaultVoice)
     }
-  }, [available, mode, model, selectedProvider, voice])
+  }, [
+    available,
+    comfySelected,
+    comfyWorkflows,
+    mode,
+    model,
+    selectedProvider,
+    selectedWorkflow,
+    voice,
+  ])
 
   useEffect(() => {
     if (!selectedProvider) {
@@ -182,12 +208,15 @@ export const MediaHarness = () => {
         <>
           <span className={styles.divider} aria-hidden />
           <Select
-            value={selectedProvider?.id ?? ''}
+            value={comfySelected ? COMFYUI_PROVIDER_ID : (selectedProvider?.id ?? '')}
             ariaLabel={t('mediaProviderLabel')}
             placeholder={t('mediaProviderLabel')}
             className={styles.providerSelect}
             options={[
               ...available.map((provider) => ({ value: provider.id, label: provider.name })),
+              ...(mode === 'image'
+                ? [{ value: COMFYUI_PROVIDER_ID, label: t('mediaProviderComfyUILabel') }]
+                : []),
               ...(available.length === 0
                 ? [{ value: CONFIGURE_VALUE, label: t('configureMediaProviders') }]
                 : []),
@@ -195,6 +224,11 @@ export const MediaHarness = () => {
             onChange={(value) => {
               if (value === CONFIGURE_VALUE) {
                 openSettings('chat')
+                return
+              }
+              if (value === COMFYUI_PROVIDER_ID) {
+                setMediaProvider(COMFYUI_PROVIDER_ID)
+                setMediaModel(comfyWorkflows[0]?.id ?? '')
                 return
               }
               const provider = available.find((item) => item.id === value)
@@ -210,13 +244,31 @@ export const MediaHarness = () => {
             }}
           />
           <Select
-            value={model}
-            ariaLabel={t('mediaModelLabel')}
-            placeholder={t('mediaModelLabel')}
+            value={comfySelected ? (selectedWorkflow?.id ?? '') : model}
+            ariaLabel={t(comfySelected ? 'mediaWorkflowLabel' : 'mediaModelLabel')}
+            placeholder={t(comfySelected ? 'mediaWorkflowLabel' : 'mediaModelLabel')}
             className={styles.modelSelect}
-            disabled={!selectedProvider}
-            options={selectedProvider?.models.map((item) => ({ value: item, label: item })) ?? []}
-            onChange={setMediaModel}
+            disabled={!selectedProvider && !comfySelected}
+            options={
+              comfySelected
+                ? [
+                    ...comfyWorkflows.map((workflow) => ({
+                      value: workflow.id,
+                      label: workflow.name,
+                    })),
+                    ...(comfyWorkflows.length === 0
+                      ? [{ value: CONFIGURE_VALUE, label: t('mediaComfyUIConfigureWorkflow') }]
+                      : []),
+                  ]
+                : (selectedProvider?.models.map((item) => ({ value: item, label: item })) ?? [])
+            }
+            onChange={(value) => {
+              if (value === CONFIGURE_VALUE) {
+                openSettings('chat')
+                return
+              }
+              setMediaModel(value)
+            }}
           />
           {(mode === 'image' || mode === 'video') && selectedProvider ? (
             <Select
@@ -254,7 +306,7 @@ export const MediaHarness = () => {
               onChange={setMediaVoice}
             />
           ) : null}
-          {mode === 'image' || mode === 'video' ? (
+          {!comfySelected && (mode === 'image' || mode === 'video') ? (
             <Select
               value={String(mediaCount)}
               ariaLabel={t(mode === 'image' ? 'mediaImageCount' : 'mediaVideoCount')}

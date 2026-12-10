@@ -3,7 +3,11 @@ import { access, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promise
 import os from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
-import { copyApplicationData, inspectDataDirectoryChange } from '../electron/data-directory.js'
+import {
+  copyApplicationData,
+  inspectDataDirectoryChange,
+  shouldPersistStartupDataDirectory,
+} from '../electron/data-directory.js'
 
 const exists = async (target) => {
   try {
@@ -90,4 +94,11 @@ test('reuses an existing app data directory and rejects unsafe destinations', as
     error: 'overlap',
   })
   assert.throws(() => copyApplicationData(source, path.join(source, 'nested')), /overlap/)
+})
+
+test('keeps environment data-directory overrides out of persisted startup settings', () => {
+  assert.equal(shouldPersistStartupDataDirectory(undefined), true)
+  assert.equal(shouldPersistStartupDataDirectory(''), true)
+  assert.equal(shouldPersistStartupDataDirectory('   '), true)
+  assert.equal(shouldPersistStartupDataDirectory('D:\\temporary-chatdeepseek-data'), false)
 })

@@ -14,7 +14,7 @@ ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows �
 
 ## 快速开始
 
-无需从源码构建时，请打开 [GitHub 最新版本](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest)，下载 Windows 安装器或便携版。
+无需从源码构建时，请打开 [GitHub 最新版本](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest)，下载 Windows 安装器。
 
 准备 Node.js 22.12+ 和 pnpm 12.6.0：
 
@@ -38,7 +38,7 @@ pnpm start
 
 ## Windows 桌面版
 
-预构建的 Windows x64 软件包可从 [GitHub Releases](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases) 下载。每个版本同时提供安装器、便携版和 SHA-256 校验和。
+预构建的 Windows x64 安装器可从 [GitHub Releases](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases) 下载。当前版本提供安装器，并在发布说明中列出 SHA-256。
 
 从源码启动桌面版：
 
@@ -54,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.8.12-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.8.12-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.9.1-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.9.1-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 
@@ -66,11 +66,12 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - 附件上传、粘贴与拖拽，语音输入和回复朗读；移动端录音时输入框首行显示实时频谱。
 - 输入框底部的 Harness 可手动切换图片、音频或视频厂商、模型；媒体厂商使用兼容 OpenAI Images、Audio Speech 或异步 Videos 的接口。生成过程直接显示在当前对话中，成功结果同时自动保存到本地媒体库。
+- 设置 → 模型与对话中的现有媒体厂商下方可单独配置 ComfyUI：保存本地服务地址并导入 API 格式工作流。生成图片时可把 ComfyUI 作为固定厂商，并把“模型”切换为“工作流文件”。该功能仍为测试功能，当前仅支持文生图。
 - 智谱 / BigModel 的 CogVideoX 视频厂商会自动使用其 `/videos/generations` 与 `/async-result/{id}` 原生任务流程。
 - MiniMax-H3 视频厂商会使用 v2 `content` 请求体、路径式 `query/video_generation` 轮询和返回的 CDN 地址；其他 MiniMax 厂商继续沿用原有视频流程。
 - MiniMax 的 `speech-*` 音频模型会使用原生 `/v1/t2a_v2` 语音流程；其他音频厂商继续沿用兼容 OpenAI 的 `/audio/speech` 流程。
 - 对话内和媒体库中的图片都支持点击放大预览。
-- 图片全屏预览支持滚轮缩放、拖动查看、一键重置缩放，以及向左/向右旋转 90°；Mermaid 图表预览保持原有缩放和拖动功能。
+- 图片全屏预览支持靠近左右边缘显示的上一张/下一张按钮、方向键切换、滚轮缩放、拖动查看、一键重置缩放，以及向左/向右旋转 90°；Mermaid 图表预览保持原有缩放和拖动功能。
 - 一次可选择生成 1–4 个独立图片或视频。成功结果会分别显示在对话中，并逐个自动保存到媒体库；部分失败不会丢弃已经生成成功的结果。
 - 图片和视频分辨率可直接在对话选择栏中选择预设，或填写自定义宽 × 高；视频厂商还可配置默认时长和 MP4/WebM 偏好。
 - 媒体模式、厂商、模型、音色、数量和图片/视频分辨率会按对话分别记忆；切换对话或重启应用后恢复该对话上一次的选择。
@@ -82,7 +83,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - Markdown、代码高亮、KaTeX 公式和 Mermaid 图表；兼容汉字后紧跟中文引号或括号的加粗写法。
 - 生成的 HTML 代码块支持隔离沙箱预览；右侧问题导航默认收起，悬停展开并可点击跳转到对应用户提问。
 - 简体中文与英文、浅色与深色主题、移动端布局、位置设置、历史导入导出。
-- 设置分为外观与语言、模型与对话、上下文、数据与存储、帮助、关于六栏。媒体厂商 API 位于“模型与对话”，上下文看板显示窗口占用、组成、最近请求和自动压缩状态，媒体库显示方式位于“外观与语言”。
+- 设置分为外观与语言、模型与对话、快捷键、上下文、数据与存储、帮助、关于七栏；可配置的 `Ctrl+Alt` 快捷键用于循环切换输入模式。媒体厂商 API 位于“模型与对话”，上下文看板显示窗口占用、组成、最近请求和自动压缩状态，媒体库显示方式位于“外观与语言”。
 - 新增“帮助”栏，集中说明快速开始、API 配置、文件与媒体功能、快捷键和数据位置。
 - 图片尺寸、音频格式、视频时长/格式和默认音色可按厂商配置；GLM 兼容地址默认使用 `wav + female`，其他 OpenAI 兼容地址默认使用 `mp3 + alloy`。
 - 音频厂商可配置可用音色列表；输入框 Harness 可在每次生成前手动切换音色，所选音色会随生成结果一起保存和展示。
@@ -90,6 +91,8 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 ## 数据
 
 API Key 只由本地后端保存在 `.data/settings.json`，或通过 `DEEPSEEK_API_KEY` 环境变量提供，不写入浏览器存储。其他设置保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会经本地后端提交给 DeepSeek。
+
+测试功能的 ComfyUI 地址和导入的 API 工作流单独保存在数据目录的 `comfyui.json`，与现有媒体厂商配置隔离。文生图任务由本地后端提交到所配置的 ComfyUI 服务。
 
 设置中的历史导入导出使用 ZIP 格式。导入会在确认并校验成功后替换全部本地会话和附件；导出包含会话与本地可用的图片原件，不包含 API Key、设置或非图片附件原件。格式与保留范围见[历史导入导出](src/services/chat/history/README.md)。
 
@@ -107,7 +110,7 @@ API Key 只由本地后端保存在 `.data/settings.json`，或通过 `DEEPSEEK_
 | `pnpm desktop:pack`      | 构建 Windows 解包版               |
 | `pnpm desktop:dist`      | 构建 Windows 便携版               |
 | `pnpm desktop:installer` | 构建 Windows 安装器               |
-| `pnpm test`              | 运行后端集成测试                  |
+| `pnpm test`              | 运行自动化测试                    |
 | `pnpm type`              | TypeScript 类型检查               |
 | `pnpm lint`              | oxlint 检查                       |
 | `pnpm format`            | oxfmt 格式化                      |

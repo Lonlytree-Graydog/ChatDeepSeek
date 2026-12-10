@@ -8,6 +8,7 @@ import {
   directorySize,
   hasApplicationData,
   inspectDataDirectoryChange,
+  shouldPersistStartupDataDirectory,
 } from './data-directory.js'
 
 const MAIN_DIR = path.dirname(fileURLToPath(import.meta.url))
@@ -19,6 +20,7 @@ const STABLE_DATA_DIRECTORY = path.resolve(
 )
 const BOOTSTRAP_FILE = path.join(STABLE_DATA_DIRECTORY, 'bootstrap.json')
 const LEGACY_DATA_DIRECTORY = path.join(app.getPath('appData'), 'DeepSeek Chat Demo')
+const DATA_DIRECTORY_OVERRIDE = process.env.CHATDEEPSEEK_DATA_DIR?.trim()
 
 let backend
 let backendOrigin
@@ -52,6 +54,12 @@ const writeBootstrap = (dataDirectory, migrateFrom, desktopPort) => {
   )
 }
 
+const writeStartupBootstrap = (dataDirectory, migrateFrom, desktopPort) => {
+  if (shouldPersistStartupDataDirectory(DATA_DIRECTORY_OVERRIDE)) {
+    writeBootstrap(dataDirectory, migrateFrom, desktopPort)
+  }
+}
+
 const initializeDataDirectory = () => {
   fs.mkdirSync(STABLE_DATA_DIRECTORY, { recursive: true })
   const bootstrap = readBootstrap()
@@ -64,8 +72,7 @@ const initializeDataDirectory = () => {
     copyApplicationData(LEGACY_DATA_DIRECTORY, STABLE_DATA_DIRECTORY)
   }
 
-  const requested =
-    process.env.CHATDEEPSEEK_DATA_DIR?.trim() || bootstrap?.dataDirectory || STABLE_DATA_DIRECTORY
+  const requested = DATA_DIRECTORY_OVERRIDE || bootstrap?.dataDirectory || STABLE_DATA_DIRECTORY
   const destination = path.resolve(requested)
   const source =
     typeof bootstrap?.migrateFrom === 'string' ? path.resolve(bootstrap.migrateFrom) : null
@@ -74,11 +81,11 @@ const initializeDataDirectory = () => {
   if (source && source !== destination && fs.existsSync(source)) {
     try {
       copyApplicationData(source, destination)
-      writeBootstrap(destination)
+      writeStartupBootstrap(destination)
     } catch (error) {
       dataDirectoryWarning =
         error instanceof Error ? error.message : 'Unable to migrate the local data directory.'
-      writeBootstrap(source)
+      writeStartupBootstrap(source)
       return source
     }
   }
@@ -102,7 +109,7 @@ const selectDesktopPort = (directory) => {
 
   const indexedDbDirectory = path.join(directory, 'IndexedDB')
   if (!fs.existsSync(indexedDbDirectory)) {
-    writeBootstrap(directory, undefined, DEFAULT_DESKTOP_PORT)
+    writeStartupBootstrap(directory, undefined, DEFAULT_DESKTOP_PORT)
     return DEFAULT_DESKTOP_PORT
   }
   const candidates = fs
@@ -124,7 +131,7 @@ const selectDesktopPort = (directory) => {
     .sort((a, b) => b.size - a.size || b.modifiedAt - a.modifiedAt)
   const latest = candidates[0]
   const desktopPort = latest?.port ?? DEFAULT_DESKTOP_PORT
-  writeBootstrap(directory, undefined, desktopPort)
+  writeStartupBootstrap(directory, undefined, desktopPort)
   return desktopPort
 }
 

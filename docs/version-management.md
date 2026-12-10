@@ -2,18 +2,18 @@
 
 本方案针对 ChatDeepSeek 当前仓库状态制定。它同时约束日常开发、自动化检查和桌面版发布，避免代码、Changelog、标签和 EXE 文件名再次分叉。
 
-## 现状审计（2026-11-29）
+## 当前基线（2026-12-10）
 
-| 项目      | 现状                                                    | 风险                                                       |
-| --------- | ------------------------------------------------------- | ---------------------------------------------------------- |
-| Git 历史  | 已有完整提交历史；`main` 领先 `origin/main` 20 个提交   | 公开上游不能直接代表本地产品历史，误推送或强推可能造成分叉 |
-| 版本      | `package.json` 为 `0.8.11`；最新远端可见标签为 `v0.7.2` | 标签无法完整还原已发布版本                                 |
-| Changelog | 功能记录较完整，但缺少 `Unreleased` 缓冲区              | 日常修改没有统一落点，发布时容易临时整理                   |
-| CI        | 仅 Pages 工作流在主分支检查类型和 lint                  | PR 不跑测试，发布版本和 Changelog 没有校验                 |
-| 换行      | Windows `core.autocrlf=true`，仓库无 `.gitattributes`   | 全仓 CRLF，格式检查与 Linux CI 不一致                      |
-| 产物      | `dist/`、`release*/`、`.data/` 已忽略                   | 本地构建和用户数据未污染 Git，规则应继续保留               |
+| 项目     | 当前状态                                        | 约束                               |
+| -------- | ----------------------------------------------- | ---------------------------------- |
+| 版本     | `package.json`、Changelog、README 均为 `0.9.1`  | 日常 PR 只更新 `Unreleased`        |
+| Git 标签 | `v0.9.0`、`v0.9.1` 为 annotated tag             | 不移动已发布标签                   |
+| CI       | PR、`main` 推送和 `v*` 标签运行 verify 与 build | 合并前必须通过 `CI / verify`       |
+| Release  | 0.9.1 已发布安装器和 SHA-256 说明               | 发布资产与说明必须和实际产物一致   |
+| 换行     | `.gitattributes` 统一 LF，Windows 脚本保留 CRLF | 避免 Windows 与 Linux 格式结果分叉 |
+| 本地产物 | `dist/`、`release*/`、`.data/` 已忽略           | 不提交构建产物或用户数据           |
 
-`0.7.3` 至 `0.8.7` 的部分版本在 Changelog 中连续出现，但 Git 历史没有各自独立且版本一致的提交。因此不能可靠地事后补标签；错误补标会让“发布版本”与“实际源码”继续错位。旧缺口应冻结记录，从当前版本开始执行新规则。
+`v0.7.3` 至 `v0.8.7` 缺少可证明的独立发布提交的旧版标签仍不补造；从已验证的版本开始执行完整流程。
 
 ## 目标模型
 
@@ -48,7 +48,7 @@ README current EXE names
 Git tag v<version>
 ```
 
-`pnpm version:check` 检查前四项在当前工作区的一致性；CI 在标签流水线中额外检查标签名。
+`pnpm version:check` 检查工作区中的 package、Changelog 和 README；CI 在标签流水线中额外校验标签名。
 
 ### Changelog
 
@@ -79,12 +79,12 @@ Git tag v<version>
 6. 检查 EXE 名称、图标、版本、数据目录升级、启动和退出。
 7. 审查 diff 后提交 `chore(release): prepare vX.Y.Z`。
 8. 合入 `main`，在最终发布提交上创建 annotated tag。
-9. 推送 `main` 和标签；将安装包与校验和发布到 GitHub Release。
+9. 推送 `main` 和标签；将安装器及校验和发布到 GitHub Release，校验和也可写入发布说明。
 10. 若发布后发现缺陷，不移动标签；修复后发布新的 patch。
 
 ```sh
-git tag -a v0.9.0 -m "ChatDeepSeek v0.9.0"
-git push <release-remote> main v0.9.0
+git tag -a vX.Y.Z -m "ChatDeepSeek vX.Y.Z"
+git push <release-remote> main vX.Y.Z
 ```
 
 ## 分支保护建议
@@ -97,21 +97,13 @@ git push <release-remote> main v0.9.0
 - 禁止删除或移动已发布的 `v*` 标签。
 - 默认使用 squash 或 merge commit；若使用 squash，PR 标题必须符合 Conventional Commits。
 
-## 一次性治理
-
-1. 完成当前未提交功能，为其单独建立 `feat/*` 分支、补充 Changelog 和测试。
-2. 审查现有 20 个未推送提交，确认目标是个人 fork 还是组织远端；未经确认不推送公开上游。
-3. 合入本管理分支，使本地钩子、CI 和版本检查生效。
-4. 仅在确认 `0.8.11` 已实际发布且源码对应时，补 annotated `v0.8.11`；不要补造无法证明的中间版本标签。
-5. 下一次正式发布开始执行完整标签和 GitHub Release 流程。
-
 ## 日常命令
 
 ```sh
 pnpm hooks:install
 pnpm verify
 pnpm version:check
-pnpm version:check --tag v0.8.11
+pnpm version:check --tag v0.9.1
 pnpm version:bump patch
 ```
 

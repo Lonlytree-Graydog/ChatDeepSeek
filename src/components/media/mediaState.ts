@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { MediaKind } from '../../services/api/media.js'
+import type { ComposerMode } from './mediaModes.js'
 
-export type ComposerMode = 'chat' | MediaKind
+export type { ComposerMode } from './mediaModes.js'
 
 type MediaState = {
   mode: ComposerMode

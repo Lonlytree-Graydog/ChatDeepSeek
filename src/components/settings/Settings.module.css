@@ -108,6 +108,99 @@
   padding: 0 13px;
 }
 
+.shortcutCell {
+  align-items: flex-start;
+}
+
+.shortcutActions {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+}
+
+.shortcutRecorder {
+  box-sizing: border-box;
+  min-width: 168px;
+  min-height: 40px;
+  padding: 6px 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background-color: var(--dsw-specific-input-major);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  cursor: pointer;
+  outline: none;
+  transition:
+    border-color var(--ds-transition-duration) var(--ds-ease-in-out),
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  &:hover {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+  }
+
+  &:focus-visible {
+    border-color: var(--dsw-alias-brand-primary);
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
+}
+
+.shortcutRecorderActive {
+  border-color: var(--dsw-alias-brand-primary);
+  background-color: var(--dsw-specific-selector);
+}
+
+.shortcutRecorderInvalid {
+  border-color: var(--dsw-alias-state-error-primary);
+}
+
+.shortcutKeys {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.shortcutTokenGroup {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.shortcutPlus {
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+}
+
+.shortcutKey {
+  display: inline-flex;
+  min-width: 24px;
+  min-height: 24px;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  padding: 1px 6px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 6px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-primary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.shortcutRecordingText {
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.shortcutReset {
+  flex-shrink: 0;
+}
+
 .locationCell {
   flex-wrap: wrap;
 }
@@ -439,6 +532,174 @@
   flex-direction: column;
 }
 
+.comfyUISettings {
+  display: flex;
+  flex-direction: column;
+  margin-top: 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--dsw-alias-border-l2);
+}
+
+.comfyUIBadge {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.comfyUITitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.comfyUIStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: default;
+}
+
+.comfyUIStatusDot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--dsw-alias-label-caption);
+}
+
+.comfyUIStatusConnected .comfyUIStatusDot {
+  background-color: var(--dsw-static-green-500);
+}
+
+.comfyUIStatusDisconnected {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.comfyUIStatusDisconnected .comfyUIStatusDot {
+  background-color: currentColor;
+}
+
+.comfyUIStatusChecking .comfyUIStatusDot {
+  background-color: var(--dsw-alias-brand-primary);
+}
+
+.comfyUIForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-bottom: 10px;
+
+  > label,
+  .comfyUIUrlField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 13px;
+  }
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--dsw-alias-border-l2);
+    border-radius: 12px;
+    outline: none;
+    background-color: var(--dsw-specific-input-major);
+    color: var(--dsw-alias-label-primary);
+    font: inherit;
+    font-size: 14px;
+
+    &:focus {
+      border-color: var(--dsw-alias-brand-primary);
+    }
+  }
+}
+
+.comfyUIUrlRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+  }
+
+  button {
+    flex-shrink: 0;
+  }
+}
+
+.comfyUIUrlSaved {
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 40px;
+  padding: 0 4px 0 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 12px;
+  background-color: var(--dsw-specific-input-major);
+  gap: 8px;
+}
+
+.comfyUIUrlValue {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-primary);
+  font-size: 14px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.comfyUISaved {
+  flex-shrink: 0;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.comfyUIWorkflowActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+
+  > div {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 13px;
+  }
+
+  small {
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  button {
+    flex-shrink: 0;
+  }
+}
+
 .mediaProviderHeader {
   display: flex;
   align-items: flex-start;
@@ -744,6 +1005,21 @@
     min-height: 44px;
   }
 
+  .shortcutActions {
+    width: 100%;
+    align-items: stretch;
+    flex-wrap: wrap;
+  }
+
+  .shortcutRecorder {
+    flex: 1 1 180px;
+    min-height: 44px;
+  }
+
+  .shortcutRecordingText {
+    white-space: normal;
+  }
+
   .locationCell {
     gap: 12px;
   }
@@ -782,6 +1058,17 @@
   .mediaProviderHeader {
     align-items: stretch;
     flex-direction: column;
+  }
+
+  .comfyUIUrlRow,
+  .comfyUIWorkflowActions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .comfyUIUrlRow button,
+  .comfyUIWorkflowActions button {
+    width: 100%;
   }
 
   .settingsGroupHeader {

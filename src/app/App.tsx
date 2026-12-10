@@ -27,6 +27,7 @@ import { closeMobileSider } from '../components/sider/mobileSiderState.js'
 import { MobileSider, Sider } from '../components/sider/Sider.js'
 import { SessionSearch } from '../components/session/SessionSearch.js'
 import { MediaLibrary } from '../components/media/MediaLibrary.js'
+import { useMediaModeShortcut } from '../components/media/useMediaModeShortcut.js'
 import { HtmlPreviewPane } from '../components/markdown/HtmlPreviewPane.js'
 import { closeHtmlPreview, useHtmlPreview } from '../components/markdown/htmlPreviewState.js'
 import styles from './App.module.css'
@@ -78,6 +79,7 @@ export const App = () => {
   )
 
   usePreventPageScroll(isMobile)
+  useMediaModeShortcut()
 
   useEffect(() => {
     document.documentElement.lang = locale

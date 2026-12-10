@@ -15,6 +15,7 @@ import { IconEditOutline16, IconTrashOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
+import { ComfyUISettings } from './ComfyUISettings.js'
 import styles from './Settings.module.css'
 
 type ProviderDraft = {
@@ -197,6 +198,7 @@ export const MediaProviderSettings = () => {
           </div>
         ))}
       </div>
+      <ComfyUISettings />
 
       {draft ? (
         <Modal
