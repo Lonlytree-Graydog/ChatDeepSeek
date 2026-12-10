@@ -13,7 +13,7 @@ import {
 import { useTranslate } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
-import { IconTrashOutline16 } from '../base/icons.js'
+import { IconEditOutline16, IconTrashOutline16 } from '../base/icons.js'
 import styles from './Settings.module.css'
 
 const workflowName = (fileName: string) => fileName.replace(/\.json$/i, '').trim()
@@ -26,10 +26,12 @@ export const ComfyUISettings = () => {
   const connectionStatus = useComfyUI((state) => state.connectionStatus)
   const connectionError = useComfyUI((state) => state.connectionError)
   const [draftBaseUrl, setDraftBaseUrl] = useState(DEFAULT_COMFYUI_BASE_URL)
+  const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState<'save' | 'import' | 'delete' | null>(null)
   const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const urlInput = useRef<HTMLInputElement>(null)
   const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
@@ -68,12 +70,23 @@ export const ComfyUISettings = () => {
     []
   )
 
-  const editBaseUrl = (value: string) => {
+  useEffect(() => {
+    if (editing) {
+      urlInput.current?.focus()
+      urlInput.current?.select()
+    }
+  }, [editing])
+
+  const clearSaved = () => {
     if (savedTimer.current) {
       clearTimeout(savedTimer.current)
       savedTimer.current = null
     }
     setSaved(false)
+  }
+
+  const editBaseUrl = (value: string) => {
+    clearSaved()
     setDraftBaseUrl(value)
   }
 
@@ -97,6 +110,7 @@ export const ComfyUISettings = () => {
     try {
       const config = await saveComfyUIBaseUrl(draftBaseUrl.trim())
       setDraftBaseUrl(config.baseUrl)
+      setEditing(false)
       showSaved()
       void checkComfyUIConnection()
     } catch (cause) {
@@ -104,6 +118,18 @@ export const ComfyUISettings = () => {
     } finally {
       setBusy(null)
     }
+  }
+
+  const startEditing = () => {
+    clearSaved()
+    setDraftBaseUrl(baseUrl)
+    setEditing(true)
+  }
+
+  const cancelEditing = () => {
+    clearSaved()
+    setDraftBaseUrl(baseUrl)
+    setEditing(false)
   }
 
   const importWorkflow = async (file: File) => {
@@ -199,23 +225,48 @@ export const ComfyUISettings = () => {
       <div className={styles.comfyUIForm}>
         <div className={styles.comfyUIUrlField}>
           <label htmlFor="settings-comfyui-base-url">{t('mediaComfyUIBaseUrl')}</label>
-          <div className={styles.comfyUIUrlRow}>
-            <input
-              id="settings-comfyui-base-url"
-              value={draftBaseUrl}
-              placeholder={DEFAULT_COMFYUI_BASE_URL}
-              spellCheck={false}
-              onChange={(event) => editBaseUrl(event.target.value)}
-            />
-            <Button
-              variant="outlined"
-              size="m"
-              disabled={busy !== null || !draftBaseUrl.trim()}
-              onClick={() => void saveBaseUrl()}
-            >
-              {busy === 'save' ? t('saving') : saved ? t('mediaComfyUISaved') : t('save')}
-            </Button>
-          </div>
+          {editing ? (
+            <div className={styles.comfyUIUrlRow}>
+              <input
+                ref={urlInput}
+                id="settings-comfyui-base-url"
+                value={draftBaseUrl}
+                placeholder={DEFAULT_COMFYUI_BASE_URL}
+                spellCheck={false}
+                onChange={(event) => editBaseUrl(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
+                    if (!busy && draftBaseUrl.trim()) {
+                      void saveBaseUrl()
+                    }
+                  } else if (event.key === 'Escape') {
+                    cancelEditing()
+                  }
+                }}
+              />
+              <Button
+                variant="outlined"
+                size="m"
+                disabled={busy !== null || !draftBaseUrl.trim()}
+                onClick={() => void saveBaseUrl()}
+              >
+                {busy === 'save' ? t('saving') : t('save')}
+              </Button>
+            </div>
+          ) : (
+            <div className={styles.comfyUIUrlSaved}>
+              <span className={styles.comfyUIUrlValue} title={baseUrl}>
+                {baseUrl}
+              </span>
+              {saved ? <span className={styles.comfyUISaved}>{t('mediaComfyUISaved')}</span> : null}
+              <IconButton
+                icon={<IconEditOutline16 />}
+                tooltip={t('edit')}
+                disabled={busy !== null}
+                onClick={startEditing}
+              />
+            </div>
+          )}
         </div>
         <div className={styles.comfyUIWorkflowActions}>
           <div>

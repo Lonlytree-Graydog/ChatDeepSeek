@@ -6,6 +6,7 @@
 - Fixed successful ComfyUI submissions being shown as rejected when ComfyUI returned an empty `node_errors` object.
 - Added a live ComfyUI connection indicator based on `/system_stats` and stable saved/connection feedback in Settings.
 - Hid image size and generation count controls for ComfyUI so output dimensions and batch behavior follow the imported workflow.
+- Changed the ComfyUI address field to a saved read-only row with an explicit edit action.
 
 ## 0.8.12 - 2026-12-07
 
