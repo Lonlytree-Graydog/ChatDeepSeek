@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Added a concise ComfyUI test-provider setup and safety guide to both READMEs.
 
 ## 0.9.1 - 2026-12-10
 

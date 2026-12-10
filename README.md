@@ -60,13 +60,20 @@ Published versions are immutable. Use GitHub Releases for the current stable dow
 
 On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared default data location. Chats, attachments, generated media, local settings, and API keys live below that directory. Settings → Data & storage shows the exact path and allows selecting another directory. After choosing an empty directory, “Migrate & restart” copies the current data before Chromium reopens the database and restarts the app automatically. An existing ChatDeepSeek data directory is reused directly, and the original directory is kept as a safe fallback. The desktop build also preserves the existing browser origin on first upgrade, so IndexedDB data remains readable.
 
+## ComfyUI test provider
+
+> [!WARNING]
+> ComfyUI support is experimental and currently limited to text-to-image. Compatibility can vary between ComfyUI versions.
+
+In Settings → Models & chat → ComfyUI compatibility layer, save a trusted local ComfyUI URL and import an API-format workflow. Then select ComfyUI and a workflow in image mode; output size and batch behavior are controlled by that workflow. Do not expose ComfyUI to the public internet without your own authentication and network protection.
+
 ## Features
 
 - Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. Conversation menus include Rename, Pin/Unpin, Multi-select, and Delete. Multi-select supports bulk pin, unpin, select-all, and permanent deletion. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
-- Configure ComfyUI separately below the existing media providers in Settings → Models & chat. Save a local service URL and import API-format workflows; ComfyUI is then available as a fixed image provider whose model selector lists workflow files. This is an experimental feature and currently supports text-to-image only.
+- Use the experimental ComfyUI text-to-image provider after configuring it under Models & chat; see [ComfyUI test provider](#comfyui-test-provider).
 - Zhipu/BigModel CogVideoX providers automatically use their native `/videos/generations` and `/async-result/{id}` task flow.
 - MiniMax-H3 video providers use the v2 content payload, path-based `query/video_generation` polling, and the returned CDN URL. Other MiniMax providers retain their existing native video flow.
 - MiniMax `speech-*` audio models use the native `/v1/t2a_v2` speech flow; other audio providers retain the OpenAI-compatible `/audio/speech` flow.
