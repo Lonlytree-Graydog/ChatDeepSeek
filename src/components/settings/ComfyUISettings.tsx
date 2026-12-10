@@ -1,6 +1,8 @@
+import clsx from 'clsx'
 import { useEffect, useRef, useState } from 'react'
 import { ApiError } from '../../services/api/client.js'
 import {
+  checkComfyUIConnection,
   DEFAULT_COMFYUI_BASE_URL,
   deleteComfyUIWorkflow,
   importComfyUIWorkflow,
@@ -20,10 +22,15 @@ export const ComfyUISettings = () => {
   const t = useTranslate()
   const baseUrl = useComfyUI((state) => state.baseUrl)
   const workflows = useComfyUI((state) => state.workflows)
+  const loaded = useComfyUI((state) => state.loaded)
+  const connectionStatus = useComfyUI((state) => state.connectionStatus)
+  const connectionError = useComfyUI((state) => state.connectionError)
   const [draftBaseUrl, setDraftBaseUrl] = useState(DEFAULT_COMFYUI_BASE_URL)
   const [busy, setBusy] = useState<'save' | 'import' | 'delete' | null>(null)
+  const [saved, setSaved] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const savedTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
     void loadComfyUIConfig()
@@ -37,6 +44,50 @@ export const ComfyUISettings = () => {
     setDraftBaseUrl(baseUrl)
   }, [baseUrl])
 
+  useEffect(() => {
+    if (loaded) {
+      void checkComfyUIConnection()
+    }
+  }, [baseUrl, loaded])
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      if (useComfyUI.getState().loaded) {
+        void checkComfyUIConnection()
+      }
+    }, 15_000)
+    return () => clearInterval(interval)
+  }, [])
+
+  useEffect(
+    () => () => {
+      if (savedTimer.current) {
+        clearTimeout(savedTimer.current)
+      }
+    },
+    []
+  )
+
+  const editBaseUrl = (value: string) => {
+    if (savedTimer.current) {
+      clearTimeout(savedTimer.current)
+      savedTimer.current = null
+    }
+    setSaved(false)
+    setDraftBaseUrl(value)
+  }
+
+  const showSaved = () => {
+    if (savedTimer.current) {
+      clearTimeout(savedTimer.current)
+    }
+    setSaved(true)
+    savedTimer.current = setTimeout(() => {
+      savedTimer.current = null
+      setSaved(false)
+    }, 2_000)
+  }
+
   const saveBaseUrl = async () => {
     if (busy) {
       return
@@ -46,6 +97,8 @@ export const ComfyUISettings = () => {
     try {
       const config = await saveComfyUIBaseUrl(draftBaseUrl.trim())
       setDraftBaseUrl(config.baseUrl)
+      showSaved()
+      void checkComfyUIConnection()
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : t('mediaComfyUISaveFailed'))
     } finally {
@@ -67,6 +120,7 @@ export const ComfyUISettings = () => {
         draftBaseUrl.trim()
       )
       setDraftBaseUrl(config.baseUrl)
+      void checkComfyUIConnection()
     } catch (cause) {
       setError(
         cause instanceof ApiError
@@ -96,13 +150,47 @@ export const ComfyUISettings = () => {
     }
   }
 
+  const connectionLabel =
+    connectionStatus === 'connected'
+      ? t('mediaComfyUIConnectionConnected')
+      : connectionStatus === 'disconnected'
+        ? t('mediaComfyUIConnectionDisconnected')
+        : connectionStatus === 'checking'
+          ? t('mediaComfyUIConnectionChecking')
+          : t('mediaComfyUIConnectionIdle')
+  const connectionTitle =
+    connectionStatus === 'connected'
+      ? t('mediaComfyUIConnectionConnectedDetail', { url: baseUrl })
+      : connectionStatus === 'disconnected'
+        ? connectionError || t('mediaComfyUIConnectionDisconnectedDetail', { url: baseUrl })
+        : connectionStatus === 'checking'
+          ? t('mediaComfyUIConnectionCheckingDetail', { url: baseUrl })
+          : t('mediaComfyUIConnectionIdleDetail')
+
   return (
     <div className={styles.comfyUISettings}>
       <div className={styles.mediaProviderHeader}>
         <div>
-          <h3 id="settings-comfyui-title" className={styles.settingsGroupTitle}>
-            {t('mediaComfyUITitle')}
-          </h3>
+          <div className={styles.comfyUITitleRow}>
+            <h3 id="settings-comfyui-title" className={styles.settingsGroupTitle}>
+              {t('mediaComfyUITitle')}
+            </h3>
+            <span
+              className={clsx(
+                styles.comfyUIStatus,
+                connectionStatus === 'connected' && styles.comfyUIStatusConnected,
+                connectionStatus === 'disconnected' && styles.comfyUIStatusDisconnected,
+                connectionStatus === 'checking' && styles.comfyUIStatusChecking
+              )}
+              role="status"
+              aria-live="polite"
+              aria-label={connectionTitle}
+              title={connectionTitle}
+            >
+              <span className={styles.comfyUIStatusDot} aria-hidden />
+              {connectionLabel}
+            </span>
+          </div>
           <p className={styles.settingsGroupDescription}>{t('mediaComfyUIDescription')}</p>
         </div>
         <span className={styles.comfyUIBadge}>{t('mediaComfyUIOnlyTextToImage')}</span>
@@ -117,7 +205,7 @@ export const ComfyUISettings = () => {
               value={draftBaseUrl}
               placeholder={DEFAULT_COMFYUI_BASE_URL}
               spellCheck={false}
-              onChange={(event) => setDraftBaseUrl(event.target.value)}
+              onChange={(event) => editBaseUrl(event.target.value)}
             />
             <Button
               variant="outlined"
@@ -125,7 +213,7 @@ export const ComfyUISettings = () => {
               disabled={busy !== null || !draftBaseUrl.trim()}
               onClick={() => void saveBaseUrl()}
             >
-              {busy === 'save' ? t('saving') : t('save')}
+              {busy === 'save' ? t('saving') : saved ? t('mediaComfyUISaved') : t('save')}
             </Button>
           </div>
         </div>

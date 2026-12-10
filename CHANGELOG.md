@@ -4,6 +4,7 @@
 
 - Added an isolated ComfyUI compatibility layer with configurable local URL and API-format workflow import. ComfyUI appears as a fixed image provider and currently supports text-to-image only.
 - Fixed successful ComfyUI submissions being shown as rejected when ComfyUI returned an empty `node_errors` object.
+- Added a live ComfyUI connection indicator based on `/system_stats` and stable saved/connection feedback in Settings.
 
 ## 0.8.12 - 2026-12-07
 

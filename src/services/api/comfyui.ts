@@ -17,14 +17,20 @@ export type ComfyUIConfig = {
   workflows: ComfyUIWorkflow[]
 }
 
+export type ComfyUIConnectionStatus = 'idle' | 'checking' | 'connected' | 'disconnected'
+
 type ComfyUIState = ComfyUIConfig & {
   loaded: boolean
   loading: boolean
+  connectionStatus: ComfyUIConnectionStatus
+  connectionError: string | null
+  connectionCheckedAt: number | null
 }
 
 const COMFYUI_URL = `${API_ORIGIN}/media/comfyui`
 const WORKFLOWS_URL = `${COMFYUI_URL}/workflows`
 const GENERATE_URL = `${COMFYUI_URL}/generate`
+const STATUS_URL = `${COMFYUI_URL}/status`
 
 const isWorkflow = (value: unknown): value is ComfyUIWorkflow =>
   typeof value === 'object' &&
@@ -57,6 +63,24 @@ const readConfig = async (response: Response): Promise<ComfyUIConfig> => {
   return body
 }
 
+const isConnectionStatus = (
+  value: unknown
+): value is {
+  connected: boolean
+  baseUrl: string
+  checkedAt: number
+  error?: string
+} =>
+  typeof value === 'object' &&
+  value !== null &&
+  'connected' in value &&
+  typeof value.connected === 'boolean' &&
+  'baseUrl' in value &&
+  typeof value.baseUrl === 'string' &&
+  'checkedAt' in value &&
+  typeof value.checkedAt === 'number' &&
+  (!('error' in value) || typeof value.error === 'string')
+
 export const useComfyUI = create<ComfyUIState>(() => ({
   baseUrl: DEFAULT_COMFYUI_BASE_URL,
   configured: false,
@@ -64,6 +88,9 @@ export const useComfyUI = create<ComfyUIState>(() => ({
   workflows: [],
   loaded: false,
   loading: false,
+  connectionStatus: 'idle',
+  connectionError: null,
+  connectionCheckedAt: null,
 }))
 
 export const loadComfyUIConfig = async () => {
@@ -89,7 +116,13 @@ export const saveComfyUIBaseUrl = async (baseUrl: string) => {
       body: JSON.stringify({ baseUrl }),
     })
   )
-  useComfyUI.setState({ ...config, loaded: true })
+  useComfyUI.setState({
+    ...config,
+    loaded: true,
+    connectionStatus: 'idle',
+    connectionError: null,
+    connectionCheckedAt: null,
+  })
   return config
 }
 
@@ -107,7 +140,13 @@ export const importComfyUIWorkflow = async (
   if (typeof body !== 'object' || body === null || !('config' in body) || !isConfig(body.config)) {
     throw new ApiError('protocol', 'Invalid ComfyUI workflow response')
   }
-  useComfyUI.setState({ ...body.config, loaded: true })
+  useComfyUI.setState({
+    ...body.config,
+    loaded: true,
+    connectionStatus: 'idle',
+    connectionError: null,
+    connectionCheckedAt: null,
+  })
   return body.config
 }
 
@@ -117,6 +156,40 @@ export const deleteComfyUIWorkflow = async (id: string) => {
   )
   useComfyUI.setState({ ...config, loaded: true })
   return config
+}
+
+export const checkComfyUIConnection = async () => {
+  if (useComfyUI.getState().connectionStatus === 'checking') {
+    return
+  }
+  const requestedBaseUrl = useComfyUI.getState().baseUrl
+  useComfyUI.setState({ connectionStatus: 'checking', connectionError: null })
+  let checkedAt = Date.now()
+  try {
+    const response = await request(STATUS_URL, { method: 'GET' })
+    const body: unknown = await response.json().catch(() => null)
+    if (!isConnectionStatus(body)) {
+      throw new ApiError('protocol', 'Invalid ComfyUI connection response')
+    }
+    if (useComfyUI.getState().baseUrl !== requestedBaseUrl || body.baseUrl !== requestedBaseUrl) {
+      return
+    }
+    checkedAt = body.checkedAt
+    useComfyUI.setState({
+      connectionStatus: body.connected ? 'connected' : 'disconnected',
+      connectionError: body.connected ? null : (body.error ?? null),
+      connectionCheckedAt: checkedAt,
+    })
+  } catch (error) {
+    if (useComfyUI.getState().baseUrl !== requestedBaseUrl) {
+      return
+    }
+    useComfyUI.setState({
+      connectionStatus: 'disconnected',
+      connectionError: error instanceof Error ? error.message : String(error),
+      connectionCheckedAt: checkedAt,
+    })
+  }
 }
 
 const headerValue = (value: string | null, fallback: string) => {

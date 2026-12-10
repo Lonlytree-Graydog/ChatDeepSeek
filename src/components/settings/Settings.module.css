@@ -457,6 +457,51 @@
   line-height: 18px;
 }
 
+.comfyUITitleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.comfyUIStatus {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  cursor: default;
+}
+
+.comfyUIStatusDot {
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background-color: var(--dsw-alias-label-caption);
+}
+
+.comfyUIStatusConnected .comfyUIStatusDot {
+  background-color: var(--dsw-static-green-500);
+}
+
+.comfyUIStatusDisconnected {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.comfyUIStatusDisconnected .comfyUIStatusDot {
+  background-color: currentColor;
+}
+
+.comfyUIStatusChecking .comfyUIStatusDot {
+  background-color: var(--dsw-alias-brand-primary);
+}
+
 .comfyUIForm {
   display: flex;
   flex-direction: column;

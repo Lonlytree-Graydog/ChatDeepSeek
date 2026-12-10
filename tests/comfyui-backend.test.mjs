@@ -30,6 +30,11 @@ test('generates an image through the isolated ComfyUI adapter', async (t) => {
       )
       return
     }
+    if (request.url === '/system_stats') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ system: { os: 'test' }, devices: [] }))
+      return
+    }
     if (request.url === '/history/comfy-prompt-1') {
       response.writeHead(200, { 'Content-Type': 'application/json' })
       response.end(
@@ -75,6 +80,11 @@ test('generates an image through the isolated ComfyUI adapter', async (t) => {
     body: JSON.stringify({ baseUrl: comfyUrl }),
   })
   assert.equal(saved.status, 200)
+  const connection = await fetch(`${origin}/api/media/comfyui/status`)
+  assert.equal(connection.status, 200)
+  const connectionBody = await connection.json()
+  assert.equal(connectionBody.connected, true)
+  assert.equal(connectionBody.baseUrl, comfyUrl)
 
   const workflow = {
     3: {
@@ -224,4 +234,10 @@ test('rejects only when ComfyUI returns actual node errors', async (t) => {
   assert.match(body.error.message, /Prompt outputs failed validation/)
   assert.match(body.error.message, /node 6: Required input is missing: text: required/)
   assert.equal(historyRequests, 0)
+
+  const connection = await fetch(`${origin}/api/media/comfyui/status`)
+  assert.equal(connection.status, 200)
+  const connectionBody = await connection.json()
+  assert.equal(connectionBody.connected, false)
+  assert.match(connectionBody.error, /HTTP 404/)
 })

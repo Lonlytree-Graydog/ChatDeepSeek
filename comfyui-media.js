@@ -5,6 +5,7 @@ import path from 'node:path'
 const COMFYUI_PATH = '/api/media/comfyui'
 const COMFYUI_WORKFLOWS_PATH = `${COMFYUI_PATH}/workflows`
 const COMFYUI_GENERATE_PATH = `${COMFYUI_PATH}/generate`
+const COMFYUI_STATUS_PATH = `${COMFYUI_PATH}/status`
 const DEFAULT_BASE_URL = 'http://127.0.0.1:8188'
 const MAX_JSON_BODY = 4 * 1024 * 1024
 const MAX_RESPONSE_JSON_BYTES = 2 * 1024 * 1024
@@ -13,6 +14,7 @@ const MAX_PROMPT_LENGTH = 20_000
 const MAX_WORKFLOWS = 50
 const GENERATION_TIMEOUT = 10 * 60_000
 const POLL_INTERVAL = 1_000
+const CONNECTION_TIMEOUT = 5_000
 
 class ComfyUIRequestError extends Error {
   constructor(status, message, code = 'comfyui_error') {
@@ -249,6 +251,43 @@ const workflowValidationMessage = (payload) => {
     }
   }
   return details.join('; ') || 'ComfyUI rejected the workflow'
+}
+
+const checkConnection = async (baseUrl) => {
+  const controller = new AbortController()
+  const timeout = setTimeout(() => controller.abort(), CONNECTION_TIMEOUT)
+  try {
+    const response = await fetch(endpoint(baseUrl, 'system_stats'), {
+      signal: controller.signal,
+    })
+    if (!response.ok) {
+      return {
+        connected: false,
+        error: `ComfyUI connection check returned HTTP ${response.status}`,
+      }
+    }
+    const stats = await readJsonResponse(response)
+    if (!isRecord(stats?.system) || !Array.isArray(stats?.devices)) {
+      return {
+        connected: false,
+        error: 'The configured address did not return ComfyUI system statistics',
+      }
+    }
+    return { connected: true }
+  } catch (error) {
+    if (controller.signal.aborted) {
+      return {
+        connected: false,
+        error: 'ComfyUI did not respond before the connection check timed out',
+      }
+    }
+    return {
+      connected: false,
+      error: error instanceof Error ? error.message : 'Unable to reach ComfyUI',
+    }
+  } finally {
+    clearTimeout(timeout)
+  }
 }
 
 const executionMessage = (entry) => {
@@ -697,6 +736,22 @@ export const createComfyUIMediaAdapter = ({ dataDir }) => {
         }
         response.setHeader('Allow', 'GET, POST')
         sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+        return
+      }
+
+      if (url.pathname === COMFYUI_STATUS_PATH) {
+        if (request.method !== 'GET') {
+          response.setHeader('Allow', 'GET')
+          sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+          return
+        }
+        const config = await readConfig()
+        const status = await checkConnection(config.baseUrl)
+        sendJson(response, 200, {
+          ...status,
+          baseUrl: config.baseUrl,
+          checkedAt: Date.now(),
+        })
         return
       }
 
