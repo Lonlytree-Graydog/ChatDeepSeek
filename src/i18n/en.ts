@@ -192,6 +192,9 @@ export const en = {
   helpApiTitle: 'API and model settings',
   helpApiBody:
     'The DeepSeek API Key, media provider APIs, and ComfyUI are under Models & chat. Keys stay in the local backend. Media providers support models, default sizes, audio and video formats, video duration, available voices, and a default voice. ComfyUI has its own section below the existing providers and currently supports text-to-image only.',
+  helpComfyUITitle: 'ComfyUI setup',
+  helpComfyUIBody:
+    'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'Files and media',
   helpFilesBody:
     'PDF, Word, PowerPoint, and Excel files are parsed in the cloud through the DeepSeek Files API. Generate 1–4 independent images or videos at once; successful results appear in the conversation and are saved automatically to the media library.',

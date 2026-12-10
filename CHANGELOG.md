@@ -2,11 +2,16 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 0.9.0 - 2026-12-10
+
 - Added an isolated ComfyUI compatibility layer with configurable local URL and API-format workflow import. ComfyUI appears as a fixed image provider and currently supports text-to-image only.
 - Fixed successful ComfyUI submissions being shown as rejected when ComfyUI returned an empty `node_errors` object.
 - Added a live ComfyUI connection indicator based on `/system_stats` and stable saved/connection feedback in Settings.
 - Hid image size and generation count controls for ComfyUI so output dimensions and batch behavior follow the imported workflow.
 - Changed the ComfyUI address field to a saved read-only row with an explicit edit action.
+- Expanded the in-app Help page with ComfyUI address, connection status, workflow import, and text-to-image behavior.
 
 ## 0.8.12 - 2026-12-07
 

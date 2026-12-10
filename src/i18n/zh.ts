@@ -182,6 +182,9 @@ export const zh = {
   helpApiTitle: 'API 与模型配置',
   helpApiBody:
     'DeepSeek API Key、媒体厂商 API 和 ComfyUI 都位于“模型与对话”。API Key 只保存在本地后端。编辑媒体厂商时，可以配置模型、默认尺寸、音频格式、视频格式与时长、可用音色和默认音色；ComfyUI 在现有媒体厂商下方单独配置，目前仅支持文生图。',
+  helpComfyUITitle: 'ComfyUI 配置',
+  helpComfyUIBody:
+    'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件与媒体生成',
   helpFilesBody:
     'PDF、Word、PPT 和 Excel 通过 DeepSeek Files API 云端解析。图片和视频可一次生成 1–4 个独立结果；成功结果会显示在对话中并自动保存到媒体库。',
