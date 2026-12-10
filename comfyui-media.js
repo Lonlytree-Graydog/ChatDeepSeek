@@ -192,22 +192,60 @@ const errorMessage = async (response) => {
   return text || response.statusText || 'ComfyUI request failed'
 }
 
+const hasStructuredValue = (value) => {
+  if (Array.isArray(value)) {
+    return value.length > 0
+  }
+  if (isRecord(value)) {
+    return Object.keys(value).length > 0
+  }
+  if (typeof value === 'string') {
+    return value.trim().length > 0
+  }
+  return Boolean(value)
+}
+
+const errorText = (value) => {
+  if (typeof value === 'string') {
+    return value.trim()
+  }
+  if (Array.isArray(value)) {
+    return value.map(errorText).filter(Boolean).join('; ')
+  }
+  if (!isRecord(value)) {
+    return ''
+  }
+  const parts = []
+  const message = typeof value.message === 'string' ? value.message.trim() : ''
+  if (message) {
+    parts.push(message)
+  }
+  if (
+    typeof value.details === 'string' &&
+    value.details.trim() &&
+    value.details.trim() !== message
+  ) {
+    parts.push(value.details.trim())
+  }
+  if (Array.isArray(value.errors)) {
+    const nested = errorText(value.errors)
+    if (nested) {
+      parts.push(nested)
+    }
+  }
+  return parts.join(': ')
+}
+
 const workflowValidationMessage = (payload) => {
   const details = []
-  if (typeof payload?.error?.message === 'string') {
-    details.push(payload.error.message)
-  } else if (typeof payload?.error === 'string') {
-    details.push(payload.error)
+  const topLevel = errorText(payload?.error)
+  if (topLevel) {
+    details.push(topLevel)
   }
   if (isRecord(payload?.node_errors)) {
     for (const [nodeId, value] of Object.entries(payload.node_errors)) {
-      const error =
-        Array.isArray(value?.errors) && typeof value.errors[0]?.message === 'string'
-          ? value.errors[0].message
-          : typeof value?.errors === 'string'
-            ? value.errors
-            : 'invalid node'
-      details.push(`node ${nodeId}: ${error}`)
+      const message = errorText(value?.errors ?? value) || 'invalid node'
+      details.push(`node ${nodeId}: ${message}`)
     }
   }
   return details.join('; ') || 'ComfyUI rejected the workflow'
@@ -554,14 +592,27 @@ export const createComfyUIMediaAdapter = ({ dataDir }) => {
         signal: controller.signal,
       })
       const submitted = await readJsonResponse(submit)
-      if (!submit.ok || submitted?.error || submitted?.node_errors) {
+      if (
+        !submit.ok ||
+        hasStructuredValue(submitted?.error) ||
+        hasStructuredValue(submitted?.node_errors)
+      ) {
         throw new ComfyUIRequestError(
           submit.ok ? 400 : submit.status,
           workflowValidationMessage(submitted),
           'comfyui_workflow_rejected'
         )
       }
-      promptId = typeof submitted?.prompt_id === 'string' ? submitted.prompt_id : promptId
+      const acceptedPromptId =
+        typeof submitted?.prompt_id === 'string' ? submitted.prompt_id.trim() : ''
+      if (!acceptedPromptId) {
+        throw new ComfyUIRequestError(
+          502,
+          'ComfyUI accepted the request without returning a prompt ID',
+          'invalid_comfyui_response'
+        )
+      }
+      promptId = acceptedPromptId
 
       for (;;) {
         await wait(POLL_INTERVAL, controller.signal)
