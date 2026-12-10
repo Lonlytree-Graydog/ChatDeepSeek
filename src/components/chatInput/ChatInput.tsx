@@ -249,8 +249,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             kind: 'image',
             providerId: COMFYUI_PROVIDER_ID,
             model: workflow.id,
-            count: mediaCount,
-            size: mediaImageSize,
+            count: 1,
             prompt,
           })
         ) {

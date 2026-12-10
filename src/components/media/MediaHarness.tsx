@@ -270,7 +270,7 @@ export const MediaHarness = () => {
               setMediaModel(value)
             }}
           />
-          {(mode === 'image' || mode === 'video') && (selectedProvider || comfySelected) ? (
+          {(mode === 'image' || mode === 'video') && selectedProvider ? (
             <Select
               value={selectedSize}
               ariaLabel={t('mediaResolution')}
@@ -306,7 +306,7 @@ export const MediaHarness = () => {
               onChange={setMediaVoice}
             />
           ) : null}
-          {mode === 'image' || mode === 'video' ? (
+          {!comfySelected && (mode === 'image' || mode === 'video') ? (
             <Select
               value={String(mediaCount)}
               ariaLabel={t(mode === 'image' ? 'mediaImageCount' : 'mediaVideoCount')}
