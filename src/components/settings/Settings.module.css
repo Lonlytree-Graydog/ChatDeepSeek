@@ -104,6 +104,27 @@
   line-height: 22px;
 }
 
+.labelWithAccessory {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.greetingRefresh {
+  flex-shrink: 0;
+}
+
+.greetingRefreshSpinning svg {
+  animation: greeting-refresh-spin 0.8s linear infinite;
+}
+
+@keyframes greeting-refresh-spin {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
 .uploadButton {
   padding: 0 13px;
 }
@@ -1250,6 +1271,12 @@
 
   .cellButton svg {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .greetingRefreshSpinning svg {
+    animation: none;
   }
 }
 

@@ -152,10 +152,13 @@ const readGreetingMessage = async (
   return sanitizeGreetingText(text)
 }
 
-const generateGreeting = async (context: GreetingContext) => {
+const generateGreeting = async (
+  context: GreetingContext,
+  preserveOnFailure = false
+): Promise<boolean> => {
   const key = requestKey(context)
   if (attemptedKey === key || activeRequest?.key === key) {
-    return
+    return false
   }
   attemptedKey = key
   const controller = new AbortController()
@@ -166,15 +169,18 @@ const generateGreeting = async (context: GreetingContext) => {
     const text = await readGreetingMessage(context, controller)
     const current = currentGreetingContext()
     if (
+      activeRequest?.controller !== controller ||
       !useSettings.getState().aiGreetingEnabled ||
       !useSettings.getState().apiKeyConfigured ||
       requestKey(current) !== key
     ) {
-      return
+      return false
     }
     if (!text) {
-      adoptGreeting(null, context)
-      return
+      if (!preserveOnFailure) {
+        adoptGreeting(null, context)
+      }
+      return false
     }
     writeStoredGreeting({
       version: 1,
@@ -184,21 +190,39 @@ const generateGreeting = async (context: GreetingContext) => {
       generatedAt: Date.now(),
     })
     adoptGreeting(text, context)
+    return true
   } catch {
     const current = currentGreetingContext()
     if (
+      activeRequest?.controller === controller &&
       requestKey(current) === key &&
       useSettings.getState().aiGreetingEnabled &&
-      useSettings.getState().apiKeyConfigured
+      useSettings.getState().apiKeyConfigured &&
+      !preserveOnFailure
     ) {
       adoptGreeting(null, context)
     }
+    return false
   } finally {
     clearTimeout(timeout)
     if (activeRequest?.controller === controller) {
       activeRequest = null
     }
   }
+}
+
+/** 忽略当前时段缓存并重新请求；失败时保留当前文案。 */
+export const regenerateGreeting = async (): Promise<boolean> => {
+  const state = useSettings.getState()
+  if (!state.aiGreetingEnabled || !state.apiKeyConfigured) {
+    return false
+  }
+  const context = currentGreetingContext()
+  abortActiveRequest()
+  attemptedKey = null
+  const generated = await generateGreeting(context, true)
+  scheduleBoundary()
+  return generated
 }
 
 const scheduleBoundary = () => {
