@@ -54,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.1-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.1-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.2-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.2-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 

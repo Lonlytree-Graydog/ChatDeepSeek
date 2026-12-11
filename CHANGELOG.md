@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 0.9.2 - 2026-12-11
+
 - Added a concise ComfyUI test-provider setup and safety guide to both READMEs.
 - Added an optional 10–20 character AI greeting that follows four daily time periods, caches one phrase per period, crossfades when it changes, and can be regenerated manually in Settings.
 - Added a global text-chat prompt with a dedicated editor, applying it to later requests and context-usage estimates.
