@@ -135,7 +135,7 @@ export const en = {
   settingsLocationRegion: 'Select country or region',
   settingsAiGreeting: 'AI greeting',
   settingsAiGreetingDescription:
-    'Creates a greeting of up to 20 characters from the time, season, and holidays, then caches it for the next period',
+    'Creates a 10–20 character greeting from the time, season, and holidays, then caches it for the next period',
   settingsAiGreetingConfirmTitle: 'Turn on AI greetings?',
   settingsAiGreetingConfirmDescription:
     'While the app is open, it can generate one greeting in each of four periods around 08:00, 12:00, 18:00, and 22:00. Up to four automatic requests are sent per day; manual refreshes send extra requests, and either may incur API charges.',

@@ -128,7 +128,7 @@ export const zh = {
   settingsLocationCity: '请选择市',
   settingsLocationRegion: '请选择国家或地区',
   settingsAiGreeting: 'AI 问候语',
-  settingsAiGreetingDescription: '结合时间、季节与节日生成不超过 20 字的问候语，并缓存到下一时段',
+  settingsAiGreetingDescription: '结合时间、季节与节日生成 10–20 字的问候语，并缓存到下一时段',
   settingsAiGreetingConfirmTitle: '开启 AI 问候语？',
   settingsAiGreetingConfirmDescription:
     '应用开启期间会在 08:00、12:00、18:00、22:00 所在的四个时段各生成一次问候语。生成通过 DeepSeek API 完成，每天最多自动发起 4 次请求；手动刷新会产生额外请求，可能产生 API 费用。',

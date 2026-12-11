@@ -35,12 +35,14 @@ test('uses four daily greeting slots and anchors the late slot across midnight',
   assert.equal(late.nextChangeAt, at(12, 8).getTime())
 })
 
-test('sanitizes one-line greetings and rejects more than 20 visible characters', () => {
+test('sanitizes one-line greetings and enforces 10–20 visible characters', () => {
   assert.equal(
     sanitizeGreetingText('“下午好，\n今天也一起完成点什么。”'),
     '下午好， 今天也一起完成点什么。'
   )
-  assert.equal(sanitizeGreetingText('1. 早上好'), '早上好')
+  assert.equal(sanitizeGreetingText('1. 早上好'), null)
+  assert.equal(sanitizeGreetingText('一二三四五六七八九'), null)
+  assert.equal(sanitizeGreetingText('一二三四五六七八九十'), '一二三四五六七八九十')
   assert.equal(
     sanitizeGreetingText('一二三四五六七八九十一二三四五六七八九十'),
     '一二三四五六七八九十一二三四五六七八九十'
@@ -63,6 +65,14 @@ test('accepts only greeting caches for the current slot, identity, and text limi
   )
   assert.equal(parseStoredGreeting(raw, '2026-12-11T18:00:evening', 'zh-CN|CN/440000/440300'), null)
   assert.equal(parseStoredGreeting(raw, '2026-12-11T12:00:noon', 'en-US|'), null)
+  assert.equal(
+    parseStoredGreeting(
+      raw.replace('中午好，记得先休息一下。', '中午好'),
+      '2026-12-11T12:00:noon',
+      'zh-CN|CN/440000/440300'
+    ),
+    null
+  )
   assert.equal(parseStoredGreeting('{broken', '2026-12-11T12:00:noon', 'zh-CN|'), null)
 })
 

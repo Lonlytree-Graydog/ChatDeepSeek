@@ -29,7 +29,7 @@ const GREETING_TIMEOUT = 12_000
 const GREETING_SYSTEM_PROMPT = `你是 ChatDeepSeek 的欢迎语生成器。
 只输出一句自然、友善、简洁的欢迎语，不要解释、标题、引号、Markdown 或换行。
 结合用户给出的当前时间、日期、地区和可能的季节或节日；只有确定时才提及节日，不能编造。
-问候语不得超过 20 个可见字符（含标点）。使用用户指定的语言。`
+问候语必须为 10 至 20 个可见字符（含标点）。使用用户指定的语言。`
 
 const locationIdentity = (location: UserLocation | null) =>
   [location?.region ?? '', location?.province ?? '', location?.city ?? ''].join('/')

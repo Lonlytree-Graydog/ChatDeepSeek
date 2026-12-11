@@ -1,4 +1,5 @@
 export const AI_GREETING_CACHE_KEY = 'chat-demo:ai-greeting-cache'
+export const MIN_GREETING_CHARACTERS = 10
 export const MAX_GREETING_CHARACTERS = 20
 
 export type GreetingPeriod = 'morning' | 'noon' | 'evening' | 'late'
@@ -79,7 +80,7 @@ const graphemeCount = (text: string): number => {
 
 /**
  * 问候语只展示单句话：移除列表符号、成对引号和换行。
- * 超过 20 个可见字符时返回 null，由界面回退到默认文案，避免截断语义。
+ * 少于 10 个或多于 20 个可见字符时返回 null，由界面回退到默认文案。
  */
 export const sanitizeGreetingText = (value: string): string | null => {
   const normalized = value
@@ -90,7 +91,8 @@ export const sanitizeGreetingText = (value: string): string | null => {
     .replace(/^[“”"'「」‘’]+|[“”"'「」‘’]+$/gu, '')
     .trim()
 
-  if (!normalized || graphemeCount(normalized) > MAX_GREETING_CHARACTERS) {
+  const length = graphemeCount(normalized)
+  if (length < MIN_GREETING_CHARACTERS || length > MAX_GREETING_CHARACTERS) {
     return null
   }
   return normalized
