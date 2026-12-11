@@ -1001,6 +1001,16 @@
   background-color: var(--dsw-specific-login-input);
 }
 
+.apiKeyActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.apiKeyDelete {
+  color: var(--dsw-alias-state-error-primary);
+}
+
 .apiKeyMask {
   min-width: 0;
   overflow: hidden;

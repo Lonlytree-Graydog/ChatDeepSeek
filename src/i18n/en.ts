@@ -223,7 +223,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation. Chat uses DeepSeek; media generation uses providers configured under Models & chat. The ring between the media library and Send shows context usage and compacts earlier turns at 80%. Press Enter to send and Shift+Enter for a new line.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'The DeepSeek API Key, AI greeting, global prompt, media provider APIs, and ComfyUI are under Models & chat. Keys stay in the local backend. Media providers support models, default sizes, audio and video formats, video duration, available voices, and a default voice. ComfyUI has its own section below the existing providers and currently supports text-to-image only.',
+    'The DeepSeek API Key, AI greeting, global prompt, media provider APIs, and ComfyUI are under Models & chat. Keys stay in the local backend, and a saved DeepSeek key can be edited or deleted directly. Media providers support models, default sizes, audio and video formats, video duration, available voices, and a default voice. ComfyUI has its own section below the existing providers and currently supports text-to-image only.',
   helpPersonalizationTitle: 'Greetings and global prompt',
   helpPersonalizationBody:
     'Both are under Models & chat. The optional AI greeting generates a 10–20 character phrase in each period around 08:00, 12:00, 18:00, and 22:00 and caches it for that period; the refresh button regenerates it and may send an extra request. Edit the global prompt in its own dialog to apply it to later text requests and context usage.',
@@ -403,6 +403,9 @@ export const en = {
   avatarMenuSettingsDialogThemeSelectSystemOption: 'System',
   apiKeyStart: 'Enter an API Key (saved by the local backend)',
   apiKeyEdit: 'Edit API Key',
+  apiKeyDelete: 'Delete API Key',
+  apiKeyDeleting: 'Deleting API Key',
+  apiKeyDeleteFailed: 'Unable to delete the API Key. Please try again.',
   apiKeyPlaceholder: 'Enter API Key',
   apiKeyVerifying: 'Verifying...',
   confirm: 'Confirm',

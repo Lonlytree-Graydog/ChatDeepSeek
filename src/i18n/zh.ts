@@ -212,7 +212,7 @@ export const zh = {
     '输入框底部可切换对话、生成图片、音频或视频。对话使用 DeepSeek；媒体生成使用“模型与对话”中配置的厂商。媒体库与发送按钮之间的圆环显示上下文占用，达到 80% 时自动压缩较早对话。按 Enter 发送，按 Shift+Enter 换行。',
   helpApiTitle: 'API 与模型配置',
   helpApiBody:
-    'DeepSeek API Key、AI 问候语、全局提示词、媒体厂商 API 和 ComfyUI 都位于“模型与对话”。API Key 只保存在本地后端。编辑媒体厂商时，可以配置模型、默认尺寸、音频格式、视频格式与时长、可用音色和默认音色；ComfyUI 在现有媒体厂商下方单独配置，目前仅支持文生图。',
+    'DeepSeek API Key、AI 问候语、全局提示词、媒体厂商 API 和 ComfyUI 都位于“模型与对话”。API Key 只保存在本地后端，已保存后可编辑或直接删除。编辑媒体厂商时，可以配置模型、默认尺寸、音频格式、视频格式与时长、可用音色和默认音色；ComfyUI 在现有媒体厂商下方单独配置，目前仅支持文生图。',
   helpPersonalizationTitle: '问候语与全局提示词',
   helpPersonalizationBody:
     '两项都位于“模型与对话”。AI 问候语默认关闭，开启后会在 08:00、12:00、18:00、22:00 四个时段各生成一句 10–20 字的问候语并按当前时段缓存，标题右侧按钮可重新生成，可能产生额外 API 费用。全局提示词通过“编辑”在独立弹窗中修改，保存后作用于后续文本请求并计入上下文用量。',
@@ -383,6 +383,9 @@ export const zh = {
   avatarMenuSettingsDialogThemeSelectSystemOption: '跟随系统',
   apiKeyStart: '输入 API Key（保存在本地后端）',
   apiKeyEdit: '修改 API Key',
+  apiKeyDelete: '删除 API Key',
+  apiKeyDeleting: '正在删除 API Key',
+  apiKeyDeleteFailed: '删除 API Key 失败，请重试',
   apiKeyPlaceholder: '请输入 API Key',
   apiKeyVerifying: '正在验证...',
   confirm: '确定',

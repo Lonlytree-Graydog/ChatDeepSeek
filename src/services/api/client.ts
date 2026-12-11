@@ -108,6 +108,15 @@ export const getApiKeyStatus = async (signal?: AbortSignal): Promise<boolean> =>
   )
 }
 
+/** 删除本地后端保存的 DeepSeek API Key，返回删除后是否仍有可用 Key。 */
+export const deleteApiKey = async (signal?: AbortSignal): Promise<boolean> => {
+  const response = await request(API_KEY_SETTINGS_URL, { method: 'DELETE', signal })
+  const body: unknown = await response.json().catch(() => null)
+  return (
+    typeof body === 'object' && body !== null && 'configured' in body && body.configured === true
+  )
+}
+
 /**
  * POST /anthropic/v1/files 上传附件（不设过期时间，会话里的历史附件一直可用）。
  * purpose 为 null 时不传该字段（图片）；purpose 必须排在 file 之前。

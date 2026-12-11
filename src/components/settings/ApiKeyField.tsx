@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { IconEditOutline16 } from '../base/icons.js'
-import { useSettings } from '../../services/settings.js'
+import { IconEditOutline16, IconTrashOutline16 } from '../base/icons.js'
+import { deleteApiKey } from '../../services/api/client.js'
+import { setApiKeyConfigured, useSettings } from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
 import { IconButton } from '../base/IconButton.js'
 import { useApiKeyForm } from './useApiKeyForm.js'
@@ -9,10 +10,41 @@ import styles from './Settings.module.css'
 
 /** API Key 的编辑状态：输入框与移动端底部的「确定」按钮共用 */
 export const useApiKeyEditor = () => {
+  const t = useTranslate()
   const configured = useSettings((state) => state.apiKeyConfigured)
   const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
   const form = useApiKeyForm(() => setEditing(false))
-  return { configured, editing, setEditing, form, showInput: !configured || editing }
+  const { reset } = form
+
+  const remove = async () => {
+    if (deleting) {
+      return
+    }
+    setDeleting(true)
+    setDeleteError(null)
+    try {
+      setApiKeyConfigured(await deleteApiKey())
+      reset()
+      setEditing(false)
+    } catch {
+      setDeleteError(t('apiKeyDeleteFailed'))
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  return {
+    configured,
+    editing,
+    setEditing,
+    deleting,
+    deleteError,
+    remove,
+    form,
+    showInput: !configured || editing,
+  }
 }
 
 type ApiKeyEditor = ReturnType<typeof useApiKeyEditor>
@@ -21,7 +53,7 @@ type ApiKeyEditor = ReturnType<typeof useApiKeyEditor>
 export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
   const t = useTranslate()
   const isMobile = useIsMobile()
-  const { configured, editing, setEditing, form, showInput } = editor
+  const { configured, editing, setEditing, deleting, deleteError, remove, form, showInput } = editor
 
   return (
     <div className={styles.cell}>
@@ -30,12 +62,23 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
         {configured && !editing ? (
           <div className={styles.apiKeySaved}>
             <span className={styles.apiKeyMask}>********</span>
-            <IconButton
-              tone="primary"
-              icon={<IconEditOutline16 />}
-              tooltip={t('apiKeyEdit')}
-              onClick={() => setEditing(true)}
-            />
+            <div className={styles.apiKeyActions}>
+              <IconButton
+                tone="primary"
+                icon={<IconEditOutline16 />}
+                tooltip={t('apiKeyEdit')}
+                disabled={deleting}
+                onClick={() => setEditing(true)}
+              />
+              <IconButton
+                tone="primary"
+                className={styles.apiKeyDelete}
+                icon={<IconTrashOutline16 />}
+                tooltip={deleting ? t('apiKeyDeleting') : t('apiKeyDelete')}
+                disabled={deleting}
+                onClick={() => void remove()}
+              />
+            </div>
           </div>
         ) : (
           <div className={styles.apiKeyInput}>
@@ -77,6 +120,7 @@ export const ApiKeyField = ({ editor }: { editor: ApiKeyEditor }) => {
             ) : null}
           </div>
         )}
+        {deleteError ? <div className={styles.error}>{deleteError}</div> : null}
         {showInput && form.error ? <div className={styles.error}>{form.error}</div> : null}
       </div>
     </div>

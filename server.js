@@ -139,6 +139,15 @@ const saveApiKey = async (apiKey) => {
   await writeStoredConfig({ ...config, apiKey })
 }
 
+const deleteStoredApiKey = async () => {
+  const config = await readStoredConfig()
+  if (!Object.hasOwn(config, 'apiKey')) {
+    return
+  }
+  delete config.apiKey
+  await writeStoredConfig(config)
+}
+
 const verifyApiKey = async (apiKey) => {
   try {
     const response = await fetch(`${runtime.upstreamOrigin}/models`, {
@@ -170,8 +179,15 @@ const handleApiKey = async (request, response) => {
     })
     return
   }
+  if (request.method === 'DELETE') {
+    await deleteStoredApiKey()
+    sendJson(response, 200, {
+      configured: Boolean(await readApiKey()),
+    })
+    return
+  }
   if (request.method !== 'POST') {
-    response.setHeader('Allow', 'GET, POST')
+    response.setHeader('Allow', 'GET, POST, DELETE')
     sendError(response, 405, 'Method not allowed', 'method_not_allowed')
     return
   }
