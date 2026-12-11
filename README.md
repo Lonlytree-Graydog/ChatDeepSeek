@@ -71,6 +71,9 @@ In Settings → Models & chat → ComfyUI compatibility layer, save a trusted lo
 
 - Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. Conversation menus include Rename, Pin/Unpin, Multi-select, and Delete. Multi-select supports bulk pin, unpin, select-all, and permanent deletion. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
+- Enable an optional 10–20 character AI greeting for the four daily periods around 08:00, 12:00, 18:00, and 22:00. The current period is cached, can be regenerated from Settings, and clearly notes that API requests may incur charges.
+- Configure a global text-chat prompt in a dedicated editor. It is appended to later text requests and included in context-usage estimates without affecting media generation or AI greetings.
+- Edit or directly delete the saved DeepSeek API Key under Models & chat. Deleting it immediately returns to an empty key field without removing conversations, media-provider credentials, or other settings.
 - Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
 - Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
 - Use the experimental ComfyUI text-to-image provider after configuring it under Models & chat; see [ComfyUI test provider](#comfyui-test-provider).
@@ -91,13 +94,15 @@ In Settings → Models & chat → ComfyUI compatibility layer, save a trusted lo
 - Generated HTML blocks include a sandboxed preview mode, and a collapsible right-side rail shows user questions with click-to-jump navigation.
 - Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
 - Settings are grouped into appearance, models and chat, shortcuts, context, data and storage, help, and about. The configurable `Ctrl+Alt` shortcut cycles input modes. Media provider APIs live under Models & chat; the Context dashboard shows window occupancy, composition, recent requests, and compaction status; media library display preferences live under Appearance.
-- A Help section summarizes quick start, API configuration, file/media features, keyboard shortcuts, and data storage.
+- A Help section summarizes quick start, API configuration, personalization, file/media features, keyboard shortcuts, and data storage.
 - Image size, audio format, video duration/format, and default voice are provider settings. GLM-compatible hosts default to `wav` and `female`; other OpenAI-compatible hosts default to `mp3` and `alloy`.
 - Audio providers can define a list of available voices. The composer harness lets users switch the voice for each generation, while the selected voice is recorded with the saved result.
 
 ## Data and storage
 
 The API key is stored only by the local backend in `.data/settings.json` or supplied through `DEEPSEEK_API_KEY`; it is not written to browser storage. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content through the local backend to DeepSeek.
+
+The saved DeepSeek API Key can be edited or deleted from Models & chat. Deleting it removes only the stored key from the local backend and does not remove conversations, media-provider credentials, or other settings; a `DEEPSEEK_API_KEY` environment fallback is not modified.
 
 The experimental ComfyUI URL and imported API workflows are stored separately in the data directory's `comfyui.json`, isolated from the existing media provider configuration. Text-to-image jobs are submitted to the configured ComfyUI service by the local backend.
 
