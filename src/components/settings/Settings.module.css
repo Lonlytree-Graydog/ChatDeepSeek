@@ -268,24 +268,66 @@
 }
 
 .promptCell {
-  align-items: flex-start;
+  align-items: center;
 }
 
-.promptEditor {
+.promptCell .description {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.promptAction {
   display: flex;
-  flex: 0 1 420px;
+  flex: 0 1 240px;
+  align-items: center;
+  gap: 8px;
+  width: min(240px, 46%);
+  min-width: 180px;
+}
+
+.promptSummary {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.promptSummaryEmpty {
+  color: var(--dsw-alias-label-caption);
+}
+
+.promptEditButton {
+  flex-shrink: 0;
+}
+
+.promptDialog {
+  width: 560px;
+}
+
+.promptDialogBody {
+  display: flex;
   flex-direction: column;
-  gap: 4px;
-  width: min(420px, 65%);
-  min-width: 240px;
+  gap: 8px;
+}
+
+.promptDialogDescription {
+  margin: 0 0 4px;
+  color: var(--dsw-alias-label-secondary);
+  line-height: 20px;
 }
 
 .promptInput {
   box-sizing: border-box;
   width: 100%;
-  min-height: 64px;
-  max-height: 160px;
-  padding: 9px 12px;
+  min-height: 220px;
+  max-height: min(42vh, 340px);
+  padding: 12px 14px;
   resize: vertical;
   border: 1px solid var(--dsw-alias-border-l2);
   border-radius: 14px;
@@ -293,7 +335,7 @@
   color: var(--dsw-alias-label-primary);
   font: inherit;
   font-size: 14px;
-  line-height: 20px;
+  line-height: 22px;
   outline: none;
   caret-color: var(--dsw-alias-brand-text);
   transition: border-color var(--ds-transition-duration) var(--ds-ease-in-out);
@@ -1069,14 +1111,26 @@
     justify-content: flex-start;
   }
 
-  .promptEditor {
+  .promptAction {
     flex-basis: auto;
     width: 100%;
+    max-width: none;
     min-width: 0;
   }
 
+  .promptCell .description {
+    overflow: visible;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  .promptSummary {
+    text-align: left;
+  }
+
   .promptInput {
-    min-height: 88px;
+    min-height: 200px;
+    max-height: 36vh;
   }
 
   .cellButton {

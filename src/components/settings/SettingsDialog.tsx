@@ -493,34 +493,87 @@ const AiGreetingSetting = () => {
 const GlobalChatPromptSetting = () => {
   const t = useTranslate()
   const prompt = useSettings((state) => state.globalChatPrompt)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(prompt)
+  const summary = prompt.replace(/\s+/g, ' ').trim()
+
+  const openEditor = () => {
+    setDraft(prompt)
+    setEditing(true)
+  }
 
   return (
-    <SettingCell
-      className={styles.promptCell}
-      label={t('settingsGlobalChatPrompt')}
-      description={t('settingsGlobalChatPromptDescription')}
-      status={null}
-      action={
-        <div className={styles.promptEditor}>
+    <>
+      <SettingCell
+        className={styles.promptCell}
+        label={t('settingsGlobalChatPrompt')}
+        description={t('settingsGlobalChatPromptDescription')}
+        status={null}
+        action={
+          <div className={styles.promptAction}>
+            <span
+              className={clsx(styles.promptSummary, !summary && styles.promptSummaryEmpty)}
+              title={summary || undefined}
+            >
+              {summary || t('settingsGlobalChatPromptEmpty')}
+            </span>
+            <Button
+              variant="outlined"
+              size="m"
+              className={styles.promptEditButton}
+              onClick={openEditor}
+            >
+              {t('edit')}
+            </Button>
+          </div>
+        }
+      />
+      {editing ? (
+        <Modal
+          title={t('settingsGlobalChatPromptEditTitle')}
+          closable
+          className={styles.promptDialog}
+          mainClassName={styles.promptDialogBody}
+          onClose={() => setEditing(false)}
+          footer={
+            <>
+              <Button variant="outlined" size="m" onClick={() => setEditing(false)}>
+                {t('cancel')}
+              </Button>
+              <Button
+                size="m"
+                onClick={() => {
+                  setGlobalChatPrompt(draft)
+                  setEditing(false)
+                }}
+              >
+                {t('save')}
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.promptDialogDescription}>
+            {t('settingsGlobalChatPromptDescription')}
+          </p>
           <textarea
             className={styles.promptInput}
             aria-label={t('settingsGlobalChatPrompt')}
             placeholder={t('settingsGlobalChatPromptPlaceholder')}
             maxLength={MAX_GLOBAL_CHAT_PROMPT_LENGTH}
-            rows={2}
             spellCheck={false}
-            value={prompt}
-            onChange={(event) => setGlobalChatPrompt(event.target.value)}
+            value={draft}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
           />
           <span className={styles.promptCount} aria-hidden="true">
             {t('settingsGlobalChatPromptCount', {
-              count: prompt.length,
+              count: draft.length,
               max: MAX_GLOBAL_CHAT_PROMPT_LENGTH,
             })}
           </span>
-        </div>
-      }
-    />
+        </Modal>
+      ) : null}
+    </>
   )
 }
 

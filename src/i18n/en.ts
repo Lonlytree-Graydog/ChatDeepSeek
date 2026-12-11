@@ -140,10 +140,11 @@ export const en = {
   settingsAiGreetingConfirmDescription:
     'While the app is open, it can generate one greeting in each of four periods around 08:00, 12:00, 18:00, and 22:00. Generation uses the DeepSeek API, sends at most four requests per day, and may incur API charges.',
   settingsGlobalChatPrompt: 'Global prompt',
-  settingsGlobalChatPromptDescription:
-    'Added to the system prompt for later text requests and included in context usage',
+  settingsGlobalChatPromptDescription: 'Added to text requests and context usage',
   settingsGlobalChatPromptPlaceholder: 'For example: lead with the conclusion, then explain why',
   settingsGlobalChatPromptCount: '{count} / {max}',
+  settingsGlobalChatPromptEditTitle: 'Edit global prompt',
+  settingsGlobalChatPromptEmpty: 'Not set',
   settingsDocumentParseMode: 'Document parsing mode',
   settingsDocumentParseModeDescription:
     'Used for PDF, Word, PowerPoint, and Excel cloud parsing. Changes apply to new uploads and retries.',

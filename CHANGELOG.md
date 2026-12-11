@@ -4,7 +4,7 @@
 
 - Added a concise ComfyUI test-provider setup and safety guide to both READMEs.
 - Added an optional AI greeting that follows four daily time periods, caches one short phrase per period, and crossfades when the phrase changes.
-- Added a global text-chat prompt setting that applies to later requests and is included in context-usage estimates.
+- Added a global text-chat prompt with a dedicated editor, applying it to later requests and context-usage estimates.
 
 ## 0.9.1 - 2026-12-10
 

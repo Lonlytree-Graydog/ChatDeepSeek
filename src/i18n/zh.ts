@@ -133,9 +133,11 @@ export const zh = {
   settingsAiGreetingConfirmDescription:
     '应用开启期间会在 08:00、12:00、18:00、22:00 所在的四个时段各生成一次问候语。生成通过 DeepSeek API 完成，每天最多发起 4 次请求，可能产生 API 费用。',
   settingsGlobalChatPrompt: '全局提示词',
-  settingsGlobalChatPromptDescription: '自动追加到后续文本请求的系统提示词中，并计入上下文用量',
+  settingsGlobalChatPromptDescription: '每次请求自动附加，并计入上下文用量',
   settingsGlobalChatPromptPlaceholder: '例如：回答时先给结论，再解释原因',
   settingsGlobalChatPromptCount: '{count} / {max}',
+  settingsGlobalChatPromptEditTitle: '编辑全局提示词',
+  settingsGlobalChatPromptEmpty: '未设置',
   settingsDocumentParseMode: '文档解析模式',
   settingsDocumentParseModeDescription:
     '用于 PDF、Word、PPT、Excel 的云端解析，切换后对新上传或重试生效',
