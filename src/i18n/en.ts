@@ -133,6 +133,17 @@ export const en = {
   settingsLocationProvince: 'Select province/region',
   settingsLocationCity: 'Select city',
   settingsLocationRegion: 'Select country or region',
+  settingsAiGreeting: 'AI greeting',
+  settingsAiGreetingDescription:
+    'Creates a greeting of up to 20 characters from the time, season, and holidays, then caches it for the next period',
+  settingsAiGreetingConfirmTitle: 'Turn on AI greetings?',
+  settingsAiGreetingConfirmDescription:
+    'While the app is open, it can generate one greeting in each of four periods around 08:00, 12:00, 18:00, and 22:00. Generation uses the DeepSeek API, sends at most four requests per day, and may incur API charges.',
+  settingsGlobalChatPrompt: 'Global prompt',
+  settingsGlobalChatPromptDescription:
+    'Added to the system prompt for later text requests and included in context usage',
+  settingsGlobalChatPromptPlaceholder: 'For example: lead with the conclusion, then explain why',
+  settingsGlobalChatPromptCount: '{count} / {max}',
   settingsDocumentParseMode: 'Document parsing mode',
   settingsDocumentParseModeDescription:
     'Used for PDF, Word, PowerPoint, and Excel cloud parsing. Changes apply to new uploads and retries.',
@@ -161,7 +172,7 @@ export const en = {
   shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'Text chat',
   settingsTextChatDescription:
-    'Streaming replies and document parsing use the DeepSeek API. The API Key stays in the local backend.',
+    'Streaming replies, the global prompt, and document parsing use the DeepSeek API. The API Key stays in the local backend.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',

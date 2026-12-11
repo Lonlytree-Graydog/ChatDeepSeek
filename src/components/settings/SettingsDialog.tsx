@@ -26,8 +26,10 @@ import { desktopBridge, type DesktopAppInfo } from '../../services/desktop.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setAiGreetingEnabled,
   setContextRingShowsValue,
   setDocumentParseMode,
+  setGlobalChatPrompt,
   setMediaLabelsExpanded,
   setLocale,
   setLocation,
@@ -37,10 +39,12 @@ import {
   type DocumentParseMode,
   type ThemePreference,
 } from '../../services/settings.js'
+import { MAX_GLOBAL_CHAT_PROMPT_LENGTH } from '../../services/chat/systemPrompt.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
+import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
@@ -151,6 +155,8 @@ const SettingsContent = () => {
                   </div>
                 </div>
                 <ApiKeyField editor={apiKeyEditor} />
+                <AiGreetingSetting />
+                <GlobalChatPromptSetting />
                 <DocumentParseModeSetting />
                 <LocationSetting />
                 {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
@@ -423,6 +429,96 @@ const MediaLibraryLabelsSetting = () => {
           ]}
           onChange={(value) => setMediaLabelsExpanded(value === 'expanded')}
         />
+      }
+    />
+  )
+}
+
+const AiGreetingSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.aiGreetingEnabled)
+  const [confirming, setConfirming] = useState(false)
+
+  return (
+    <>
+      <SettingCell
+        className={styles.switchCell}
+        label={t('settingsAiGreeting')}
+        description={t('settingsAiGreetingDescription')}
+        status={null}
+        action={
+          <div className={styles.switchField}>
+            <Switch
+              checked={enabled}
+              ariaLabel={t('settingsAiGreeting')}
+              onChange={(checked) => {
+                if (checked) {
+                  setConfirming(true)
+                } else {
+                  setAiGreetingEnabled(false)
+                }
+              }}
+            />
+          </div>
+        }
+      />
+      {confirming ? (
+        <Modal
+          title={t('settingsAiGreetingConfirmTitle')}
+          onClose={() => setConfirming(false)}
+          footer={
+            <>
+              <Button variant="outlined" size="m" onClick={() => setConfirming(false)}>
+                {t('cancel')}
+              </Button>
+              <Button
+                size="m"
+                onClick={() => {
+                  setConfirming(false)
+                  setAiGreetingEnabled(true)
+                }}
+              >
+                {t('confirm')}
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.confirmDescription}>{t('settingsAiGreetingConfirmDescription')}</p>
+        </Modal>
+      ) : null}
+    </>
+  )
+}
+
+const GlobalChatPromptSetting = () => {
+  const t = useTranslate()
+  const prompt = useSettings((state) => state.globalChatPrompt)
+
+  return (
+    <SettingCell
+      className={styles.promptCell}
+      label={t('settingsGlobalChatPrompt')}
+      description={t('settingsGlobalChatPromptDescription')}
+      status={null}
+      action={
+        <div className={styles.promptEditor}>
+          <textarea
+            className={styles.promptInput}
+            aria-label={t('settingsGlobalChatPrompt')}
+            placeholder={t('settingsGlobalChatPromptPlaceholder')}
+            maxLength={MAX_GLOBAL_CHAT_PROMPT_LENGTH}
+            rows={2}
+            spellCheck={false}
+            value={prompt}
+            onChange={(event) => setGlobalChatPrompt(event.target.value)}
+          />
+          <span className={styles.promptCount} aria-hidden="true">
+            {t('settingsGlobalChatPromptCount', {
+              count: prompt.length,
+              max: MAX_GLOBAL_CHAT_PROMPT_LENGTH,
+            })}
+          </span>
+        </div>
       }
     />
   )

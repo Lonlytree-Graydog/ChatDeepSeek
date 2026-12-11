@@ -127,6 +127,15 @@ export const zh = {
   settingsLocationProvince: '请选择省份/地区',
   settingsLocationCity: '请选择市',
   settingsLocationRegion: '请选择国家或地区',
+  settingsAiGreeting: 'AI 问候语',
+  settingsAiGreetingDescription: '结合时间、季节与节日生成不超过 20 字的问候语，并缓存到下一时段',
+  settingsAiGreetingConfirmTitle: '开启 AI 问候语？',
+  settingsAiGreetingConfirmDescription:
+    '应用开启期间会在 08:00、12:00、18:00、22:00 所在的四个时段各生成一次问候语。生成通过 DeepSeek API 完成，每天最多发起 4 次请求，可能产生 API 费用。',
+  settingsGlobalChatPrompt: '全局提示词',
+  settingsGlobalChatPromptDescription: '自动追加到后续文本请求的系统提示词中，并计入上下文用量',
+  settingsGlobalChatPromptPlaceholder: '例如：回答时先给结论，再解释原因',
+  settingsGlobalChatPromptCount: '{count} / {max}',
   settingsDocumentParseMode: '文档解析模式',
   settingsDocumentParseModeDescription:
     '用于 PDF、Word、PPT、Excel 的云端解析，切换后对新上传或重试生效',
@@ -153,7 +162,8 @@ export const zh = {
   settingsShortcutSaved: '快捷键已更新',
   shortcutModeSwitched: '已切换到{mode}',
   settingsTextChatTitle: '文本对话',
-  settingsTextChatDescription: 'DeepSeek API 提供流式回答与文档解析，API Key 仅保存在本地后端。',
+  settingsTextChatDescription:
+    'DeepSeek API 提供流式回答、全局提示词与文档解析，API Key 仅保存在本地后端。',
   contextUsageTitle: '上下文用量',
   contextUsageTooltip: '上下文 {percent}% · 约 {used} / {total} token。点击查看详情',
   contextUsageCompacting: '正在压缩较早对话 · 当前约 {percent}%',

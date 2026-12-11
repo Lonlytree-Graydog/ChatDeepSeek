@@ -32,13 +32,13 @@ import {
 } from './reply.js'
 import {
   AUTO_COMPACT_THRESHOLD,
-  DEEPSEEK_SYSTEM_PROMPT,
   buildLocalCompactionSummary,
   createCompaction,
   getContextUsage,
   planContextCompaction,
 } from './context.js'
 import { summarizeContextPlan } from './compact.js'
+import { composeChatSystemPrompt } from './systemPrompt.js'
 import {
   toSessionSummary,
   type AssistantMessage,
@@ -1360,12 +1360,13 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         updateReply(sessionId, reply)
         persist(sessionId)
         const currentSession = getSession(sessionId)
+        const systemPrompt = composeChatSystemPrompt(useSettings.getState().globalChatPrompt)
         const usage = getContextUsage({
           session: currentSession,
           history: prepared.history,
           draftText: prepared.question.content,
           draftFiles: prepared.question.files,
-          systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+          systemPrompt,
           latestReminder,
         })
         if (
@@ -1403,7 +1404,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
                 history: prepared.history,
                 draftText: prepared.question.content,
                 draftFiles: prepared.question.files,
-                systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+                systemPrompt,
                 latestReminder,
               })
               if (compactedUsage.promptTokens < usage.promptTokens) {
@@ -1434,7 +1435,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const events = streamMessage(
           {
             model: initial.model ?? MODEL,
-            system: DEEPSEEK_SYSTEM_PROMPT,
+            system: systemPrompt,
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,

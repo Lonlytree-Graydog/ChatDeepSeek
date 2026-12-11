@@ -14,15 +14,14 @@ import type {
   UserMessage,
 } from './types.js'
 
+export { DEEPSEEK_SYSTEM_PROMPT } from './systemPrompt.js'
+
 /** DeepSeek V4 系列共享的上下文容量；与 DSH 的 adapter 默认值一致。 */
 export const DEEPSEEK_CONTEXT_WINDOW = 1_000_000
 /** 达到 80% 时在下一次发送前自动压缩，给摘要请求和输出留出余量。 */
 export const AUTO_COMPACT_THRESHOLD = 0.8
 /** 最近对话按容量保留约 18%，其余较早轮次由检查点替代。 */
 export const AUTO_COMPACT_RETAIN_RATIO = 0.18
-/** 所有 DeepSeek 文本请求统一携带的助手身份说明。 */
-export const DEEPSEEK_SYSTEM_PROMPT = '该助手为DeepSeek，由深度求索公司创造。'
-
 const CJK_CHARACTER = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u
 const MESSAGE_OVERHEAD_TOKENS = 5
 const TOOL_ENVELOPE_TOKENS = 260

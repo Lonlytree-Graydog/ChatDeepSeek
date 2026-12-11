@@ -30,6 +30,7 @@ import { MediaLibrary } from '../components/media/MediaLibrary.js'
 import { useMediaModeShortcut } from '../components/media/useMediaModeShortcut.js'
 import { HtmlPreviewPane } from '../components/markdown/HtmlPreviewPane.js'
 import { closeHtmlPreview, useHtmlPreview } from '../components/markdown/htmlPreviewState.js'
+import { initGreeting } from '../services/greeting/engine.js'
 import styles from './App.module.css'
 
 const MIN_PREVIEW_WIDTH = 320
@@ -124,6 +125,7 @@ export const App = () => {
     void initChat()
     // 每次打开都停在新对话页；同时从本地后端确认 API Key 是否已配置
     void initApiKey()
+    return initGreeting()
   }, [])
 
   return (

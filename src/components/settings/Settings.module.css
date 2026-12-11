@@ -256,6 +256,70 @@
   max-width: 65%;
 }
 
+.switchCell {
+  align-items: center;
+}
+
+.switchField {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.promptCell {
+  align-items: flex-start;
+}
+
+.promptEditor {
+  display: flex;
+  flex: 0 1 420px;
+  flex-direction: column;
+  gap: 4px;
+  width: min(420px, 65%);
+  min-width: 240px;
+}
+
+.promptInput {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 64px;
+  max-height: 160px;
+  padding: 9px 12px;
+  resize: vertical;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background-color: var(--dsw-specific-input-major);
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+  font-size: 14px;
+  line-height: 20px;
+  outline: none;
+  caret-color: var(--dsw-alias-brand-text);
+  transition: border-color var(--ds-transition-duration) var(--ds-ease-in-out);
+
+  &:focus {
+    border-color: var(--dsw-alias-brand-primary);
+  }
+
+  &::placeholder {
+    color: var(--dsw-alias-label-caption);
+  }
+}
+
+.promptCount {
+  align-self: flex-end;
+  color: var(--dsw-alias-label-caption);
+  font-size: 11px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.confirmDescription {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
 .settingsGroupSecondary {
   margin-top: 18px;
   padding-top: 20px;
@@ -998,6 +1062,21 @@
   .settingsGroup .row > button {
     width: 100%;
     max-width: none;
+  }
+
+  .switchField {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .promptEditor {
+    flex-basis: auto;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .promptInput {
+    min-height: 88px;
   }
 
   .cellButton {

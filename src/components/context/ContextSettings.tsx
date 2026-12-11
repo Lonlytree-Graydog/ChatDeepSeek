@@ -4,7 +4,6 @@ import { getVisibleMessages } from '../../services/chat/branches.js'
 import {
   AUTO_COMPACT_THRESHOLD,
   DEEPSEEK_CONTEXT_WINDOW,
-  DEEPSEEK_SYSTEM_PROMPT,
   formatTokenCount,
   formatTokenExact,
   formatUsagePercent,
@@ -12,7 +11,9 @@ import {
   getContextUsageHistory,
   type ContextBreakdown,
 } from '../../services/chat/context.js'
+import { composeChatSystemPrompt } from '../../services/chat/systemPrompt.js'
 import { useChatStore } from '../../services/chat/store.js'
+import { useSettings } from '../../services/settings.js'
 import { ContextUsageRing } from './ContextUsageRing.js'
 import styles from './ContextSettings.module.css'
 
@@ -49,15 +50,17 @@ export const ContextSettings = () => {
   const compacting = useChatStore((state) =>
     state.activeId === null ? false : state.compacting[state.activeId] === true
   )
+  const globalChatPrompt = useSettings((state) => state.globalChatPrompt)
   const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
+  const systemPrompt = useMemo(() => composeChatSystemPrompt(globalChatPrompt), [globalChatPrompt])
   const usage = useMemo(
     () =>
       getContextUsage({
         session,
         history,
-        systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+        systemPrompt,
       }),
-    [history, session]
+    [history, session, systemPrompt]
   )
   const points = useMemo(() => getContextUsageHistory(history).slice(-10), [history])
   const percent = Math.min(100, usage.ratio * 100)

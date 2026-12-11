@@ -52,11 +52,11 @@ import { useMediaProviders } from '../../services/api/media.js'
 import { COMFYUI_PROVIDER_ID, useComfyUI } from '../../services/api/comfyui.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import {
-  DEEPSEEK_SYSTEM_PROMPT,
   formatTokenCount,
   formatUsagePercent,
   getContextUsage,
 } from '../../services/chat/context.js'
+import { composeChatSystemPrompt } from '../../services/chat/systemPrompt.js'
 import { ContextUsageRing } from '../context/ContextUsageRing.js'
 import styles from './ChatInput.module.css'
 
@@ -90,6 +90,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
   const search = useSettings((state) => state.search)
+  const globalChatPrompt = useSettings((state) => state.globalChatPrompt)
   const mediaMode = useMediaComposer((state) => state.mode)
   const mediaProviderId = useMediaComposer((state) => state.providerId)
   const mediaModel = useMediaComposer((state) => state.model)
@@ -112,6 +113,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const togglesRef = useRef<HTMLDivElement>(null)
   const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
+  const systemPrompt = useMemo(() => composeChatSystemPrompt(globalChatPrompt), [globalChatPrompt])
   const draftFiles = useMemo(
     () =>
       draft.attachments.map(({ id, file, isImage }) => ({
@@ -131,9 +133,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         history,
         draftText: text,
         draftFiles,
-        systemPrompt: DEEPSEEK_SYSTEM_PROMPT,
+        systemPrompt,
       }),
-    [draftFiles, history, session, text]
+    [draftFiles, history, session, systemPrompt, text]
   )
 
   useLayoutEffect(() => {
