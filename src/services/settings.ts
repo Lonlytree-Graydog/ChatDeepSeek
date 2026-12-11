@@ -17,7 +17,8 @@ export type DocumentParseMode = 'text_recognition' | 'rich_layout_recognition'
 
 /**
  * 本机设置，存 localStorage：语言、主题、位置、朗读音色、文档解析模式、
- * 快捷键、深度思考与智能搜索开关、侧边栏收起状态。API Key 只保存在本地后端。
+ * 快捷键、AI 问候语、全局提示词、深度思考与智能搜索开关、侧边栏收起状态。
+ * API Key 只保存在本地后端。
  */
 type Settings = {
   /** 由本地后端返回的配置状态 */
@@ -33,6 +34,8 @@ type Settings = {
   thinking: boolean
   search: boolean
   siderCollapsed: boolean
+  aiGreetingEnabled: boolean
+  globalChatPrompt: string
 }
 
 const KEYS = {
@@ -47,6 +50,8 @@ const KEYS = {
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
   siderCollapsed: 'chat-demo:sider-collapsed',
+  aiGreetingEnabled: 'chat-demo:ai-greeting-enabled',
+  globalChatPrompt: 'chat-demo:global-chat-prompt',
 } as const
 
 const LEGACY_API_KEY = 'chat-demo:api-key'
@@ -135,6 +140,8 @@ export const useSettings = create<Settings>(() => ({
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
+  aiGreetingEnabled: read(KEYS.aiGreetingEnabled) === 'true',
+  globalChatPrompt: read(KEYS.globalChatPrompt) ?? '',
 }))
 
 export const setLocale = (locale: Locale) => {
@@ -195,4 +202,14 @@ export const setSearch = (search: boolean) => {
 export const setSiderCollapsed = (siderCollapsed: boolean) => {
   write(KEYS.siderCollapsed, String(siderCollapsed))
   useSettings.setState({ siderCollapsed })
+}
+
+export const setAiGreetingEnabled = (aiGreetingEnabled: boolean) => {
+  write(KEYS.aiGreetingEnabled, String(aiGreetingEnabled))
+  useSettings.setState({ aiGreetingEnabled })
+}
+
+export const setGlobalChatPrompt = (globalChatPrompt: string) => {
+  write(KEYS.globalChatPrompt, globalChatPrompt)
+  useSettings.setState({ globalChatPrompt })
 }

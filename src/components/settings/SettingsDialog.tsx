@@ -10,6 +10,7 @@ import {
   IconInfoOutline16,
   IconKeyboardOutline16,
   IconLightOutline16,
+  IconRefreshOutline16,
   IconSettingsOutline16,
   IconThinkOutline16,
   IconUploadOutline14,
@@ -26,8 +27,10 @@ import { desktopBridge, type DesktopAppInfo } from '../../services/desktop.js'
 import { regionCodes, getRegionName, provinces } from '../../services/location.js'
 import {
   isChineseBrowser,
+  setAiGreetingEnabled,
   setContextRingShowsValue,
   setDocumentParseMode,
+  setGlobalChatPrompt,
   setMediaLabelsExpanded,
   setLocale,
   setLocation,
@@ -37,10 +40,14 @@ import {
   type DocumentParseMode,
   type ThemePreference,
 } from '../../services/settings.js'
+import { MAX_GLOBAL_CHAT_PROMPT_LENGTH } from '../../services/chat/systemPrompt.js'
+import { regenerateGreeting } from '../../services/greeting/engine.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
+import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import { Select } from '../base/Select.js'
+import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
@@ -151,6 +158,8 @@ const SettingsContent = () => {
                   </div>
                 </div>
                 <ApiKeyField editor={apiKeyEditor} />
+                <AiGreetingSetting />
+                <GlobalChatPromptSetting />
                 <DocumentParseModeSetting />
                 <LocationSetting />
                 {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
@@ -425,6 +434,181 @@ const MediaLibraryLabelsSetting = () => {
         />
       }
     />
+  )
+}
+
+const AiGreetingSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.aiGreetingEnabled)
+  const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
+  const [confirming, setConfirming] = useState(false)
+  const [refreshing, setRefreshing] = useState(false)
+  const refreshTooltip = refreshing
+    ? t('settingsAiGreetingRefreshing')
+    : !enabled
+      ? t('settingsAiGreetingRefreshEnable')
+      : !apiKeyConfigured
+        ? t('settingsAiGreetingRefreshNeedsKey')
+        : t('settingsAiGreetingRefresh')
+
+  const refresh = async () => {
+    if (refreshing || !enabled || !apiKeyConfigured) {
+      return
+    }
+    setRefreshing(true)
+    const generated = await regenerateGreeting()
+    setRefreshing(false)
+    showToast({
+      key: generated ? 'settingsAiGreetingRefreshed' : 'settingsAiGreetingRefreshFailed',
+      type: generated ? undefined : 'error',
+    })
+  }
+
+  return (
+    <>
+      <SettingCell
+        className={styles.switchCell}
+        label={t('settingsAiGreeting')}
+        labelTrailing={
+          <IconButton
+            size="xs"
+            className={clsx(styles.greetingRefresh, refreshing && styles.greetingRefreshSpinning)}
+            icon={<IconRefreshOutline16 />}
+            tooltip={refreshTooltip}
+            disabled={!enabled || !apiKeyConfigured || refreshing}
+            onClick={() => void refresh()}
+          />
+        }
+        description={t('settingsAiGreetingDescription')}
+        status={null}
+        action={
+          <div className={styles.switchField}>
+            <Switch
+              checked={enabled}
+              ariaLabel={t('settingsAiGreeting')}
+              onChange={(checked) => {
+                if (checked) {
+                  setConfirming(true)
+                } else {
+                  setAiGreetingEnabled(false)
+                }
+              }}
+            />
+          </div>
+        }
+      />
+      {confirming ? (
+        <Modal
+          title={t('settingsAiGreetingConfirmTitle')}
+          onClose={() => setConfirming(false)}
+          footer={
+            <>
+              <Button variant="outlined" size="m" onClick={() => setConfirming(false)}>
+                {t('cancel')}
+              </Button>
+              <Button
+                size="m"
+                onClick={() => {
+                  setConfirming(false)
+                  setAiGreetingEnabled(true)
+                }}
+              >
+                {t('confirm')}
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.confirmDescription}>{t('settingsAiGreetingConfirmDescription')}</p>
+        </Modal>
+      ) : null}
+    </>
+  )
+}
+
+const GlobalChatPromptSetting = () => {
+  const t = useTranslate()
+  const prompt = useSettings((state) => state.globalChatPrompt)
+  const [editing, setEditing] = useState(false)
+  const [draft, setDraft] = useState(prompt)
+  const summary = prompt.replace(/\s+/g, ' ').trim()
+
+  const openEditor = () => {
+    setDraft(prompt)
+    setEditing(true)
+  }
+
+  return (
+    <>
+      <SettingCell
+        className={styles.promptCell}
+        label={t('settingsGlobalChatPrompt')}
+        description={t('settingsGlobalChatPromptDescription')}
+        status={null}
+        action={
+          <div className={styles.promptAction}>
+            <span
+              className={clsx(styles.promptSummary, !summary && styles.promptSummaryEmpty)}
+              title={summary || undefined}
+            >
+              {summary || t('settingsGlobalChatPromptEmpty')}
+            </span>
+            <Button
+              variant="outlined"
+              size="m"
+              className={styles.promptEditButton}
+              onClick={openEditor}
+            >
+              {t('edit')}
+            </Button>
+          </div>
+        }
+      />
+      {editing ? (
+        <Modal
+          title={t('settingsGlobalChatPromptEditTitle')}
+          closable
+          className={styles.promptDialog}
+          mainClassName={styles.promptDialogBody}
+          onClose={() => setEditing(false)}
+          footer={
+            <>
+              <Button variant="outlined" size="m" onClick={() => setEditing(false)}>
+                {t('cancel')}
+              </Button>
+              <Button
+                size="m"
+                onClick={() => {
+                  setGlobalChatPrompt(draft)
+                  setEditing(false)
+                }}
+              >
+                {t('save')}
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.promptDialogDescription}>
+            {t('settingsGlobalChatPromptDescription')}
+          </p>
+          <textarea
+            className={styles.promptInput}
+            aria-label={t('settingsGlobalChatPrompt')}
+            placeholder={t('settingsGlobalChatPromptPlaceholder')}
+            maxLength={MAX_GLOBAL_CHAT_PROMPT_LENGTH}
+            spellCheck={false}
+            value={draft}
+            autoFocus
+            onChange={(event) => setDraft(event.target.value)}
+          />
+          <span className={styles.promptCount} aria-hidden="true">
+            {t('settingsGlobalChatPromptCount', {
+              count: draft.length,
+              max: MAX_GLOBAL_CHAT_PROMPT_LENGTH,
+            })}
+          </span>
+        </Modal>
+      ) : null}
+    </>
   )
 }
 
@@ -792,12 +976,14 @@ const errorStatus = (key: TranslationKey, error: unknown): Status => ({
 
 const SettingCell = ({
   label,
+  labelTrailing,
   description,
   status,
   action,
   className,
 }: {
   label: string
+  labelTrailing?: ReactNode
   description?: string
   status: Status
   action: ReactNode
@@ -807,7 +993,10 @@ const SettingCell = ({
   return (
     <div className={clsx(styles.cell, styles.row, className)}>
       <div className={styles.text}>
-        <div className={styles.label}>{label}</div>
+        <div className={clsx(styles.label, labelTrailing && styles.labelWithAccessory)}>
+          <span>{label}</span>
+          {labelTrailing}
+        </div>
         {status || description ? (
           <div className={clsx(styles.description, status?.error && styles.error)}>
             {status
