@@ -6,6 +6,7 @@ export const HelpSettings = () => {
   const sections = [
     ['helpQuickStartTitle', 'helpQuickStartBody'],
     ['helpApiTitle', 'helpApiBody'],
+    ['helpPersonalizationTitle', 'helpPersonalizationBody'],
     ['helpComfyUITitle', 'helpComfyUIBody'],
     ['helpFilesTitle', 'helpFilesBody'],
     ['helpShortcutsTitle', 'helpShortcutsBody'],
