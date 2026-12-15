@@ -2,13 +2,14 @@
 
 ## Unreleased
 
-- Fixed sticky code-block headers overlapping content in Markdown reply previews by moving the side-pane inset inside the rendered Markdown.
-- Added an off-by-default Collapse thinking by default switch above Show replies as files; it hides collapsible reasoning by default while keeping the title available for expansion.
-- Updated runtime rendering dependencies to fixed versions, added static security headers, and changed unversioned file-preview assets to revalidate instead of using immutable caching.
+- No unreleased changes.
 
 ## 0.9.7 - 2026-12-15
 
 - Clarified Help and both READMEs for always-collapsed reply files, model-generated titles, same-name Markdown downloads, and in-pane HTML previews.
+- Added an off-by-default Collapse thinking by default switch above Show replies as files; it hides collapsible reasoning by default while keeping the title available for expansion.
+- Fixed sticky code-block headers overlapping content in Markdown reply previews by moving the side-pane inset inside the rendered Markdown.
+- Updated runtime rendering dependencies to fixed versions, added static security headers, and changed unversioned file-preview assets to revalidate instead of using immutable caching.
 
 ## 0.9.6 - 2026-12-15
 
