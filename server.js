@@ -59,6 +59,12 @@ const MIME_TYPES = {
   '.wasm': 'application/wasm',
 }
 
+const STATIC_SECURITY_HEADERS = {
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+}
+
 const HOP_BY_HOP_HEADERS = new Set([
   'connection',
   'keep-alive',
@@ -1341,10 +1347,11 @@ const serveStatic = async (request, response, url) => {
   }
 
   response.writeHead(200, {
+    ...STATIC_SECURITY_HEADERS,
     'Content-Type': MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
-    'Cache-Control': file.endsWith('index.html')
-      ? 'no-cache'
-      : 'public, max-age=31536000, immutable',
+    'Cache-Control': url.pathname.startsWith('/static/')
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
   })
   if (request.method === 'HEAD') {
     response.end()

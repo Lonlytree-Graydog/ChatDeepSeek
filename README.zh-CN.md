@@ -110,6 +110,12 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 
 当前不开放 SVG 渲染、可编辑 Office 文档、Office 宏格式、RTF/OpenDocument、电子书、压缩包及其他专业格式。导入的历史附件如果没有保存本机原件，可以保留文件信息，但无法预览。
 
+## 安全与稳定性
+
+桌面窗口启用上下文隔离和渲染沙箱并禁用 Node；权限只开放本地音频与全屏，外部导航仅以 HTTP/HTTPS 交给系统浏览器。附件预览使用本地原件，HTML 预览在无应用同源权限的沙箱中运行。静态页面与资源设置抑制类型嗅探、引用来源和框架嵌入的安全响应头；带哈希资源长期缓存，未带版本的文件预览 Worker 与运行时每次重新验证。
+
+会进入应用产物的渲染库（KaTeX、Mermaid、DOMPurify、lodash-es）已更新到安全版本。自动依赖审计仍会报告 `electron-builder` 的 `tar`、`glob`、`minimatch` 传递告警；这些工具不会进入安装目录，修复需要跨主版本覆盖，因此暂不强制升级，待打包器上游兼容版本发布后处理。
+
 ## 数据
 
 API Key 只由本地后端保存在 `.data/settings.json`，或通过 `DEEPSEEK_API_KEY` 环境变量提供，不写入浏览器存储。其他设置保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话、上传附件和使用语音功能时，相应内容会经本地后端提交给 DeepSeek。

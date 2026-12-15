@@ -262,7 +262,7 @@ export const zh = {
     'Ctrl+Alt：切换输入模式（可在“快捷键”中修改）\nCtrl K：搜索对话\nEnter：发送\nShift+Enter：换行\nEsc：关闭当前弹窗或图片预览',
   helpDataTitle: '数据与更新',
   helpDataBody:
-    '数据默认保存在 %APPDATA%\\ChatDeepSeek，可在“数据与存储”查看或修改。选择空目录后会一键复制当前数据并自动重启；原目录会保留。',
+    '数据默认保存在 %APPDATA%\\ChatDeepSeek，可在“数据与存储”查看或修改；迁移会复制当前数据并保留原目录。附件预览不再次上传，网页预览在无应用同源权限的沙箱中运行。',
   settingsDataLocation: '数据保存位置',
   settingsDataLocationDescription: '对话、附件、设置和 API Key 都保存在这里',
   settingsDataLocationBrowser: '浏览器版由站点存储管理，桌面版可更改保存位置',

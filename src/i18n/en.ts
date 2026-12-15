@@ -277,7 +277,7 @@ export const en = {
     'Ctrl+Alt: switch input mode (change it under Shortcuts)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
   helpDataTitle: 'Data and updates',
   helpDataBody:
-    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage. Selecting an empty folder copies the current data and restarts the app automatically; the original folder is kept.',
+    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage; migration copies current data and keeps the original folder. Attachment previews are not uploaded again, and HTML previews run in a sandbox without app-origin access.',
   settingsDataLocation: 'Data location',
   settingsDataLocationDescription: 'Chats, attachments, settings, and the API Key are stored here',
   settingsDataLocationBrowser:

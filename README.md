@@ -110,6 +110,12 @@ Click a sent attachment to open a read-only preview beside the conversation. The
 
 The preview scope intentionally excludes SVG rendering, editable Office documents, Office macro formats, RTF/OpenDocument, ebooks, archives, and other specialist formats. An imported attachment without a locally stored original can show its file details but cannot be previewed.
 
+## Security and stability
+
+The desktop window uses context isolation and renderer sandboxing with Node disabled. Permissions are limited to local audio and fullscreen, and external navigation is passed to the system browser only for HTTP/HTTPS URLs. Attachment previews use local originals, and HTML previews run in a sandbox without app-origin access. Static pages and assets set headers against MIME sniffing, referrer leakage, and framing; hashed assets stay immutable-cached, while unversioned file-preview Workers and runtimes revalidate on every load.
+
+Rendering libraries shipped into the app (KaTeX, Mermaid, DOMPurify, and lodash-es) have been updated to fixed versions. Automated dependency audit still reports `tar`, `glob`, and `minimatch` advisories through the build-only `electron-builder` toolchain. Those tools are not installed with the app, and the required fixes cross major versions, so they are tracked rather than force-overridden until compatible builder releases are available.
+
 ## Data and storage
 
 The API key is stored only by the local backend in `.data/settings.json` or supplied through `DEEPSEEK_API_KEY`; it is not written to browser storage. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content through the local backend to DeepSeek.
