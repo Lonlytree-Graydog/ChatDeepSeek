@@ -77,6 +77,34 @@ export const en = {
   htmlDownload: 'Download',
   htmlResizeSplit: 'Resize the chat and preview panes',
   htmlGenerating: 'Available after generation finishes',
+  filePreviewPanelLabel: 'Read-only preview of {name}',
+  filePreviewResizeSplit: 'Resize the chat and file preview panes',
+  filePreviewReadOnly: 'Read only',
+  filePreviewLoading: 'Reading file',
+  filePreviewLoadingBody:
+    'The file is processed on this device and is not uploaded again for preview.',
+  filePreviewUnsupportedTitle: 'Preview is not available for this file',
+  filePreviewUnsupportedBody:
+    'This version supports PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, and source views for common text and code files. Images keep their existing enlarged viewer. SVG, ebooks, archives, and other formats are not included. Office files can still be uploaded and used in chat.',
+  filePreviewTooLargeTitle: 'This file is too large to preview',
+  filePreviewTooLargeBody:
+    '{type} previews are limited to {size} MB to avoid excessive memory use. Open this file in another application; the original file is unchanged.',
+  filePreviewTextType: 'Text',
+  filePreviewOfficeType: 'Office',
+  filePreviewMissingTitle: 'The original file is not available locally',
+  filePreviewMissingBody:
+    'An imported history may contain file details without the original data, so it cannot be previewed here.',
+  filePreviewReadFailedTitle: 'Unable to read this file',
+  filePreviewReadFailedBody:
+    'The local file is temporarily unavailable. Close the preview and try again.',
+  filePreviewDocumentFailedTitle: 'Unable to display this document',
+  filePreviewDocumentFailedBody:
+    'The file may be damaged, password-protected, or use a layout the previewer cannot handle yet. It can still be used as a chat attachment.',
+  filePreviewTextFailedTitle: 'Unable to display this text',
+  filePreviewTextFailedBody:
+    'The file may use an unsupported encoding or contain binary data. UTF-8, UTF-16, and GB18030 are recognized.',
+  filePreviewTextEncoding: 'Text encoding: {encoding}',
+  filePreviewTextLabel: 'Text content of {name}',
   messageNavigatorLabel: 'Question navigator',
   toolSearchIntro: 'Searching for',
   messageSearching: 'Searching...',
@@ -232,7 +260,7 @@ export const en = {
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'Files and media',
   helpFilesBody:
-    'PDF, Word, PowerPoint, and Excel files are parsed in the cloud through the DeepSeek Files API. Generate 1–4 independent images or videos at once; successful results appear in the conversation and are saved automatically to the media library.',
+    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files can be clicked to open a read-only preview on this device beside the chat; common text and code files open as source. PDF and Office previews are limited to 32 MB and text previews to 2 MB, without uploading the file again. Complex Office layouts may shift with available fonts or features. Encrypted or damaged files, SVG, ebooks, archives, and other formats are outside the current preview scope. Images keep their existing enlarged viewer. PDF, Word, PowerPoint, and Excel files can still be submitted to the DeepSeek Files API for cloud parsing. Generate 1–4 independent images or videos at once; successful results appear in the conversation and are saved automatically to the media library.',
   helpShortcutsTitle: 'Keyboard shortcuts',
   helpShortcutsBody:
     'Ctrl+Alt: switch input mode (change it under Shortcuts)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',

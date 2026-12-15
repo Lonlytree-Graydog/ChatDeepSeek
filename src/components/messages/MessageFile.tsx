@@ -7,13 +7,18 @@ import type { FileAttachment } from '../../services/chat/types.js'
 import { IconPhotoErrorFill20, IconRefreshOutline16 } from '../base/icons.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ZoomablePreview } from '../base/ZoomablePreview.js'
+import { openFilePreview } from '../filePreview/filePreviewState.js'
 import { FileCard } from '../files/FileCard.js'
 import styles from './MessageFile.module.css'
 
 /** 原件从 IndexedDB 读出并生成本地地址；undefined 表示加载中，null 表示原件缺失。 */
-const useFileUrl = (id: string) => {
+const useFileUrl = (id: string, enabled: boolean) => {
   const [fileUrl, setFileUrl] = useState<{ id: string; url: string | null } | null>(null)
   useEffect(() => {
+    if (!enabled) {
+      setFileUrl({ id, url: null })
+      return
+    }
     let objectUrl: string | null = null
     let cancelled = false
     loadFile(id).then((blob) => {
@@ -28,7 +33,7 @@ const useFileUrl = (id: string) => {
         URL.revokeObjectURL(objectUrl)
       }
     }
-  }, [id])
+  }, [enabled, id])
   return fileUrl?.id === id ? fileUrl.url : undefined
 }
 
@@ -57,7 +62,7 @@ export const MessageFile = ({
   onRetry: (() => void) | null
 }) => {
   const t = useTranslate()
-  const url = useFileUrl(file.id)
+  const url = useFileUrl(file.id, file.isImage)
   const [failedUrl, setFailedUrl] = useState<string | null>(null)
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const upload = useUploadState(file)
@@ -177,7 +182,7 @@ export const MessageFile = ({
       status={uploading ? 'uploading' : failed ? 'error' : 'done'}
       error={errorText}
       onRetry={retry ?? undefined}
-      onOpen={url && !upload ? () => window.open(url, '_blank', 'noreferrer') : undefined}
+      onOpen={!upload ? () => openFilePreview(file) : undefined}
     />
   )
 }

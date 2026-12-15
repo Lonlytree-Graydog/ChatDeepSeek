@@ -98,6 +98,16 @@ In Settings → Models & chat → ComfyUI compatibility layer, save a trusted lo
 - Image size, audio format, video duration/format, and default voice are provider settings. GLM-compatible hosts default to `wav` and `female`; other OpenAI-compatible hosts default to `mp3` and `alloy`.
 - Audio providers can define a list of available voices. The composer harness lets users switch the voice for each generation, while the selected voice is recorded with the saved result.
 
+## File preview
+
+Click a sent attachment to open a read-only preview beside the conversation. The preview reads the original file already stored on this device; it does not upload the file again or change its contents.
+
+- **PDF and Office:** PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX are supported up to 32 MB. Office files are rendered by open-source browser engines and may show font substitutions or layout differences for complex documents. Password-protected, damaged, or unsupported layouts fail inside the preview pane without interrupting the chat.
+- **Text and code:** Common plain-text and source-code files open as text for UTF-8, UTF-16, and GB18030 input up to 2 MB. HTML is shown as source and is not executed.
+- **Images:** Uploaded images keep the existing full-screen viewer with zoom, pan, and rotation.
+
+The preview scope intentionally excludes SVG rendering, editable Office documents, Office macro formats, RTF/OpenDocument, ebooks, archives, and other specialist formats. An imported attachment without a locally stored original can show its file details but cannot be previewed.
+
 ## Data and storage
 
 The API key is stored only by the local backend in `.data/settings.json` or supplied through `DEEPSEEK_API_KEY`; it is not written to browser storage. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content through the local backend to DeepSeek.

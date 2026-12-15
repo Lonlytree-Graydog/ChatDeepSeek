@@ -89,10 +89,21 @@ export const createConfig = ({
           to: 'deepseek-icon.png',
           toType: 'file',
         },
+        {
+          from: path.resolve(root, 'public', 'file-viewer'),
+          to: 'file-viewer',
+        },
       ],
     }),
   ],
   performance: { hints: false },
+  ignoreWarnings: [
+    {
+      // PDF.js 发布包在内部隔离的兼容层里保留了动态 require；实际 Worker 与资源均自托管。
+      module: /renderer-pdf[\\/]dist[\\/]vendor[\\/]pdfjs[\\/].*[\\/]pdf\.mjs$/,
+      message: /Critical dependency: the request of a dependency is an expression/,
+    },
+  ],
   devServer: {
     port: 8090,
     proxy: [

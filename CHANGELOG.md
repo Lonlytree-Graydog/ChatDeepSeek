@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Added a read-only file preview pane for PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX attachments, plus UTF-8, UTF-16, and GB18030 text and source-code files. Previews run locally, keep image lightboxes unchanged, and explain size, missing-original, unsupported-format, and rendering failures.
 
 ## 0.9.2 - 2026-12-11
 

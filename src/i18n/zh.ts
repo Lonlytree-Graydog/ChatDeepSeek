@@ -73,6 +73,31 @@ export const zh = {
   htmlDownload: '下载',
   htmlResizeSplit: '拖动调整聊天区与预览区宽度',
   htmlGenerating: '内容生成完成后可用',
+  filePreviewPanelLabel: '{name} 的只读预览',
+  filePreviewResizeSplit: '拖动调整聊天区与文件预览区宽度',
+  filePreviewReadOnly: '只读',
+  filePreviewLoading: '正在读取文件',
+  filePreviewLoadingBody: '文件只在本机处理，不会为了预览重新上传。',
+  filePreviewUnsupportedTitle: '暂不支持预览此文件',
+  filePreviewUnsupportedBody:
+    '当前支持 PDF、DOC/DOCX、XLS/XLSX、PPT/PPTX，以及常见文本和代码文件的源码查看。图片继续使用放大阅读；SVG、电子书、压缩包和其他格式暂不支持。Office 文件仍可上传并用于对话。',
+  filePreviewTooLargeTitle: '文件过大，未打开预览',
+  filePreviewTooLargeBody:
+    '{type}预览上限为 {size} MB。为避免占用过多内存，此文件需要在其他应用中打开，原文件不受影响。',
+  filePreviewTextType: '文本',
+  filePreviewOfficeType: 'Office',
+  filePreviewMissingTitle: '本地没有文件原件',
+  filePreviewMissingBody: '导入的历史记录可能只保留文件信息，因此无法在本机预览。',
+  filePreviewReadFailedTitle: '无法读取文件',
+  filePreviewReadFailedBody: '本地文件暂时不可用，请关闭预览后重试。',
+  filePreviewDocumentFailedTitle: '无法显示此文档',
+  filePreviewDocumentFailedBody:
+    '文件可能已损坏、受到密码保护，或包含预览器尚不能处理的版式。它仍可作为附件用于对话。',
+  filePreviewTextFailedTitle: '无法显示文本',
+  filePreviewTextFailedBody:
+    '文件可能使用了不支持的编码，或实际包含二进制内容。目前可识别 UTF-8、UTF-16 和 GB18030。',
+  filePreviewTextEncoding: '文字编码：{encoding}',
+  filePreviewTextLabel: '{name} 的文本内容',
   messageNavigatorLabel: '用户提问导航',
   toolSearchIntro: '搜索',
   messageSearching: '搜索中...',
@@ -221,7 +246,7 @@ export const zh = {
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件与媒体生成',
   helpFilesBody:
-    'PDF、Word、PPT 和 Excel 通过 DeepSeek Files API 云端解析。图片和视频可一次生成 1–4 个独立结果；成功结果会显示在对话中并自动保存到媒体库。',
+    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可点击，在本机右侧只读预览；常见文本与代码文件以源码查看。PDF/Office 预览上限 32 MB，文本 2 MB，不会为了预览再次上传文件。复杂办公文件可能因字体或功能不同而改变版式；加密、损坏、SVG、电子书、压缩包和其他格式不在当前预览范围内。图片继续使用原有放大阅读。PDF、Word、PPT 和 Excel 仍可提交给 DeepSeek Files API 云端解析。图片和视频可一次生成 1–4 个独立结果；成功结果会显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
   helpShortcutsBody:
     'Ctrl+Alt：切换输入模式（可在“快捷键”中修改）\nCtrl K：搜索对话\nEnter：发送\nShift+Enter：换行\nEsc：关闭当前弹窗或图片预览',
