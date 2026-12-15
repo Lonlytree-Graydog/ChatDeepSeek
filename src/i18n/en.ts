@@ -267,7 +267,7 @@ export const en = {
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason. Turn on Show replies as files to display completed replies as Markdown files that open in the right pane. You can also turn on Model-generated reply titles to request an extra DeepSeek title for newly completed replies, which incurs additional API usage.',
+    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason. Turn on Show replies as files to keep each reply in file form from generation start: the body stays collapsed while reasoning remains visible, and the completed file opens in the right pane. You can also turn on Model-generated reply titles to request an extra DeepSeek title for newly completed replies, which incurs additional API usage.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
@@ -313,7 +313,7 @@ export const en = {
   mediaLibraryLabelsExpanded: 'Show text labels',
   settingsReplyAsMarkdownFile: 'Show replies as files',
   settingsReplyAsMarkdownFileDescription:
-    'Name completed replies from their heading or first sentence and open them in the right pane; turn off to restore normal replies.',
+    'Show each reply as a Markdown file from the start, then name it from its content when complete so it can open in the right pane; turn off to restore normal replies.',
   replyFileName: 'Response {time}.md',
   mediaProviderEmpty: 'No image, audio, or video provider is configured',
   mediaProviderName: 'Provider name',
@@ -491,6 +491,7 @@ export const en = {
   uploadMaxMBSize: 'File exceeds the size limit ({size} MB). Please adjust and try again.',
   uploadMaxFiles: 'You can upload up to {count} files',
   uploadFileStatusUploading: 'Uploading...',
+  fileStatusGenerating: 'Generating...',
   uploadServerBusy: 'Server busy',
   uploadNetworkFailed: 'Network or proxy connection failed',
   uploadParseFailed: 'Parsing failed',

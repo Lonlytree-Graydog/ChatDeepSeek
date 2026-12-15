@@ -34,6 +34,32 @@ export const formatReplyFileTimestamp = (createdAt: number) => {
 
 export const markdownByteLength = (content: string) => new TextEncoder().encode(content).byteLength
 
+export type ReplyFilePresentation = 'hidden' | 'generating' | 'ready'
+
+/**
+ * 文件模式从发送开始保持同一形态。纯媒体回复没有文本时不建空文件；
+ * 生成中的普通文本回复先显示不可打开的文件卡片，正文完成后原位变为可预览文件。
+ */
+export const getReplyFilePresentation = ({
+  enabled,
+  streaming,
+  hasMarkdown,
+  hasMedia,
+}: {
+  enabled: boolean
+  streaming: boolean
+  hasMarkdown: boolean
+  hasMedia: boolean
+}): ReplyFilePresentation => {
+  if (!enabled) {
+    return 'hidden'
+  }
+  if (streaming) {
+    return hasMarkdown || !hasMedia ? 'generating' : 'hidden'
+  }
+  return hasMarkdown ? 'ready' : 'hidden'
+}
+
 const stripInlineMarkdown = (value: string) =>
   value
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, '$1')

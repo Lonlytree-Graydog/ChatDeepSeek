@@ -253,7 +253,7 @@ export const zh = {
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件查看',
   helpFilesBody:
-    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。开启“以文件形式显示回复”后，完成的助手回复会显示为可预览的 Markdown 文件；还可开启“模型生成回复标题”，为新完成的回复额外请求 DeepSeek 生成文件名，会产生额外 API 用量。',
+    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。开启“以文件形式显示回复”后，助手回复从生成开始就保持为 Markdown 文件，正文不在对话中展开，思考过程仍可查看，完成后可点击预览；还可开启“模型生成回复标题”，为新完成的回复额外请求 DeepSeek 生成文件名，会产生额外 API 用量。',
   helpMediaTitle: '媒体生成',
   helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
@@ -294,7 +294,7 @@ export const zh = {
   mediaLibraryLabelsExpanded: '显示文字标签',
   settingsReplyAsMarkdownFile: '以文件形式显示回复',
   settingsReplyAsMarkdownFileDescription:
-    '回复完成后按内容标题或正文摘要命名，点击可在右侧查看；关闭后恢复普通回复',
+    '回复从一开始即显示为 Markdown 文件，完成后按内容命名并可点击查看；关闭后恢复普通回复',
   replyFileName: '回复 {time}.md',
   mediaProviderEmpty: '尚未配置图片、音频或视频厂商',
   mediaProviderName: '厂商名称',
@@ -464,6 +464,7 @@ export const zh = {
   uploadMaxMBSize: '单个文件大小超过限制（{size}MB），请调整后重试',
   uploadMaxFiles: '上传文件最多支持 {count} 个',
   uploadFileStatusUploading: '上传中...',
+  fileStatusGenerating: '生成中...',
   uploadServerBusy: '服务器繁忙',
   uploadNetworkFailed: '网络或代理连接失败',
   uploadParseFailed: '解析失败',

@@ -8,6 +8,7 @@ import { continueReply, regenerateReply } from '../../services/chat/store.js'
 import {
   buildReplyFileName,
   formatReplyFileTimestamp,
+  getReplyFilePresentation,
   markdownByteLength,
 } from '../../services/replyFile.js'
 import { replyFileTitleCacheKey } from '../../services/replyFileTitleCore.js'
@@ -83,14 +84,19 @@ export const AssistantMessage = memo(function AssistantMessage({
   const markdownText = [answer?.markdown, notice?.presentation === 'response' ? notice.text : null]
     .filter(Boolean)
     .join('\n\n')
-  const showReplyFile = replyAsMarkdownFile && !streaming && !!markdownText
-  const localReplyFileName = buildReplyFileName(
-    markdownText,
-    sessionTitle,
-    t('replyFileName', {
-      time: formatReplyFileTimestamp(message.createdAt),
-    })
-  )
+  const generatedMedia = message.media
+  const replyFilePresentation = getReplyFilePresentation({
+    enabled: replyAsMarkdownFile,
+    streaming,
+    hasMarkdown: !!markdownText,
+    hasMedia: !!generatedMedia,
+  })
+  const showReplyFile = replyFilePresentation !== 'hidden'
+  const replyFileReady = replyFilePresentation === 'ready'
+  const fallbackReplyFileName = t('replyFileName', {
+    time: formatReplyFileTimestamp(message.createdAt),
+  })
+  const localReplyFileName = buildReplyFileName(markdownText, sessionTitle, fallbackReplyFileName)
   const replyTitleKey = replyFileTitleCacheKey({
     messageId: message.id,
     markdown: markdownText,
@@ -98,8 +104,10 @@ export const AssistantMessage = memo(function AssistantMessage({
     conversationTitle: sessionTitle,
   })
   const generatedReplyTitle = useReplyFileTitles((state) => state.entries[replyTitleKey]?.text)
-  const replyFileName =
+  const finalReplyFileName =
     modelReplyFileName && generatedReplyTitle ? `${generatedReplyTitle}.md` : localReplyFileName
+  const replyFileName = replyFileReady ? finalReplyFileName : fallbackReplyFileName
+  const replyFileSize = markdownByteLength(markdownText)
   const canGenerateReplyTitle =
     replyAsMarkdownFile &&
     modelReplyFileName &&
@@ -127,8 +135,12 @@ export const AssistantMessage = memo(function AssistantMessage({
     )
     return () => controller.abort()
   }, [canGenerateReplyTitle, markdownText, replyTitleKey, sessionTitle, streaming, userPrompt])
-  const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
-  const generatedMedia = message.media
+  const waiting =
+    streaming &&
+    replyFilePresentation === 'hidden' &&
+    view.steps.length === 0 &&
+    !view.answer &&
+    !message.thinking
   const summaryEntry = `${message.id}-summary`
   return (
     <div className={styles.message}>
@@ -144,15 +156,19 @@ export const AssistantMessage = memo(function AssistantMessage({
         <div className={styles.replyFile}>
           <FileCard
             name={replyFileName}
-            size={markdownByteLength(markdownText)}
-            onOpen={() =>
-              openReplyFilePreview({
-                id: replyFileId,
-                name: replyFileName,
-                size: markdownByteLength(markdownText),
-                mimeType: 'text/markdown',
-                markdown: { content: markdownText, sources: view.sources },
-              })
+            size={replyFileSize}
+            status={replyFileReady ? 'done' : 'generating'}
+            onOpen={
+              replyFileReady
+                ? () =>
+                    openReplyFilePreview({
+                      id: replyFileId,
+                      name: replyFileName,
+                      size: replyFileSize,
+                      mimeType: 'text/markdown',
+                      markdown: { content: markdownText, sources: view.sources },
+                    })
+                : undefined
             }
           />
         </div>

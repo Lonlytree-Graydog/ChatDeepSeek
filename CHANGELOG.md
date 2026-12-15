@@ -2,12 +2,13 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Added an opt-in model-generated title request for newly completed Markdown reply files, with bounded content, local caching, cancellation, and fallback to the local name.
+- Kept Markdown replies in file form throughout generation instead of expanding the response and collapsing it at completion; reasoning remains visible and completed cards become previewable.
 
 ## 0.9.5 - 2026-12-15
 
 - Fixed the question navigator remaining open over file previews; it now collapses for every right-side preview just as it does for HTML previews.
-- Added an off-by-default Show replies as files option under Appearance & language. Completed assistant replies can appear as Markdown file cards named from their heading, opening sentence, or conversation title, and open as rendered previews in the right pane. A separate opt-in setting can request a fuller model-generated title for newly completed replies without bulk-processing history.
+- Added an off-by-default Show replies as files option under Appearance & language. Completed assistant replies can appear as Markdown file cards named from their heading, opening sentence, or conversation title, and open as rendered previews in the right pane.
 
 ## 0.9.3 - 2026-12-15
 

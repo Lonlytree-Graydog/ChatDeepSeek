@@ -3,6 +3,7 @@ import test from 'node:test'
 import {
   buildReplyFileName,
   formatReplyFileTimestamp,
+  getReplyFilePresentation,
   markdownByteLength,
   sanitizeGeneratedReplyFileTitle,
 } from '../src/services/replyFile.ts'
@@ -82,6 +83,54 @@ test('sanitizes model-generated titles and rejects generic or empty output', () 
   assert.equal(sanitizeGeneratedReplyFileTitle('## 接口费用优化'), '接口费用优化')
   assert.equal(sanitizeGeneratedReplyFileTitle('总结'), null)
   assert.equal(sanitizeGeneratedReplyFileTitle('   '), null)
+})
+
+test('keeps text replies in file form from generation start while respecting media and disabled states', () => {
+  assert.equal(
+    getReplyFilePresentation({
+      enabled: true,
+      streaming: true,
+      hasMarkdown: false,
+      hasMedia: false,
+    }),
+    'generating'
+  )
+  assert.equal(
+    getReplyFilePresentation({
+      enabled: true,
+      streaming: true,
+      hasMarkdown: false,
+      hasMedia: true,
+    }),
+    'hidden'
+  )
+  assert.equal(
+    getReplyFilePresentation({
+      enabled: true,
+      streaming: true,
+      hasMarkdown: true,
+      hasMedia: true,
+    }),
+    'generating'
+  )
+  assert.equal(
+    getReplyFilePresentation({
+      enabled: true,
+      streaming: false,
+      hasMarkdown: true,
+      hasMedia: false,
+    }),
+    'ready'
+  )
+  assert.equal(
+    getReplyFilePresentation({
+      enabled: false,
+      streaming: true,
+      hasMarkdown: false,
+      hasMedia: false,
+    }),
+    'hidden'
+  )
 })
 
 test('builds a bounded model input and a content-specific cache key', () => {
