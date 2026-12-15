@@ -1,4 +1,6 @@
+import clsx from 'clsx'
 import {
+  useCallback,
   useEffect,
   useMemo,
   useRef,
@@ -17,8 +19,9 @@ import {
 } from '../../services/filePreview.js'
 import { useSettings } from '../../services/settings.js'
 import { IconButton } from '../base/IconButton.js'
-import { IconCloseOutline16 } from '../base/icons.js'
+import { IconChevronLeftOutline14, IconCloseOutline16 } from '../base/icons.js'
 import { Markdown } from '../markdown/Markdown.js'
+import { HtmlPreviewContext, type HtmlPreviewHandler } from '../markdown/htmlPreviewContext.js'
 import { DocumentFilePreview } from './DocumentFilePreview.js'
 import { closeFilePreview, useFilePreview, type FilePreviewTarget } from './filePreviewState.js'
 import styles from './FilePreviewPane.module.css'
@@ -97,14 +100,96 @@ const TextFilePreview = ({ blob, file }: { blob: Blob; file: FilePreviewTarget }
   )
 }
 
+type NestedHtmlPreview = {
+  fileId: string
+  id: string
+  code: string
+}
+
+const MarkdownFilePreview = ({
+  file,
+  htmlPreview,
+  onOpenHtmlPreview,
+  onCloseHtmlPreview,
+}: {
+  file: FilePreviewTarget
+  htmlPreview: Pick<NestedHtmlPreview, 'id' | 'code'> | null
+  onOpenHtmlPreview: HtmlPreviewHandler
+  onCloseHtmlPreview: () => void
+}) => {
+  const t = useTranslate()
+  const markdownRef = useRef<HTMLDivElement>(null)
+  const hadHtmlPreviewRef = useRef(false)
+
+  useEffect(() => {
+    if (hadHtmlPreviewRef.current && !htmlPreview) {
+      requestAnimationFrame(() => markdownRef.current?.focus({ preventScroll: true }))
+    }
+    hadHtmlPreviewRef.current = !!htmlPreview
+  }, [htmlPreview])
+
+  return (
+    <HtmlPreviewContext.Provider value={onOpenHtmlPreview}>
+      <div className={styles.markdownStage}>
+        <div
+          ref={markdownRef}
+          className={clsx(styles.markdownView, htmlPreview && styles.markdownViewHidden)}
+          role="article"
+          tabIndex={htmlPreview ? -1 : 0}
+          aria-hidden={!!htmlPreview}
+          aria-label={t('filePreviewMarkdownLabel', { name: file.name })}
+        >
+          <Markdown
+            className="ds-assistant-message-main-content"
+            content={file.markdown?.content ?? ''}
+            loading={false}
+            cacheKey={`reply-preview-${file.id}`}
+            disableLink={false}
+            sources={file.markdown?.sources}
+          />
+        </div>
+        {htmlPreview ? (
+          <div className={styles.nestedHtmlView}>
+            <div className={styles.nestedHtmlHeader}>
+              <button
+                type="button"
+                className={styles.previewBack}
+                autoFocus
+                onClick={onCloseHtmlPreview}
+              >
+                <IconChevronLeftOutline14 />
+                <span>{t('htmlPreviewBackToMarkdown')}</span>
+              </button>
+              <span className={styles.nestedHtmlTitle}>{t('htmlPreviewTitle')}</span>
+            </div>
+            <iframe
+              className={styles.nestedHtmlFrame}
+              title={`${t('htmlPreviewTitle')} - ${file.name}`}
+              srcDoc={htmlPreview.code}
+              sandbox="allow-scripts allow-forms allow-modals allow-popups"
+              referrerPolicy="no-referrer"
+            />
+          </div>
+        ) : null}
+      </div>
+    </HtmlPreviewContext.Provider>
+  )
+}
+
 const LoadedPreview = ({
   blob,
   file,
   route,
+  htmlPreview,
+  onOpenHtmlPreview,
+  onCloseHtmlPreview,
 }: {
   blob: Blob
   file: FilePreviewTarget
   route: FilePreviewRoute
+  htmlPreview: Pick<NestedHtmlPreview, 'id' | 'code'> | null
+  onOpenHtmlPreview: HtmlPreviewHandler
+  onCloseHtmlPreview: () => void
 }) => {
   const t = useTranslate()
   const theme = useTheme()
@@ -112,21 +197,12 @@ const LoadedPreview = ({
 
   if (file.markdown) {
     return (
-      <div
-        className={styles.markdownView}
-        role="article"
-        tabIndex={0}
-        aria-label={t('filePreviewMarkdownLabel', { name: file.name })}
-      >
-        <Markdown
-          className="ds-assistant-message-main-content"
-          content={file.markdown.content}
-          loading={false}
-          cacheKey={`reply-preview-${file.id}`}
-          disableLink={false}
-          sources={file.markdown.sources}
-        />
-      </div>
+      <MarkdownFilePreview
+        file={file}
+        htmlPreview={htmlPreview}
+        onOpenHtmlPreview={onOpenHtmlPreview}
+        onCloseHtmlPreview={onCloseHtmlPreview}
+      />
     )
   }
 
@@ -163,6 +239,14 @@ export const FilePreviewPane = ({ onResize }: { onResize: (width: number) => voi
   const routeKind = route?.kind
   const routeMaxBytes = route?.maxBytes
   const [loadState, setLoadState] = useState<LoadState | null>(null)
+  const [nestedHtmlPreview, setNestedHtmlPreview] = useState<NestedHtmlPreview | null>(null)
+  const activeHtmlPreview = useMemo(
+    () =>
+      nestedHtmlPreview && targetId && nestedHtmlPreview.fileId === targetId
+        ? { id: nestedHtmlPreview.id, code: nestedHtmlPreview.code }
+        : null,
+    [nestedHtmlPreview, targetId]
+  )
   const paneRef = useRef<HTMLElement>(null)
   const dragRef = useRef<{
     pointerId: number
@@ -171,6 +255,10 @@ export const FilePreviewPane = ({ onResize }: { onResize: (width: number) => voi
     cursor: string
     userSelect: string
   } | null>(null)
+
+  useEffect(() => {
+    setNestedHtmlPreview(null)
+  }, [targetId])
 
   useEffect(() => {
     if (!targetId) {
@@ -227,12 +315,30 @@ export const FilePreviewPane = ({ onResize }: { onResize: (width: number) => voi
     }
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
-        closeFilePreview()
+        if (activeHtmlPreview) {
+          event.preventDefault()
+          setNestedHtmlPreview(null)
+        } else {
+          closeFilePreview()
+        }
       }
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
-  }, [target])
+  }, [activeHtmlPreview, target])
+
+  const openHtmlPreview = useCallback<HtmlPreviewHandler>(
+    (id, code) => {
+      if (targetId) {
+        setNestedHtmlPreview({ fileId: targetId, id, code })
+      }
+    },
+    [targetId]
+  )
+
+  const closeNestedHtmlPreview = useCallback(() => {
+    setNestedHtmlPreview(null)
+  }, [])
 
   const restoreBodyStyle = () => {
     const drag = dragRef.current
@@ -306,7 +412,17 @@ export const FilePreviewPane = ({ onResize }: { onResize: (width: number) => voi
   let content = <PreviewNotice title={t('filePreviewLoading')} body={t('filePreviewLoadingBody')} />
   if (loadState?.id === target.id) {
     if (loadState.status === 'ready' && route) {
-      content = <LoadedPreview key={target.id} blob={loadState.blob} file={target} route={route} />
+      content = (
+        <LoadedPreview
+          key={target.id}
+          blob={loadState.blob}
+          file={target}
+          route={route}
+          htmlPreview={activeHtmlPreview}
+          onOpenHtmlPreview={openHtmlPreview}
+          onCloseHtmlPreview={closeNestedHtmlPreview}
+        />
+      )
     } else if (loadState.status === 'unsupported') {
       content = (
         <PreviewNotice

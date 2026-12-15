@@ -74,6 +74,7 @@ export const en = {
   mermaidPreviewTitle: 'Mermaid diagram preview',
   htmlPreview: 'Preview',
   htmlPreviewTitle: 'HTML preview',
+  htmlPreviewBackToMarkdown: 'Back to Markdown',
   htmlDownload: 'Download',
   htmlResizeSplit: 'Resize the chat and preview panes',
   htmlGenerating: 'Available after generation finishes',
@@ -267,7 +268,7 @@ export const en = {
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open in a read-only pane; text and code show as source, while images keep their enlarged viewer (PDF/Office up to 32 MB, text up to 2 MB). With Show replies as files on, replies stay in file form from generation start without expanding the body, remain accompanied by reasoning when present, and open in the right pane when complete. Downloads use the current file name.',
+    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open in a read-only pane; text and code show as source, while images keep their enlarged viewer (PDF/Office up to 32 MB, text up to 2 MB). With Show replies as files on, replies stay in file form from generation start without expanding the body, remain accompanied by reasoning when present, and open in the right pane when complete. Downloads use the current file name. HTML previews inside reply files switch within the same pane and preserve the Markdown scroll position.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',

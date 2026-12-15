@@ -70,6 +70,7 @@ export const zh = {
   mermaidPreviewTitle: 'Mermaid 图表预览',
   htmlPreview: '预览',
   htmlPreviewTitle: 'HTML 预览',
+  htmlPreviewBackToMarkdown: '返回 Markdown',
   htmlDownload: '下载',
   htmlResizeSplit: '拖动调整聊天区与预览区宽度',
   htmlGenerating: '内容生成完成后可用',
@@ -253,7 +254,7 @@ export const zh = {
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件查看',
   helpFilesBody:
-    'PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍放大查看（PDF/Office ≤32 MB，文本≤2 MB）。开启“以文件形式显示回复”后，回复从生成开始保持为 Markdown 文件，正文不展开，思考过程仍显示；完成后可点击预览，下载沿用当前文件名。',
+    'PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍放大查看（PDF/Office ≤32 MB，文本≤2 MB）。开启“以文件形式显示回复”后，回复从生成开始保持为 Markdown 文件，正文不展开，思考过程仍显示；完成后可点击预览，下载沿用当前文件名。回复文件内的网页预览会在同栏切换并保留 Markdown 滚动位置。',
   helpMediaTitle: '媒体生成',
   helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
