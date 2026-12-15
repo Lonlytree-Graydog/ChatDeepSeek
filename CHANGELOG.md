@@ -4,6 +4,7 @@
 
 - Added an opt-in model-generated title request for newly completed Markdown reply files, with bounded content, local caching, cancellation, and fallback to the local name.
 - Kept Markdown replies in file form throughout generation instead of expanding the response and collapsing it at completion; reasoning remains visible and completed cards become previewable.
+- Used the displayed reply file name for Markdown downloads in file mode while keeping timestamped names for normal replies.
 
 ## 0.9.5 - 2026-12-15
 

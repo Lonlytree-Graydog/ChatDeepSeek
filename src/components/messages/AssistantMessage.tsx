@@ -256,7 +256,12 @@ export const AssistantMessage = memo(function AssistantMessage({
           {generatedMedia ? null : (
             <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
               {copyText ? <CopyButton text={copyText} /> : null}
-              {markdownText ? <DownloadMarkdownButton markdown={markdownText} /> : null}
+              {markdownText ? (
+                <DownloadMarkdownButton
+                  markdown={markdownText}
+                  fileName={showReplyFile ? finalReplyFileName : undefined}
+                />
+              ) : null}
               {responseText && !refused ? (
                 <ReadAloudButton messageId={message.id} text={responseText} />
               ) : null}

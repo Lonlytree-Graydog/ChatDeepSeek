@@ -12,11 +12,11 @@ const markdownFileName = () => {
   return `chatdeepseek-${date}-${time}.md`
 }
 
-const downloadMarkdown = (markdown: string) => {
+const downloadMarkdown = (markdown: string, fileName?: string) => {
   const url = URL.createObjectURL(new Blob([markdown], { type: 'text/markdown;charset=utf-8' }))
   const link = document.createElement('a')
   link.href = url
-  link.download = markdownFileName()
+  link.download = fileName || markdownFileName()
   document.body.appendChild(link)
   link.click()
   link.remove()
@@ -24,14 +24,21 @@ const downloadMarkdown = (markdown: string) => {
 }
 
 /** 下载助手的原始 Markdown 内容，保留标题、列表、表格与代码围栏 */
-export const DownloadMarkdownButton = ({ markdown }: { markdown: string }) => {
+export const DownloadMarkdownButton = ({
+  markdown,
+  fileName,
+}: {
+  markdown: string
+  /** 文件模式已经确定显示名称时沿用同一名称；普通回复继续使用带时间的内置名称 */
+  fileName?: string
+}) => {
   const t = useTranslate()
   return (
     <IconButton
       icon={<IconDownloadOutline16 />}
       tooltip={t('downloadMarkdown')}
       tooltipPlacement="bottom"
-      onClick={() => downloadMarkdown(markdown)}
+      onClick={() => downloadMarkdown(markdown, fileName)}
     />
   )
 }
