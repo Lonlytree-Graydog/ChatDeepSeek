@@ -1,6 +1,6 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
@@ -10,6 +10,8 @@ import {
   formatReplyFileTimestamp,
   markdownByteLength,
 } from '../../services/replyFile.js'
+import { replyFileTitleCacheKey } from '../../services/replyFileTitleCore.js'
+import { generateReplyFileTitle, useReplyFileTitles } from '../../services/replyFileTitle.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { useSettings } from '../../services/settings.js'
@@ -20,6 +22,7 @@ import { FileCard } from '../files/FileCard.js'
 import {
   closeFilePreview,
   openReplyFilePreview,
+  updateReplyFilePreviewName,
   useFilePreview,
 } from '../filePreview/filePreviewState.js'
 import { Markdown } from '../markdown/Markdown.js'
@@ -43,6 +46,7 @@ const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 export const AssistantMessage = memo(function AssistantMessage({
   sessionId,
   sessionTitle,
+  userPrompt,
   message,
   isLast,
   streaming,
@@ -52,6 +56,7 @@ export const AssistantMessage = memo(function AssistantMessage({
 }: {
   sessionId: string
   sessionTitle: string
+  userPrompt: string
   message: AssistantMessageType
   isLast: boolean
   streaming: boolean
@@ -62,6 +67,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   const t = useTranslate()
   const replyFileId = `reply:${message.id}`
   const replyAsMarkdownFile = useSettings((state) => state.replyAsMarkdownFile)
+  const modelReplyFileName = useSettings((state) => state.modelReplyFileName)
+  const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
   const replyPreviewOpen = useFilePreview((state) => state.target?.id === replyFileId)
   const view = useReplyView(message, streaming)
   const panelEntry = useSearchPanel((state) => state.entry)
@@ -77,13 +84,49 @@ export const AssistantMessage = memo(function AssistantMessage({
     .filter(Boolean)
     .join('\n\n')
   const showReplyFile = replyAsMarkdownFile && !streaming && !!markdownText
-  const replyFileName = buildReplyFileName(
+  const localReplyFileName = buildReplyFileName(
     markdownText,
     sessionTitle,
     t('replyFileName', {
       time: formatReplyFileTimestamp(message.createdAt),
     })
   )
+  const replyTitleKey = replyFileTitleCacheKey({
+    messageId: message.id,
+    markdown: markdownText,
+    userPrompt,
+    conversationTitle: sessionTitle,
+  })
+  const generatedReplyTitle = useReplyFileTitles((state) => state.entries[replyTitleKey]?.text)
+  const replyFileName =
+    modelReplyFileName && generatedReplyTitle ? `${generatedReplyTitle}.md` : localReplyFileName
+  const canGenerateReplyTitle =
+    replyAsMarkdownFile &&
+    modelReplyFileName &&
+    apiKeyConfigured &&
+    !streaming &&
+    message.status === 'done' &&
+    !!markdownText
+  const wasStreamingRef = useRef(streaming)
+
+  useEffect(() => {
+    updateReplyFilePreviewName(replyFileId, replyFileName)
+  }, [replyFileId, replyFileName])
+
+  useEffect(() => {
+    const justCompleted = wasStreamingRef.current && !streaming
+    wasStreamingRef.current = streaming
+    if (!justCompleted || !canGenerateReplyTitle) {
+      return
+    }
+    const controller = new AbortController()
+    void generateReplyFileTitle(
+      replyTitleKey,
+      { conversationTitle: sessionTitle, userPrompt, markdown: markdownText },
+      controller.signal
+    )
+    return () => controller.abort()
+  }, [canGenerateReplyTitle, markdownText, replyTitleKey, sessionTitle, streaming, userPrompt])
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const generatedMedia = message.media
   const summaryEntry = `${message.id}-summary`

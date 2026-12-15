@@ -4,7 +4,12 @@ import {
   buildReplyFileName,
   formatReplyFileTimestamp,
   markdownByteLength,
+  sanitizeGeneratedReplyFileTitle,
 } from '../src/services/replyFile.ts'
+import {
+  buildReplyFileTitleInput,
+  replyFileTitleCacheKey,
+} from '../src/services/replyFileTitleCore.ts'
 
 test('formats a display-safe timestamp for a virtual reply file', () => {
   const timestamp = new Date(2026, 11, 15, 9, 5).getTime()
@@ -67,4 +72,41 @@ test('skips fenced code and sanitizes unsafe or reserved names', () => {
   )
   assert.equal(buildReplyFileName('```\nconst value = 1\n```', '', '回复.md'), '回复.md')
   assert.equal(Array.from(buildReplyFileName(`# ${'长'.repeat(40)}`, '', '回复.md')).length, 35)
+})
+
+test('sanitizes model-generated titles and rejects generic or empty output', () => {
+  assert.equal(
+    sanitizeGeneratedReplyFileTitle('文件名：“季度预算复盘.md”\n这里是额外解释'),
+    '季度预算复盘'
+  )
+  assert.equal(sanitizeGeneratedReplyFileTitle('## 接口费用优化'), '接口费用优化')
+  assert.equal(sanitizeGeneratedReplyFileTitle('总结'), null)
+  assert.equal(sanitizeGeneratedReplyFileTitle('   '), null)
+})
+
+test('builds a bounded model input and a content-specific cache key', () => {
+  const longReply = `开头-${'中'.repeat(6000)}-结尾`
+  const input = buildReplyFileTitleInput({
+    conversationTitle: '预算讨论',
+    userPrompt: '请分析预算',
+    markdown: longReply,
+  })
+  const parsed = JSON.parse(input)
+  assert.equal(parsed.conversationTitle, '预算讨论')
+  assert.equal(parsed.userQuestion, '请分析预算')
+  assert.ok(parsed.assistantReply.startsWith('开头-'))
+  assert.ok(parsed.assistantReply.endsWith('-结尾'))
+  assert.ok(parsed.assistantReply.includes('…'))
+
+  const context = {
+    messageId: 'message-1',
+    markdown: '# 预算结论',
+    userPrompt: '请分析预算',
+    conversationTitle: '预算讨论',
+  }
+  assert.equal(replyFileTitleCacheKey(context), replyFileTitleCacheKey({ ...context }))
+  assert.notEqual(
+    replyFileTitleCacheKey(context),
+    replyFileTitleCacheKey({ ...context, markdown: '# 新的预算结论' })
+  )
 })

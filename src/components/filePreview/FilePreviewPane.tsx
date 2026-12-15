@@ -156,6 +156,12 @@ export const FilePreviewPane = ({ onResize }: { onResize: (width: number) => voi
   const t = useTranslate()
   const target = useFilePreview((state) => state.target)
   const route = useMemo(() => (target ? resolveFilePreviewRoute(target) : null), [target])
+  const targetId = target?.id
+  const targetSize = target?.size ?? 0
+  const targetIsMarkdown = !!target?.markdown
+  const targetMarkdownContent = target?.markdown?.content
+  const routeKind = route?.kind
+  const routeMaxBytes = route?.maxBytes
   const [loadState, setLoadState] = useState<LoadState | null>(null)
   const paneRef = useRef<HTMLElement>(null)
   const dragRef = useRef<{
@@ -167,53 +173,53 @@ export const FilePreviewPane = ({ onResize }: { onResize: (width: number) => voi
   } | null>(null)
 
   useEffect(() => {
-    if (!target) {
+    if (!targetId) {
       setLoadState(null)
       return
     }
-    if (!route) {
-      setLoadState({ id: target.id, status: 'unsupported' })
+    if (!routeKind || routeMaxBytes === undefined) {
+      setLoadState({ id: targetId, status: 'unsupported' })
       return
     }
-    if (target.size > route.maxBytes) {
-      setLoadState({ id: target.id, status: 'too-large' })
+    if (targetSize > routeMaxBytes) {
+      setLoadState({ id: targetId, status: 'too-large' })
       return
     }
 
-    if (target.markdown) {
-      const blob = new Blob([target.markdown.content], { type: 'text/markdown' })
+    if (targetIsMarkdown) {
+      const blob = new Blob([targetMarkdownContent ?? ''], { type: 'text/markdown' })
       setLoadState(
-        blob.size > route.maxBytes
-          ? { id: target.id, status: 'too-large' }
-          : { id: target.id, status: 'ready', blob }
+        blob.size > routeMaxBytes
+          ? { id: targetId, status: 'too-large' }
+          : { id: targetId, status: 'ready', blob }
       )
       return
     }
 
     let cancelled = false
-    setLoadState({ id: target.id, status: 'loading' })
-    void loadFile(target.id)
+    setLoadState({ id: targetId, status: 'loading' })
+    void loadFile(targetId)
       .then((blob) => {
         if (cancelled) {
           return
         }
         if (!blob) {
-          setLoadState({ id: target.id, status: 'missing' })
-        } else if (blob.size > route.maxBytes) {
-          setLoadState({ id: target.id, status: 'too-large' })
+          setLoadState({ id: targetId, status: 'missing' })
+        } else if (blob.size > routeMaxBytes) {
+          setLoadState({ id: targetId, status: 'too-large' })
         } else {
-          setLoadState({ id: target.id, status: 'ready', blob })
+          setLoadState({ id: targetId, status: 'ready', blob })
         }
       })
       .catch(() => {
         if (!cancelled) {
-          setLoadState({ id: target.id, status: 'read-failed' })
+          setLoadState({ id: targetId, status: 'read-failed' })
         }
       })
     return () => {
       cancelled = true
     }
-  }, [route, target])
+  }, [routeKind, routeMaxBytes, targetId, targetIsMarkdown, targetMarkdownContent, targetSize])
 
   useEffect(() => {
     if (!target) {

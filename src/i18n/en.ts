@@ -174,6 +174,12 @@ export const en = {
   settingsAiGreetingRefreshing: 'Regenerating greeting',
   settingsAiGreetingRefreshed: 'AI greeting updated',
   settingsAiGreetingRefreshFailed: 'Unable to regenerate; the current greeting was kept',
+  settingsModelReplyFileName: 'Model-generated reply titles',
+  settingsModelReplyFileNameDescription:
+    'Ask the model for a concise title for newly completed Markdown reply files; Show replies as files must also be on',
+  settingsModelReplyFileNameConfirmTitle: 'Turn on model-generated reply titles?',
+  settingsModelReplyFileNameConfirmDescription:
+    'Newly completed replies will send the user question and a reply excerpt for an extra DeepSeek request to generate a file name, which incurs additional API usage. Existing replies are not processed in bulk. This works only while Show replies as files is also on; failures keep the local name.',
   settingsGlobalChatPrompt: 'Global prompt',
   settingsGlobalChatPromptDescription: 'Added to text requests and context usage',
   settingsGlobalChatPromptPlaceholder: 'For example: lead with the conclusion, then explain why',
@@ -261,7 +267,7 @@ export const en = {
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason. Turn on Show replies as files under Appearance & language to display completed replies as Markdown files that open in the right pane.',
+    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason. Turn on Show replies as files to display completed replies as Markdown files that open in the right pane. You can also turn on Model-generated reply titles to request an extra DeepSeek title for newly completed replies, which incurs additional API usage.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',

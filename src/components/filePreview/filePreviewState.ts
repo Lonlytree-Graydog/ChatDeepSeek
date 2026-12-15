@@ -14,6 +14,7 @@ export type FilePreviewTarget = Pick<FileAttachment, 'id' | 'name' | 'size' | 'm
 type FilePreviewState = {
   target: FilePreviewTarget | null
   open: (target: FilePreviewTarget) => void
+  renameReply: (id: string, name: string) => void
   close: () => void
 }
 
@@ -31,6 +32,12 @@ export const useFilePreview = create<FilePreviewState>((set) => ({
         markdown: file.markdown,
       },
     }),
+  renameReply: (id, name) =>
+    set((state) =>
+      state.target?.id === id && state.target.origin === 'reply'
+        ? { target: { ...state.target, name } }
+        : state
+    ),
   close: () => set({ target: null }),
 }))
 
@@ -38,5 +45,8 @@ export const openFilePreview = (file: FilePreviewTarget) => useFilePreview.getSt
 
 export const openReplyFilePreview = (file: FilePreviewTarget) =>
   useFilePreview.getState().open({ ...file, origin: 'reply' })
+
+export const updateReplyFilePreviewName = (id: string, name: string) =>
+  useFilePreview.getState().renameReply(id, name)
 
 export const closeFilePreview = () => useFilePreview.getState().close()

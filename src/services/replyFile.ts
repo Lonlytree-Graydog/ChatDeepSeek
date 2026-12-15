@@ -189,3 +189,19 @@ export const buildReplyFileName = (
   }
   return stem ? `${stem}.md` : fallbackFileName
 }
+
+/** 清洗额外模型请求返回的单行标题；异常、泛化或不可用的结果回退到本地命名。 */
+export const sanitizeGeneratedReplyFileTitle = (value: string) => {
+  const line =
+    value
+      .replace(/```(?:[^\n]*\n)?/g, '')
+      .split(/\r?\n/)
+      .map((item) => item.trim())
+      .find(Boolean) ?? ''
+  const cleaned = line
+    .replace(/^#{1,6}\s+/, '')
+    .replace(/^(?:文件名|标题|回复标题|filename|title)\s*[:：]\s*/i, '')
+    .replace(/^[“”"'「」‘’]+|[“”"'「」‘’]+$/gu, '')
+  const stem = trimFileStem(normalizeReplyFileStem(cleaned))
+  return stem && !isGenericReplyTitle(stem) ? stem : null
+}

@@ -164,6 +164,12 @@ export const zh = {
   settingsAiGreetingRefreshing: '正在重新生成问候语',
   settingsAiGreetingRefreshed: 'AI 问候语已更新',
   settingsAiGreetingRefreshFailed: '问候语生成失败，已保留当前文案',
+  settingsModelReplyFileName: '模型生成回复标题',
+  settingsModelReplyFileNameDescription:
+    '为新完成的 Markdown 回复文件请求简短标题；需同时开启“以文件形式显示回复”',
+  settingsModelReplyFileNameConfirmTitle: '开启模型生成回复标题？',
+  settingsModelReplyFileNameConfirmDescription:
+    '开启后，新完成的回复会额外发送用户问题和回复片段，请求 DeepSeek 生成文件名，因此会产生额外 API 用量。已有回复不会被集中处理；只有同时开启“以文件形式显示回复”时才生效，请求失败时继续使用本地名称。',
   settingsGlobalChatPrompt: '全局提示词',
   settingsGlobalChatPromptDescription: '每次请求自动附加，并计入上下文用量',
   settingsGlobalChatPromptPlaceholder: '例如：回答时先给结论，再解释原因',
@@ -247,7 +253,7 @@ export const zh = {
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件查看',
   helpFilesBody:
-    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。开启“外观与语言 → 以文件形式显示回复”后，完成的助手回复也会显示为可预览的 Markdown 文件。',
+    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。开启“以文件形式显示回复”后，完成的助手回复会显示为可预览的 Markdown 文件；还可开启“模型生成回复标题”，为新完成的回复额外请求 DeepSeek 生成文件名，会产生额外 API 用量。',
   helpMediaTitle: '媒体生成',
   helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',

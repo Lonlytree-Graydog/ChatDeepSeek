@@ -218,6 +218,15 @@ export const MessageList = ({
 
   const lastIndex = messages.length - 1
   const uploadRetryId = getUploadRetryId(messages, streaming)
+  const assistantUserPrompts = new Map<string, string>()
+  let latestUserPrompt = ''
+  for (const message of messages) {
+    if (message.role === 'user') {
+      latestUserPrompt = message.content
+    } else {
+      assistantUserPrompts.set(message.id, latestUserPrompt)
+    }
+  }
   return (
     <ScrollToBottomContext.Provider value={scrollToBottom}>
       <div ref={isMobile ? undefined : scrollRef} className={styles.container}>
@@ -241,6 +250,7 @@ export const MessageList = ({
                   key={message.id}
                   sessionId={session.id}
                   sessionTitle={session.title}
+                  userPrompt={assistantUserPrompts.get(message.id) ?? ''}
                   message={message}
                   isLast={index === lastIndex}
                   streaming={streaming && index === lastIndex}
