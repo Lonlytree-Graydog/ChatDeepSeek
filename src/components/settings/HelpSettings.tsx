@@ -9,6 +9,7 @@ export const HelpSettings = () => {
     ['helpPersonalizationTitle', 'helpPersonalizationBody'],
     ['helpComfyUITitle', 'helpComfyUIBody'],
     ['helpFilesTitle', 'helpFilesBody'],
+    ['helpMediaTitle', 'helpMediaBody'],
     ['helpShortcutsTitle', 'helpShortcutsBody'],
     ['helpDataTitle', 'helpDataBody'],
   ] as const

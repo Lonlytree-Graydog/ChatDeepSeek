@@ -258,9 +258,12 @@ export const en = {
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
-  helpFilesTitle: 'Files and media',
+  helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files can be clicked to open a read-only preview on this device beside the chat; common text and code files open as source. PDF and Office previews are limited to 32 MB and text previews to 2 MB, without uploading the file again. Complex Office layouts may shift with available fonts or features. Encrypted or damaged files, SVG, ebooks, archives, and other formats are outside the current preview scope. Images keep their existing enlarged viewer. PDF, Word, PowerPoint, and Excel files can still be submitted to the DeepSeek Files API for cloud parsing. Generate 1–4 independent images or videos at once; successful results appear in the conversation and are saved automatically to the media library.',
+    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason.',
+  helpMediaTitle: 'Media generation',
+  helpMediaBody:
+    'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
   helpShortcutsTitle: 'Keyboard shortcuts',
   helpShortcutsBody:
     'Ctrl+Alt: switch input mode (change it under Shortcuts)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',

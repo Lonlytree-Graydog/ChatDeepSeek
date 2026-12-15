@@ -244,9 +244,11 @@ export const zh = {
   helpComfyUITitle: 'ComfyUI 配置',
   helpComfyUIBody:
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
-  helpFilesTitle: '文件与媒体生成',
+  helpFilesTitle: '文件查看',
   helpFilesBody:
-    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可点击，在本机右侧只读预览；常见文本与代码文件以源码查看。PDF/Office 预览上限 32 MB，文本 2 MB，不会为了预览再次上传文件。复杂办公文件可能因字体或功能不同而改变版式；加密、损坏、SVG、电子书、压缩包和其他格式不在当前预览范围内。图片继续使用原有放大阅读。PDF、Word、PPT 和 Excel 仍可提交给 DeepSeek Files API 云端解析。图片和视频可一次生成 1–4 个独立结果；成功结果会显示在对话中并自动保存到媒体库。',
+    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。',
+  helpMediaTitle: '媒体生成',
+  helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
   helpShortcutsBody:
     'Ctrl+Alt：切换输入模式（可在“快捷键”中修改）\nCtrl K：搜索对话\nEnter：发送\nShift+Enter：换行\nEsc：关闭当前弹窗或图片预览',
