@@ -259,7 +259,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation. Chat uses DeepSeek; media generation uses providers configured under Models & chat. The ring between the media library and Send shows context usage and compacts earlier turns at 80%. Press Enter to send and Shift+Enter for a new line.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'The DeepSeek API Key, AI greeting, model-generated reply titles, global prompt, media provider APIs, and ComfyUI are under Models & chat. The key stays in the local backend and can be edited or deleted; media providers and ComfyUI have separate settings, and ComfyUI currently supports text-to-image only.',
+    'The DeepSeek API Key, AI greeting, model-generated reply titles, global prompt, media providers, and ComfyUI are under Models & chat. The key stays in the local backend and can be edited or deleted.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
     'All three are under Models & chat. AI greetings are generated and cached by time period, while manual refreshes send extra requests. Model-generated reply titles name only newly completed file-mode replies, are off by default, and incur extra API usage. The global prompt applies to later text requests and counts toward context.',
@@ -268,7 +268,7 @@ export const en = {
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open in a read-only pane; text and code show as source, while images keep their enlarged viewer (PDF/Office up to 32 MB, text up to 2 MB). With Show replies as files on, replies stay in file form from generation start without expanding the body, remain accompanied by reasoning when present, and open in the right pane when complete. Downloads use the current file name. HTML previews inside reply files switch within the same pane and preserve the Markdown scroll position.',
+    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open read-only on the right; text and code show source, while images use the enlarged viewer (PDF/Office ≤32 MB, text ≤2 MB). File mode keeps replies folded from the start while reasoning stays visible. Completed files can be previewed and downloaded under their displayed names; HTML previews switch in the same pane and preserve Markdown scroll position.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',

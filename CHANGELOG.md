@@ -4,6 +4,10 @@
 
 - No unreleased changes.
 
+## 0.9.7 - 2026-12-15
+
+- Clarified Help and both READMEs for always-collapsed reply files, model-generated titles, same-name Markdown downloads, and in-pane HTML previews.
+
 ## 0.9.6 - 2026-12-15
 
 - Added an opt-in model-generated title request for newly completed Markdown reply files, with bounded content, local caching, cancellation, and fallback to the local name.

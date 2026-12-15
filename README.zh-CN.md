@@ -54,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.9.6-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.9.6-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.9.7-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.9.7-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 
@@ -105,7 +105,8 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - **PDF 与 Office：** 支持 32 MB 以内的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX。Office 文件由开源浏览器引擎渲染；复杂文档可能因字体替换或功能差异改变版式。密码保护、文件损坏或暂不支持的版式只会在预览栏中报错，不影响继续对话。
 - **文本与代码：** 常见纯文本和源代码文件以文本方式查看，支持 2 MB 以内的 UTF-8、UTF-16 和 GB18030 内容。HTML 仅显示源码，不会执行。
 - **图片：** 上传的图片继续使用已有的全屏放大、拖动和旋转查看。
-- **回复文件：** 开启后，回复从生成开始保持为文件卡片，思考过程照常显示；完成后可预览，下载沿用卡片名称。回复内的 HTML 预览在同栏打开，返回 Markdown 时保留滚动位置。默认按标题或首句命名；开启“模型生成回复标题”会为新完成的回复额外请求 DeepSeek，可能产生用量，失败时沿用本地名称，历史回复不批量处理。
+- **回复文件：** 开启后，回复从生成开始保持文件卡片，正文不展开，思考过程照常显示；完成后可预览，下载沿用卡片名称。回复内的 HTML 预览在同栏打开，返回 Markdown 时保留滚动位置。
+- **模型命名：** 默认按标题或首句命名；开启“模型生成回复标题”后，只为新完成回复额外请求 DeepSeek，可能产生用量，失败会沿用本地名称。
 
 当前不开放 SVG 渲染、可编辑 Office 文档、Office 宏格式、RTF/OpenDocument、电子书、压缩包及其他专业格式。导入的历史附件如果没有保存本机原件，可以保留文件信息，但无法预览。
 
