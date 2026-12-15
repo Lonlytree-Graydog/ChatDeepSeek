@@ -18,6 +18,7 @@ import {
 import { useSettings } from '../../services/settings.js'
 import { IconButton } from '../base/IconButton.js'
 import { IconCloseOutline16 } from '../base/icons.js'
+import { Markdown } from '../markdown/Markdown.js'
 import { DocumentFilePreview } from './DocumentFilePreview.js'
 import { closeFilePreview, useFilePreview, type FilePreviewTarget } from './filePreviewState.js'
 import styles from './FilePreviewPane.module.css'
@@ -109,6 +110,26 @@ const LoadedPreview = ({
   const theme = useTheme()
   const locale = useSettings((state) => state.locale)
 
+  if (file.markdown) {
+    return (
+      <div
+        className={styles.markdownView}
+        role="article"
+        tabIndex={0}
+        aria-label={t('filePreviewMarkdownLabel', { name: file.name })}
+      >
+        <Markdown
+          className="ds-assistant-message-main-content"
+          content={file.markdown.content}
+          loading={false}
+          cacheKey={`reply-preview-${file.id}`}
+          disableLink={false}
+          sources={file.markdown.sources}
+        />
+      </div>
+    )
+  }
+
   if (route.kind === 'text') {
     return <TextFilePreview blob={blob} file={file} />
   }
@@ -156,6 +177,16 @@ export const FilePreviewPane = ({ onResize }: { onResize: (width: number) => voi
     }
     if (target.size > route.maxBytes) {
       setLoadState({ id: target.id, status: 'too-large' })
+      return
+    }
+
+    if (target.markdown) {
+      const blob = new Blob([target.markdown.content], { type: 'text/markdown' })
+      setLoadState(
+        blob.size > route.maxBytes
+          ? { id: target.id, status: 'too-large' }
+          : { id: target.id, status: 'ready', blob }
+      )
       return
     }
 

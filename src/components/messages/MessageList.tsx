@@ -9,6 +9,7 @@ import { selectMessageVersion } from '../../services/chat/store.js'
 import type { Session } from '../../services/chat/types.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
 import { useHtmlPreview } from '../markdown/htmlPreviewState.js'
+import { closeFilePreview, useFilePreview } from '../filePreview/filePreviewState.js'
 import { AssistantMessage } from './AssistantMessage.js'
 import { MessageNavigator } from './MessageNavigator.js'
 import { ScrollToBottomContext } from './scrollContext.js'
@@ -47,6 +48,7 @@ export const MessageList = ({
 }) => {
   const t = useTranslate()
   const htmlPreviewOpen = useHtmlPreview((state) => state.preview !== null)
+  const filePreviewOpen = useFilePreview((state) => state.target !== null)
   const isMobile = useIsMobile()
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
@@ -131,6 +133,9 @@ export const MessageList = ({
       restoreScrollRef.current = { messageId, top: anchorTop }
       stickyRef.current = false
       closeSearchPanel()
+      if (useFilePreview.getState().target?.origin === 'reply') {
+        closeFilePreview()
+      }
       selectMessageVersion(session.id, messageId)
     },
     [session.id, streaming]
@@ -247,7 +252,7 @@ export const MessageList = ({
           </div>
         </div>
         {footer}
-        {!isMobile && !htmlPreviewOpen && navigatorItems.length > 1 ? (
+        {!isMobile && !htmlPreviewOpen && !filePreviewOpen && navigatorItems.length > 1 ? (
           <MessageNavigator
             items={navigatorItems}
             activeId={activeMessageId}

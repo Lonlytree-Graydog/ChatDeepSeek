@@ -98,6 +98,7 @@ export const zh = {
     '文件可能使用了不支持的编码，或实际包含二进制内容。目前可识别 UTF-8、UTF-16 和 GB18030。',
   filePreviewTextEncoding: '文字编码：{encoding}',
   filePreviewTextLabel: '{name} 的文本内容',
+  filePreviewMarkdownLabel: '{name} 的 Markdown 预览',
   messageNavigatorLabel: '用户提问导航',
   toolSearchIntro: '搜索',
   messageSearching: '搜索中...',
@@ -246,7 +247,7 @@ export const zh = {
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件查看',
   helpFilesBody:
-    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。',
+    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。开启“外观与语言 → 以文件形式显示回复”后，完成的助手回复也会显示为可预览的 Markdown 文件。',
   helpMediaTitle: '媒体生成',
   helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
@@ -285,6 +286,10 @@ export const zh = {
   mediaLibraryLabelsDescription: '仅显示媒体内容，或同时显示完整提示词与模型信息',
   mediaLibraryLabelsCompact: '仅显示媒体',
   mediaLibraryLabelsExpanded: '显示文字标签',
+  settingsReplyAsMarkdownFile: '以文件形式显示回复',
+  settingsReplyAsMarkdownFileDescription:
+    '回复完成后显示为 Markdown 文件，点击可在右侧查看；关闭后恢复普通回复',
+  replyFileName: '回复 {time}.md',
   mediaProviderEmpty: '尚未配置图片、音频或视频厂商',
   mediaProviderName: '厂商名称',
   mediaProviderNamePlaceholder: '例如 OpenAI 或兼容服务',

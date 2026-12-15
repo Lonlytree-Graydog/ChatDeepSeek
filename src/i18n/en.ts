@@ -105,6 +105,7 @@ export const en = {
     'The file may use an unsupported encoding or contain binary data. UTF-8, UTF-16, and GB18030 are recognized.',
   filePreviewTextEncoding: 'Text encoding: {encoding}',
   filePreviewTextLabel: 'Text content of {name}',
+  filePreviewMarkdownLabel: 'Markdown preview of {name}',
   messageNavigatorLabel: 'Question navigator',
   toolSearchIntro: 'Searching for',
   messageSearching: 'Searching...',
@@ -260,7 +261,7 @@ export const en = {
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason.',
+    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason. Turn on Show replies as files under Appearance & language to display completed replies as Markdown files that open in the right pane.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
@@ -304,6 +305,10 @@ export const en = {
   mediaLibraryLabelsDescription: 'Show media only, or include the full prompt and model details.',
   mediaLibraryLabelsCompact: 'Media only',
   mediaLibraryLabelsExpanded: 'Show text labels',
+  settingsReplyAsMarkdownFile: 'Show replies as files',
+  settingsReplyAsMarkdownFileDescription:
+    'Show completed replies as Markdown files that open in the right pane; turn off to restore normal replies.',
+  replyFileName: 'Response {time}.md',
   mediaProviderEmpty: 'No image, audio, or video provider is configured',
   mediaProviderName: 'Provider name',
   mediaProviderNamePlaceholder: 'For example, OpenAI or a compatible service',

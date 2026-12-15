@@ -43,6 +43,7 @@ export const App = () => {
   const t = useTranslate()
   const isMobile = useIsMobile()
   const locale = useSettings((state) => state.locale)
+  const replyAsMarkdownFile = useSettings((state) => state.replyAsMarkdownFile)
   // 移动端侧边栏以独立抽屉管理开合状态
   const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
   const ready = useChatStore((state) => state.ready)
@@ -67,7 +68,8 @@ export const App = () => {
   const activeId = useChatStore((state) => state.activeId)
   const searchOpen = useSearchPanel((state) => state.entry !== null)
   const htmlPreviewOpen = useHtmlPreview((state) => state.preview !== null)
-  const filePreviewOpen = useFilePreview((state) => state.target !== null)
+  const filePreviewTarget = useFilePreview((state) => state.target)
+  const filePreviewOpen = filePreviewTarget !== null
   const splitPreviewOpen = (htmlPreviewOpen || filePreviewOpen) && !searchOpen
   const clampPreviewWidth = useCallback(
     (width: number) => {
@@ -116,6 +118,11 @@ export const App = () => {
       closeFilePreview()
     }
   }, [htmlPreviewOpen])
+  useEffect(() => {
+    if (!replyAsMarkdownFile && filePreviewTarget?.origin === 'reply') {
+      closeFilePreview()
+    }
+  }, [filePreviewTarget?.origin, replyAsMarkdownFile])
 
   useEffect(() => {
     if (!splitPreviewOpen || isMobile) {

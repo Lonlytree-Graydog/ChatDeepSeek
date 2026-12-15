@@ -1,7 +1,15 @@
 import { create } from 'zustand'
+import type { Source } from '../../services/chat/view.js'
 import type { FileAttachment } from '../../services/chat/types.js'
 
-export type FilePreviewTarget = Pick<FileAttachment, 'id' | 'name' | 'size' | 'mimeType'>
+export type FilePreviewTarget = Pick<FileAttachment, 'id' | 'name' | 'size' | 'mimeType'> & {
+  origin?: 'attachment' | 'reply'
+  /** 助手回复是临时文件：保留 Markdown 原文及当次生成时的引用映射，不进入附件存储。 */
+  markdown?: {
+    content: string
+    sources?: Source[]
+  }
+}
 
 type FilePreviewState = {
   target: FilePreviewTarget | null
@@ -19,11 +27,16 @@ export const useFilePreview = create<FilePreviewState>((set) => ({
         name: file.name,
         size: file.size,
         mimeType: file.mimeType,
+        origin: file.origin ?? 'attachment',
+        markdown: file.markdown,
       },
     }),
   close: () => set({ target: null }),
 }))
 
 export const openFilePreview = (file: FilePreviewTarget) => useFilePreview.getState().open(file)
+
+export const openReplyFilePreview = (file: FilePreviewTarget) =>
+  useFilePreview.getState().open({ ...file, origin: 'reply' })
 
 export const closeFilePreview = () => useFilePreview.getState().close()

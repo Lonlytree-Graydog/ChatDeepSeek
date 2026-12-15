@@ -5,11 +5,19 @@ import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
+import { formatReplyFileTimestamp, markdownByteLength } from '../../services/replyFile.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
+import { useSettings } from '../../services/settings.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
 import { Button } from '../base/Button.js'
+import { FileCard } from '../files/FileCard.js'
+import {
+  closeFilePreview,
+  openReplyFilePreview,
+  useFilePreview,
+} from '../filePreview/filePreviewState.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
@@ -46,6 +54,9 @@ export const AssistantMessage = memo(function AssistantMessage({
   onSelectVersion: SelectMessageVersion
 }) {
   const t = useTranslate()
+  const replyFileId = `reply:${message.id}`
+  const replyAsMarkdownFile = useSettings((state) => state.replyAsMarkdownFile)
+  const replyPreviewOpen = useFilePreview((state) => state.target?.id === replyFileId)
   const view = useReplyView(message, streaming)
   const panelEntry = useSearchPanel((state) => state.entry)
   const notice = streaming ? null : describeReply(message)
@@ -59,6 +70,10 @@ export const AssistantMessage = memo(function AssistantMessage({
   const markdownText = [answer?.markdown, notice?.presentation === 'response' ? notice.text : null]
     .filter(Boolean)
     .join('\n\n')
+  const showReplyFile = replyAsMarkdownFile && !streaming && !!markdownText
+  const replyFileName = t('replyFileName', {
+    time: formatReplyFileTimestamp(message.createdAt),
+  })
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const generatedMedia = message.media
   const summaryEntry = `${message.id}-summary`
@@ -72,16 +87,45 @@ export const AssistantMessage = memo(function AssistantMessage({
           hasResponse={!!responseText}
         />
       )}
-      {answer ? (
-        <Markdown
-          className="ds-assistant-message-main-content"
-          content={answer.markdown}
-          loading={streaming}
-          cacheKey={message.id}
-          disableLink={false}
-          sources={view.sources}
-        />
-      ) : null}
+      {showReplyFile ? (
+        <div className={styles.replyFile}>
+          <FileCard
+            name={replyFileName}
+            size={markdownByteLength(markdownText)}
+            onOpen={() =>
+              openReplyFilePreview({
+                id: replyFileId,
+                name: replyFileName,
+                size: markdownByteLength(markdownText),
+                mimeType: 'text/markdown',
+                markdown: { content: markdownText, sources: view.sources },
+              })
+            }
+          />
+        </div>
+      ) : (
+        <>
+          {answer ? (
+            <Markdown
+              className="ds-assistant-message-main-content"
+              content={answer.markdown}
+              loading={streaming}
+              cacheKey={message.id}
+              disableLink={false}
+              sources={view.sources}
+            />
+          ) : null}
+          {notice?.presentation === 'response' ? (
+            <Markdown
+              className="ds-assistant-message-main-content"
+              content={notice.text}
+              loading={false}
+              cacheKey={`${message.id}-template`}
+              disableLink={false}
+            />
+          ) : null}
+        </>
+      )}
       {generatedMedia ? <GeneratedMediaMessage media={generatedMedia} /> : null}
       {waiting && !generatedMedia ? (
         <div className={styles.waiting}>
@@ -90,15 +134,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           ))}
         </div>
       ) : null}
-      {notice?.presentation === 'response' ? (
-        <Markdown
-          className="ds-assistant-message-main-content"
-          content={notice.text}
-          loading={false}
-          cacheKey={`${message.id}-template`}
-          disableLink={false}
-        />
-      ) : notice ? (
+      {notice && notice.presentation !== 'response' ? (
         <div className={styles.notice}>
           <IconWarningOutline16 />
           <span>
@@ -162,6 +198,9 @@ export const AssistantMessage = memo(function AssistantMessage({
                 disabled={busy || refused}
                 onClick={() => {
                   stopReadAloud()
+                  if (replyPreviewOpen) {
+                    closeFilePreview()
+                  }
                   regenerateReply(sessionId, message.id)
                 }}
               />
@@ -175,6 +214,9 @@ export const AssistantMessage = memo(function AssistantMessage({
               disabled={busy}
               onClick={() => {
                 stopReadAloud()
+                if (replyPreviewOpen) {
+                  closeFilePreview()
+                }
                 continueReply(sessionId, message.id)
               }}
             >

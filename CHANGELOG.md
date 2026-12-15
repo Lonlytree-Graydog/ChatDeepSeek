@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Fixed the question navigator remaining open over file previews; it now collapses for every right-side preview just as it does for HTML previews.
+- Added an off-by-default Show replies as files option under Appearance & language. Completed assistant replies can appear as Markdown file cards and open as rendered previews in the right pane.
 
 ## 0.9.3 - 2026-12-15
 

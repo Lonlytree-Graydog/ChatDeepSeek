@@ -32,6 +32,7 @@ import {
   setDocumentParseMode,
   setGlobalChatPrompt,
   setMediaLabelsExpanded,
+  setReplyAsMarkdownFile,
   setLocale,
   setLocation,
   setThemePreference,
@@ -139,6 +140,7 @@ const SettingsContent = () => {
               <TtsVoiceSetting />
               <ContextRingSetting />
               <MediaLibraryLabelsSetting />
+              <ReplyAsMarkdownFileSetting />
             </>
           ) : section === 'chat' ? (
             <>
@@ -432,6 +434,28 @@ const MediaLibraryLabelsSetting = () => {
           ]}
           onChange={(value) => setMediaLabelsExpanded(value === 'expanded')}
         />
+      }
+    />
+  )
+}
+
+const ReplyAsMarkdownFileSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.replyAsMarkdownFile)
+  return (
+    <SettingCell
+      className={styles.switchCell}
+      label={t('settingsReplyAsMarkdownFile')}
+      description={t('settingsReplyAsMarkdownFileDescription')}
+      status={null}
+      action={
+        <div className={styles.switchField}>
+          <Switch
+            checked={enabled}
+            ariaLabel={t('settingsReplyAsMarkdownFile')}
+            onChange={setReplyAsMarkdownFile}
+          />
+        </div>
       }
     />
   )
