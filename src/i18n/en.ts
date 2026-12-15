@@ -258,16 +258,16 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation. Chat uses DeepSeek; media generation uses providers configured under Models & chat. The ring between the media library and Send shows context usage and compacts earlier turns at 80%. Press Enter to send and Shift+Enter for a new line.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'The DeepSeek API Key, AI greeting, global prompt, media provider APIs, and ComfyUI are under Models & chat. Keys stay in the local backend, and a saved DeepSeek key can be edited or deleted directly. Media providers support models, default sizes, audio and video formats, video duration, available voices, and a default voice. ComfyUI has its own section below the existing providers and currently supports text-to-image only.',
-  helpPersonalizationTitle: 'Greetings and global prompt',
+    'The DeepSeek API Key, AI greeting, model-generated reply titles, global prompt, media provider APIs, and ComfyUI are under Models & chat. The key stays in the local backend and can be edited or deleted; media providers and ComfyUI have separate settings, and ComfyUI currently supports text-to-image only.',
+  helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'Both are under Models & chat. The optional AI greeting generates a 10–20 character phrase in each period around 08:00, 12:00, 18:00, and 22:00 and caches it for that period; the refresh button regenerates it and may send an extra request. Edit the global prompt in its own dialog to apply it to later text requests and context usage.',
+    'All three are under Models & chat. AI greetings are generated and cached by time period, while manual refreshes send extra requests. Model-generated reply titles name only newly completed file-mode replies, are off by default, and incur extra API usage. The global prompt applies to later text requests and counts toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'Sent PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX files open in a read-only pane; text and code show as source, while images keep their enlarged viewer. PDF and Office previews are limited to 32 MB and text to 2 MB. Complex Office layouts may differ, and files that cannot be viewed show a reason. Turn on Show replies as files to keep each reply in file form from generation start: the body stays collapsed while reasoning remains visible, and the completed file opens in the right pane. You can also turn on Model-generated reply titles to request an extra DeepSeek title for newly completed replies, which incurs additional API usage.',
+    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open in a read-only pane; text and code show as source, while images keep their enlarged viewer (PDF/Office up to 32 MB, text up to 2 MB). With Show replies as files on, replies stay in file form from generation start without expanding the body, remain accompanied by reasoning when present, and open in the right pane when complete. Downloads use the current file name.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',

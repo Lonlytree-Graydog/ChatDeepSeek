@@ -54,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.5-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.5-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.6-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.6-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 
@@ -105,7 +105,7 @@ Click a sent attachment to open a read-only preview beside the conversation. The
 - **PDF and Office:** PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX are supported up to 32 MB. Office files are rendered by open-source browser engines and may show font substitutions or layout differences for complex documents. Password-protected, damaged, or unsupported layouts fail inside the preview pane without interrupting the chat.
 - **Text and code:** Common plain-text and source-code files open as text for UTF-8, UTF-16, and GB18030 input up to 2 MB. HTML is shown as source and is not executed.
 - **Images:** Uploaded images keep the existing full-screen viewer with zoom, pan, and rotation.
-- **Replies as files:** Turn on Show replies as files under Appearance & language to keep replies in file form from generation start: the body stays collapsed while reasoning remains visible. Completed cards are named from their first Markdown heading or opening sentence, with the conversation title supplied for generic headings, and open as rendered previews in the right pane. Model-generated reply titles under Models & chat can request an additional DeepSeek title for newly completed replies; it is off by default, incurs extra API usage, keeps the local name on failure or timeout, and does not bulk-process existing replies. Turning reply files off restores normal replies immediately without changing stored chats.
+- **Replies as files:** Replies stay in file form from generation start while reasoning remains visible. Completed cards open as previews, downloads use the card name, and the default name comes from the heading or opening sentence. Model-generated reply titles can request an extra DeepSeek title for newly completed replies, may incur extra usage, keep the local name on failure, and never batch-process history.
 
 The preview scope intentionally excludes SVG rendering, editable Office documents, Office macro formats, RTF/OpenDocument, ebooks, archives, and other specialist formats. An imported attachment without a locally stored original can show its file details but cannot be previewed.
 

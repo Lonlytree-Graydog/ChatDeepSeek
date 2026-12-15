@@ -244,16 +244,16 @@ export const zh = {
     '输入框底部可切换对话、生成图片、音频或视频。对话使用 DeepSeek；媒体生成使用“模型与对话”中配置的厂商。媒体库与发送按钮之间的圆环显示上下文占用，达到 80% 时自动压缩较早对话。按 Enter 发送，按 Shift+Enter 换行。',
   helpApiTitle: 'API 与模型配置',
   helpApiBody:
-    'DeepSeek API Key、AI 问候语、全局提示词、媒体厂商 API 和 ComfyUI 都位于“模型与对话”。API Key 只保存在本地后端，已保存后可编辑或直接删除。编辑媒体厂商时，可以配置模型、默认尺寸、音频格式、视频格式与时长、可用音色和默认音色；ComfyUI 在现有媒体厂商下方单独配置，目前仅支持文生图。',
-  helpPersonalizationTitle: '问候语与全局提示词',
+    'DeepSeek API Key、AI 问候语、模型生成回复标题、全局提示词、媒体厂商 API 和 ComfyUI 都位于“模型与对话”。API Key 仅保存在本地后端，可编辑或删除；媒体厂商与 ComfyUI 分别配置，ComfyUI 目前仅支持文生图。',
+  helpPersonalizationTitle: '模型辅助与全局提示词',
   helpPersonalizationBody:
-    '两项都位于“模型与对话”。AI 问候语默认关闭，开启后会在 08:00、12:00、18:00、22:00 四个时段各生成一句 10–20 字的问候语并按当前时段缓存，标题右侧按钮可重新生成，可能产生额外 API 费用。全局提示词通过“编辑”在独立弹窗中修改，保存后作用于后续文本请求并计入上下文用量。',
+    '三项都位于“模型与对话”。AI 问候语按时段生成并缓存，手动刷新会产生额外请求；模型生成回复标题只为新完成的文件模式回复命名，默认关闭并产生额外 API 用量；全局提示词作用于后续文本请求并计入上下文。',
   helpComfyUITitle: 'ComfyUI 配置',
   helpComfyUIBody:
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件查看',
   helpFilesBody:
-    '发送后的 PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍点击放大。PDF/Office 上限 32 MB，文本 2 MB；复杂 Office 版式可能略有差异，无法查看时会提示原因。开启“以文件形式显示回复”后，助手回复从生成开始就保持为 Markdown 文件，正文不在对话中展开，思考过程仍可查看，完成后可点击预览；还可开启“模型生成回复标题”，为新完成的回复额外请求 DeepSeek 生成文件名，会产生额外 API 用量。',
+    'PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍放大查看（PDF/Office ≤32 MB，文本≤2 MB）。开启“以文件形式显示回复”后，回复从生成开始保持为 Markdown 文件，正文不展开，思考过程仍显示；完成后可点击预览，下载沿用当前文件名。',
   helpMediaTitle: '媒体生成',
   helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
