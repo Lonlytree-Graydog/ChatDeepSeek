@@ -28,6 +28,7 @@ import { regionCodes, getRegionName, provinces } from '../../services/location.j
 import {
   isChineseBrowser,
   setAiGreetingEnabled,
+  setCollapseThinkingProcess,
   setContextRingShowsValue,
   setDocumentParseMode,
   setGlobalChatPrompt,
@@ -141,6 +142,7 @@ const SettingsContent = () => {
               <TtsVoiceSetting />
               <ContextRingSetting />
               <MediaLibraryLabelsSetting />
+              <CollapseThinkingProcessSetting />
               <ReplyAsMarkdownFileSetting />
             </>
           ) : section === 'chat' ? (
@@ -436,6 +438,28 @@ const MediaLibraryLabelsSetting = () => {
           ]}
           onChange={(value) => setMediaLabelsExpanded(value === 'expanded')}
         />
+      }
+    />
+  )
+}
+
+const CollapseThinkingProcessSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.collapseThinkingProcess)
+  return (
+    <SettingCell
+      className={styles.switchCell}
+      label={t('settingsCollapseThinkingProcess')}
+      description={t('settingsCollapseThinkingProcessDescription')}
+      status={null}
+      action={
+        <div className={styles.switchField}>
+          <Switch
+            checked={enabled}
+            ariaLabel={t('settingsCollapseThinkingProcess')}
+            onChange={setCollapseThinkingProcess}
+          />
+        </div>
       }
     />
   )

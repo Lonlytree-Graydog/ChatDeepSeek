@@ -35,6 +35,7 @@ type Settings = {
   search: boolean
   replyAsMarkdownFile: boolean
   modelReplyFileName: boolean
+  collapseThinkingProcess: boolean
   siderCollapsed: boolean
   aiGreetingEnabled: boolean
   globalChatPrompt: string
@@ -53,6 +54,7 @@ const KEYS = {
   search: 'chat-demo:search',
   replyAsMarkdownFile: 'chat-demo:reply-as-markdown-file',
   modelReplyFileName: 'chat-demo:model-reply-file-name',
+  collapseThinkingProcess: 'chat-demo:collapse-thinking-process',
   siderCollapsed: 'chat-demo:sider-collapsed',
   aiGreetingEnabled: 'chat-demo:ai-greeting-enabled',
   globalChatPrompt: 'chat-demo:global-chat-prompt',
@@ -145,6 +147,7 @@ export const useSettings = create<Settings>(() => ({
   search: read(KEYS.search) === 'true',
   replyAsMarkdownFile: read(KEYS.replyAsMarkdownFile) === 'true',
   modelReplyFileName: read(KEYS.modelReplyFileName) === 'true',
+  collapseThinkingProcess: read(KEYS.collapseThinkingProcess) === 'true',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
   aiGreetingEnabled: read(KEYS.aiGreetingEnabled) === 'true',
   globalChatPrompt: read(KEYS.globalChatPrompt) ?? '',
@@ -213,6 +216,11 @@ export const setReplyAsMarkdownFile = (replyAsMarkdownFile: boolean) => {
 export const setModelReplyFileName = (modelReplyFileName: boolean) => {
   write(KEYS.modelReplyFileName, String(modelReplyFileName))
   useSettings.setState({ modelReplyFileName })
+}
+
+export const setCollapseThinkingProcess = (collapseThinkingProcess: boolean) => {
+  write(KEYS.collapseThinkingProcess, String(collapseThinkingProcess))
+  useSettings.setState({ collapseThinkingProcess })
 }
 
 export const setSiderCollapsed = (siderCollapsed: boolean) => {

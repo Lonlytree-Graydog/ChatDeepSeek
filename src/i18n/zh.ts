@@ -254,7 +254,7 @@ export const zh = {
     'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件查看',
   helpFilesBody:
-    'PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍放大查看（PDF/Office ≤32 MB，文本≤2 MB）。回复文件模式会从生成开始保持卡片折叠，思考过程照常显示；完成后可预览并按当前名称下载，HTML 预览同栏返回并保留滚动位置。',
+    'PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍放大查看（PDF/Office ≤32 MB，文本≤2 MB）。回复文件模式会从生成开始保持卡片折叠；思考过程可显示，也可开启“收起思考过程”默认隐藏并随时展开。完成后可预览并按当前名称下载，HTML 预览同栏返回并保留滚动位置。',
   helpMediaTitle: '媒体生成',
   helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
@@ -293,6 +293,9 @@ export const zh = {
   mediaLibraryLabelsDescription: '仅显示媒体内容，或同时显示完整提示词与模型信息',
   mediaLibraryLabelsCompact: '仅显示媒体',
   mediaLibraryLabelsExpanded: '显示文字标签',
+  settingsCollapseThinkingProcess: '收起思考过程',
+  settingsCollapseThinkingProcessDescription:
+    '默认隐藏思考内容，点击标题仍可展开；与文件回复模式一起使用时界面更紧凑',
   settingsReplyAsMarkdownFile: '以文件形式显示回复',
   settingsReplyAsMarkdownFileDescription:
     '回复从一开始即显示为 Markdown 文件，完成后按内容命名并可点击查看；关闭后恢复普通回复',

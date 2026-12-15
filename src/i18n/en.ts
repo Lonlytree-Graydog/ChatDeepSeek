@@ -268,7 +268,7 @@ export const en = {
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open read-only on the right; text and code show source, while images use the enlarged viewer (PDF/Office ≤32 MB, text ≤2 MB). File mode keeps replies folded from the start while reasoning stays visible. Completed files can be previewed and downloaded under their displayed names; HTML previews switch in the same pane and preserve Markdown scroll position.',
+    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open read-only on the right; text and code show source, while images use the enlarged viewer (PDF/Office ≤32 MB, text ≤2 MB). File mode keeps replies folded from the start. Thinking can stay visible or be collapsed by default with its title still expandable. Completed files can be previewed and downloaded under their displayed names; HTML previews switch in the same pane and preserve Markdown scroll position.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
@@ -312,6 +312,9 @@ export const en = {
   mediaLibraryLabelsDescription: 'Show media only, or include the full prompt and model details.',
   mediaLibraryLabelsCompact: 'Media only',
   mediaLibraryLabelsExpanded: 'Show text labels',
+  settingsCollapseThinkingProcess: 'Collapse thinking by default',
+  settingsCollapseThinkingProcessDescription:
+    'Hide thinking details by default; click the title to expand. Use with reply files for a more compact layout.',
   settingsReplyAsMarkdownFile: 'Show replies as files',
   settingsReplyAsMarkdownFileDescription:
     'Show each reply as a Markdown file from the start, then name it from its content when complete so it can open in the right pane; turn off to restore normal replies.',
