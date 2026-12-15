@@ -11,6 +11,10 @@
   }
 }
 
+.replyFile {
+  padding-bottom: 6px;
+}
+
 .waiting {
   display: flex;
   align-items: center;

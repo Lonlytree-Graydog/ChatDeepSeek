@@ -1,7 +1,7 @@
 .pane {
   position: relative;
   display: flex;
-  flex: 0 0 var(--html-preview-pane-width);
+  flex: 0 0 var(--preview-pane-width);
   flex-direction: column;
   min-width: 0;
   border-left: 1px solid var(--dsw-alias-border-l2);

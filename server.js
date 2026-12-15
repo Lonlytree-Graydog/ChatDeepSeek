@@ -48,6 +48,7 @@ const MIME_TYPES = {
   '.jpeg': 'image/jpeg',
   '.jpg': 'image/jpeg',
   '.js': 'text/javascript; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.png': 'image/png',
   '.svg': 'image/svg+xml',
@@ -55,6 +56,13 @@ const MIME_TYPES = {
   '.webp': 'image/webp',
   '.woff': 'font/woff',
   '.woff2': 'font/woff2',
+  '.wasm': 'application/wasm',
+}
+
+const STATIC_SECURITY_HEADERS = {
+  'Referrer-Policy': 'no-referrer',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
 }
 
 const HOP_BY_HOP_HEADERS = new Set([
@@ -1339,10 +1347,11 @@ const serveStatic = async (request, response, url) => {
   }
 
   response.writeHead(200, {
+    ...STATIC_SECURITY_HEADERS,
     'Content-Type': MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream',
-    'Cache-Control': file.endsWith('index.html')
-      ? 'no-cache'
-      : 'public, max-age=31536000, immutable',
+    'Cache-Control': url.pathname.startsWith('/static/')
+      ? 'public, max-age=31536000, immutable'
+      : 'no-cache',
   })
   if (request.method === 'HEAD') {
     response.end()

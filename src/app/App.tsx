@@ -30,6 +30,8 @@ import { MediaLibrary } from '../components/media/MediaLibrary.js'
 import { useMediaModeShortcut } from '../components/media/useMediaModeShortcut.js'
 import { HtmlPreviewPane } from '../components/markdown/HtmlPreviewPane.js'
 import { closeHtmlPreview, useHtmlPreview } from '../components/markdown/htmlPreviewState.js'
+import { FilePreviewPane } from '../components/filePreview/FilePreviewPane.js'
+import { closeFilePreview, useFilePreview } from '../components/filePreview/filePreviewState.js'
 import { initGreeting } from '../services/greeting/engine.js'
 import styles from './App.module.css'
 
@@ -41,6 +43,7 @@ export const App = () => {
   const t = useTranslate()
   const isMobile = useIsMobile()
   const locale = useSettings((state) => state.locale)
+  const replyAsMarkdownFile = useSettings((state) => state.replyAsMarkdownFile)
   // 移动端侧边栏以独立抽屉管理开合状态
   const siderCollapsed = useSettings((state) => state.siderCollapsed) && !isMobile
   const ready = useChatStore((state) => state.ready)
@@ -65,7 +68,9 @@ export const App = () => {
   const activeId = useChatStore((state) => state.activeId)
   const searchOpen = useSearchPanel((state) => state.entry !== null)
   const htmlPreviewOpen = useHtmlPreview((state) => state.preview !== null)
-  const splitPreviewOpen = htmlPreviewOpen && !searchOpen
+  const filePreviewTarget = useFilePreview((state) => state.target)
+  const filePreviewOpen = filePreviewTarget !== null
+  const splitPreviewOpen = (htmlPreviewOpen || filePreviewOpen) && !searchOpen
   const clampPreviewWidth = useCallback(
     (width: number) => {
       const frameWidth = frameRef.current?.getBoundingClientRect().width ?? window.innerWidth
@@ -94,12 +99,30 @@ export const App = () => {
   useEffect(closeSearchPanel, [activeId])
   // HTML 预览跟随当前会话，切换会话时关闭
   useEffect(closeHtmlPreview, [activeId])
+  useEffect(closeFilePreview, [activeId])
   // 搜索来源面板和 HTML 分屏共用右侧空间，同一时间只保留一个
   useEffect(() => {
     if (searchOpen) {
       closeHtmlPreview()
+      closeFilePreview()
     }
   }, [searchOpen])
+  useEffect(() => {
+    if (filePreviewOpen) {
+      closeHtmlPreview()
+      closeSearchPanel()
+    }
+  }, [filePreviewOpen])
+  useEffect(() => {
+    if (htmlPreviewOpen) {
+      closeFilePreview()
+    }
+  }, [htmlPreviewOpen])
+  useEffect(() => {
+    if (!replyAsMarkdownFile && filePreviewTarget?.origin === 'reply') {
+      closeFilePreview()
+    }
+  }, [filePreviewTarget?.origin, replyAsMarkdownFile])
 
   useEffect(() => {
     if (!splitPreviewOpen || isMobile) {
@@ -113,7 +136,7 @@ export const App = () => {
 
   const previewWidthStyle = splitPreviewOpen
     ? ({
-        '--html-preview-pane-width': `${previewWidth}px`,
+        '--preview-pane-width': `${previewWidth}px`,
       } as CSSProperties)
     : undefined
   // 切换会话时停止朗读
@@ -198,7 +221,9 @@ export const App = () => {
             )}
           </div>
         </main>
-        {splitPreviewOpen ? (
+        {filePreviewOpen && !searchOpen ? (
+          <FilePreviewPane onResize={(width) => setPreviewWidth(clampPreviewWidth(width))} />
+        ) : htmlPreviewOpen && !searchOpen ? (
           <HtmlPreviewPane onResize={(width) => setPreviewWidth(clampPreviewWidth(width))} />
         ) : null}
         {searchOpen ? <SearchPanel /> : null}

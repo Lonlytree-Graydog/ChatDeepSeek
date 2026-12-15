@@ -74,9 +74,39 @@ export const en = {
   mermaidPreviewTitle: 'Mermaid diagram preview',
   htmlPreview: 'Preview',
   htmlPreviewTitle: 'HTML preview',
+  htmlPreviewBackToMarkdown: 'Back to Markdown',
   htmlDownload: 'Download',
   htmlResizeSplit: 'Resize the chat and preview panes',
   htmlGenerating: 'Available after generation finishes',
+  filePreviewPanelLabel: 'Read-only preview of {name}',
+  filePreviewResizeSplit: 'Resize the chat and file preview panes',
+  filePreviewReadOnly: 'Read only',
+  filePreviewLoading: 'Reading file',
+  filePreviewLoadingBody:
+    'The file is processed on this device and is not uploaded again for preview.',
+  filePreviewUnsupportedTitle: 'Preview is not available for this file',
+  filePreviewUnsupportedBody:
+    'This version supports PDF, DOC/DOCX, XLS/XLSX, PPT/PPTX, and source views for common text and code files. Images keep their existing enlarged viewer. SVG, ebooks, archives, and other formats are not included. Office files can still be uploaded and used in chat.',
+  filePreviewTooLargeTitle: 'This file is too large to preview',
+  filePreviewTooLargeBody:
+    '{type} previews are limited to {size} MB to avoid excessive memory use. Open this file in another application; the original file is unchanged.',
+  filePreviewTextType: 'Text',
+  filePreviewOfficeType: 'Office',
+  filePreviewMissingTitle: 'The original file is not available locally',
+  filePreviewMissingBody:
+    'An imported history may contain file details without the original data, so it cannot be previewed here.',
+  filePreviewReadFailedTitle: 'Unable to read this file',
+  filePreviewReadFailedBody:
+    'The local file is temporarily unavailable. Close the preview and try again.',
+  filePreviewDocumentFailedTitle: 'Unable to display this document',
+  filePreviewDocumentFailedBody:
+    'The file may be damaged, password-protected, or use a layout the previewer cannot handle yet. It can still be used as a chat attachment.',
+  filePreviewTextFailedTitle: 'Unable to display this text',
+  filePreviewTextFailedBody:
+    'The file may use an unsupported encoding or contain binary data. UTF-8, UTF-16, and GB18030 are recognized.',
+  filePreviewTextEncoding: 'Text encoding: {encoding}',
+  filePreviewTextLabel: 'Text content of {name}',
+  filePreviewMarkdownLabel: 'Markdown preview of {name}',
   messageNavigatorLabel: 'Question navigator',
   toolSearchIntro: 'Searching for',
   messageSearching: 'Searching...',
@@ -145,6 +175,12 @@ export const en = {
   settingsAiGreetingRefreshing: 'Regenerating greeting',
   settingsAiGreetingRefreshed: 'AI greeting updated',
   settingsAiGreetingRefreshFailed: 'Unable to regenerate; the current greeting was kept',
+  settingsModelReplyFileName: 'Model-generated reply titles',
+  settingsModelReplyFileNameDescription:
+    'Ask the model for a concise title for newly completed Markdown reply files; Show replies as files must also be on',
+  settingsModelReplyFileNameConfirmTitle: 'Turn on model-generated reply titles?',
+  settingsModelReplyFileNameConfirmDescription:
+    'Newly completed replies will send the user question and a reply excerpt for an extra DeepSeek request to generate a file name, which incurs additional API usage. Existing replies are not processed in bulk. This works only while Show replies as files is also on; failures keep the local name.',
   settingsGlobalChatPrompt: 'Global prompt',
   settingsGlobalChatPromptDescription: 'Added to text requests and context usage',
   settingsGlobalChatPromptPlaceholder: 'For example: lead with the conclusion, then explain why',
@@ -223,22 +259,25 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation. Chat uses DeepSeek; media generation uses providers configured under Models & chat. The ring between the media library and Send shows context usage and compacts earlier turns at 80%. Press Enter to send and Shift+Enter for a new line.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'The DeepSeek API Key, AI greeting, global prompt, media provider APIs, and ComfyUI are under Models & chat. Keys stay in the local backend, and a saved DeepSeek key can be edited or deleted directly. Media providers support models, default sizes, audio and video formats, video duration, available voices, and a default voice. ComfyUI has its own section below the existing providers and currently supports text-to-image only.',
-  helpPersonalizationTitle: 'Greetings and global prompt',
+    'The DeepSeek API Key, AI greeting, model-generated reply titles, global prompt, media providers, and ComfyUI are under Models & chat. The key stays in the local backend and can be edited or deleted.',
+  helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'Both are under Models & chat. The optional AI greeting generates a 10–20 character phrase in each period around 08:00, 12:00, 18:00, and 22:00 and caches it for that period; the refresh button regenerates it and may send an extra request. Edit the global prompt in its own dialog to apply it to later text requests and context usage.',
+    'All three are under Models & chat. AI greetings are generated and cached by time period, while manual refreshes send extra requests. Model-generated reply titles name only newly completed file-mode replies, are off by default, and incur extra API usage. The global prompt applies to later text requests and counts toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
     'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
-  helpFilesTitle: 'Files and media',
+  helpFilesTitle: 'File viewing',
   helpFilesBody:
-    'PDF, Word, PowerPoint, and Excel files are parsed in the cloud through the DeepSeek Files API. Generate 1–4 independent images or videos at once; successful results appear in the conversation and are saved automatically to the media library.',
+    'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open read-only on the right; text and code show source, while images use the enlarged viewer (PDF/Office ≤32 MB, text ≤2 MB). File mode keeps replies folded from the start. Thinking can stay visible or be collapsed by default with its title still expandable. Completed files can be previewed and downloaded under their displayed names; HTML previews switch in the same pane and preserve Markdown scroll position.',
+  helpMediaTitle: 'Media generation',
+  helpMediaBody:
+    'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
   helpShortcutsTitle: 'Keyboard shortcuts',
   helpShortcutsBody:
     'Ctrl+Alt: switch input mode (change it under Shortcuts)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
   helpDataTitle: 'Data and updates',
   helpDataBody:
-    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage. Selecting an empty folder copies the current data and restarts the app automatically; the original folder is kept.',
+    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage; migration copies current data and keeps the original folder. Attachment previews are not uploaded again, and HTML previews run in a sandbox without app-origin access.',
   settingsDataLocation: 'Data location',
   settingsDataLocationDescription: 'Chats, attachments, settings, and the API Key are stored here',
   settingsDataLocationBrowser:
@@ -273,6 +312,13 @@ export const en = {
   mediaLibraryLabelsDescription: 'Show media only, or include the full prompt and model details.',
   mediaLibraryLabelsCompact: 'Media only',
   mediaLibraryLabelsExpanded: 'Show text labels',
+  settingsCollapseThinkingProcess: 'Collapse thinking by default',
+  settingsCollapseThinkingProcessDescription:
+    'Hide thinking details by default; click the title to expand. Use with reply files for a more compact layout.',
+  settingsReplyAsMarkdownFile: 'Show replies as files',
+  settingsReplyAsMarkdownFileDescription:
+    'Show each reply as a Markdown file from the start, then name it from its content when complete so it can open in the right pane; turn off to restore normal replies.',
+  replyFileName: 'Response {time}.md',
   mediaProviderEmpty: 'No image, audio, or video provider is configured',
   mediaProviderName: 'Provider name',
   mediaProviderNamePlaceholder: 'For example, OpenAI or a compatible service',
@@ -449,6 +495,7 @@ export const en = {
   uploadMaxMBSize: 'File exceeds the size limit ({size} MB). Please adjust and try again.',
   uploadMaxFiles: 'You can upload up to {count} files',
   uploadFileStatusUploading: 'Uploading...',
+  fileStatusGenerating: 'Generating...',
   uploadServerBusy: 'Server busy',
   uploadNetworkFailed: 'Network or proxy connection failed',
   uploadParseFailed: 'Parsing failed',

@@ -11,6 +11,7 @@ import { showToast } from '../base/toastState.js'
 import { ZoomablePreview } from '../base/ZoomablePreview.js'
 import { copyText } from '../../utils/clipboard.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
+import { useHtmlPreviewHandler } from './htmlPreviewContext.js'
 import { MermaidDiagram } from './MermaidDiagram.js'
 import {
   closeHtmlPreview,
@@ -144,6 +145,7 @@ export const CodeBlock = memo(function CodeBlock({
   loading?: boolean
 }) {
   const t = useTranslate()
+  const nestedHtmlPreview = useHtmlPreviewHandler()
   const previewId = useId()
   const isMermaid = infostring.toLowerCase() === 'mermaid'
   const language = infostring.trim().split(/\s+/, 1)[0]?.toLowerCase()
@@ -214,7 +216,11 @@ export const CodeBlock = memo(function CodeBlock({
                     return
                   }
                   closeSearchPanel()
-                  openHtmlPreview(previewId, code)
+                  if (nestedHtmlPreview) {
+                    nestedHtmlPreview(previewId, code)
+                  } else {
+                    openHtmlPreview(previewId, code)
+                  }
                 }
               : undefined
           }

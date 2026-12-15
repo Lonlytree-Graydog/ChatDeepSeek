@@ -54,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.2-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.2-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.7-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.7-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 
@@ -97,6 +97,24 @@ In Settings → Models & chat → ComfyUI compatibility layer, save a trusted lo
 - A Help section summarizes quick start, API configuration, personalization, file/media features, keyboard shortcuts, and data storage.
 - Image size, audio format, video duration/format, and default voice are provider settings. GLM-compatible hosts default to `wav` and `female`; other OpenAI-compatible hosts default to `mp3` and `alloy`.
 - Audio providers can define a list of available voices. The composer harness lets users switch the voice for each generation, while the selected voice is recorded with the saved result.
+
+## File preview
+
+Click a sent attachment to open a read-only preview beside the conversation. The preview reads the original file already stored on this device; it does not upload the file again or change its contents.
+
+- **PDF and Office:** PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX are supported up to 32 MB. Office files are rendered by open-source browser engines and may show font substitutions or layout differences for complex documents. Password-protected, damaged, or unsupported layouts fail inside the preview pane without interrupting the chat.
+- **Text and code:** Common plain-text and source-code files open as text for UTF-8, UTF-16, and GB18030 input up to 2 MB. HTML is shown as source and is not executed.
+- **Images:** Uploaded images keep the existing full-screen viewer with zoom, pan, and rotation.
+- **Replies as files:** Replies stay folded in file form from generation start. Thinking can remain visible or be collapsed by default with its title still expandable. Completed cards open as previews, downloads use the card name, and HTML previews open in the same pane and preserve Markdown scroll position when returning.
+- **Model naming:** Default names come from the heading or opening sentence. Model-generated reply titles request an extra DeepSeek title only for newly completed replies, may incur extra usage, and fall back to the local name on failure.
+
+The preview scope intentionally excludes SVG rendering, editable Office documents, Office macro formats, RTF/OpenDocument, ebooks, archives, and other specialist formats. An imported attachment without a locally stored original can show its file details but cannot be previewed.
+
+## Security and stability
+
+The desktop window uses context isolation and renderer sandboxing with Node disabled. Permissions are limited to local audio and fullscreen, and external navigation is passed to the system browser only for HTTP/HTTPS URLs. Attachment previews use local originals, and HTML previews run in a sandbox without app-origin access. Static pages and assets set headers against MIME sniffing, referrer leakage, and framing; hashed assets stay immutable-cached, while unversioned file-preview Workers and runtimes revalidate on every load.
+
+Rendering libraries shipped into the app (KaTeX, Mermaid, DOMPurify, and lodash-es) have been updated to fixed versions. Automated dependency audit still reports `tar`, `glob`, and `minimatch` advisories through the build-only `electron-builder` toolchain. Those tools are not installed with the app, and the required fixes cross major versions, so they are tracked rather than force-overridden until compatible builder releases are available.
 
 ## Data and storage
 

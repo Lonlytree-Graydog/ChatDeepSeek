@@ -4,6 +4,29 @@
 
 - No unreleased changes.
 
+## 0.9.7 - 2026-12-15
+
+- Clarified Help and both READMEs for always-collapsed reply files, model-generated titles, same-name Markdown downloads, and in-pane HTML previews.
+- Added an off-by-default Collapse thinking by default switch above Show replies as files; it hides collapsible reasoning by default while keeping the title available for expansion.
+- Fixed sticky code-block headers overlapping content in Markdown reply previews by moving the side-pane inset inside the rendered Markdown.
+- Updated runtime rendering dependencies to fixed versions, added static security headers, and changed unversioned file-preview assets to revalidate instead of using immutable caching.
+
+## 0.9.6 - 2026-12-15
+
+- Added an opt-in model-generated title request for newly completed Markdown reply files, with bounded content, local caching, cancellation, and fallback to the local name.
+- Kept Markdown replies in file form throughout generation instead of expanding the response and collapsing it at completion; reasoning remains visible and completed cards become previewable.
+- Used the displayed reply file name for Markdown downloads in file mode while keeping timestamped names for normal replies.
+- Fixed HTML previews inside Markdown reply files closing both panes; previews now switch within the file pane with a back action, preserve scroll position, and return to Markdown before Escape closes the file pane.
+
+## 0.9.5 - 2026-12-15
+
+- Fixed the question navigator remaining open over file previews; it now collapses for every right-side preview just as it does for HTML previews.
+- Added an off-by-default Show replies as files option under Appearance & language. Completed assistant replies can appear as Markdown file cards named from their heading, opening sentence, or conversation title, and open as rendered previews in the right pane.
+
+## 0.9.3 - 2026-12-15
+
+- Added a read-only file preview pane for PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX attachments, plus UTF-8, UTF-16, and GB18030 text and source-code files. Previews run locally, keep image lightboxes unchanged, explain failures, and have separate Help sections for file viewing and media generation.
+
 ## 0.9.2 - 2026-12-11
 
 - Added a concise ComfyUI test-provider setup and safety guide to both READMEs.

@@ -28,10 +28,13 @@ import { regionCodes, getRegionName, provinces } from '../../services/location.j
 import {
   isChineseBrowser,
   setAiGreetingEnabled,
+  setCollapseThinkingProcess,
   setContextRingShowsValue,
   setDocumentParseMode,
   setGlobalChatPrompt,
   setMediaLabelsExpanded,
+  setModelReplyFileName,
+  setReplyAsMarkdownFile,
   setLocale,
   setLocation,
   setThemePreference,
@@ -139,6 +142,8 @@ const SettingsContent = () => {
               <TtsVoiceSetting />
               <ContextRingSetting />
               <MediaLibraryLabelsSetting />
+              <CollapseThinkingProcessSetting />
+              <ReplyAsMarkdownFileSetting />
             </>
           ) : section === 'chat' ? (
             <>
@@ -159,6 +164,7 @@ const SettingsContent = () => {
                 </div>
                 <ApiKeyField editor={apiKeyEditor} />
                 <AiGreetingSetting />
+                <ModelReplyFileNameSetting />
                 <GlobalChatPromptSetting />
                 <DocumentParseModeSetting />
                 <LocationSetting />
@@ -437,6 +443,50 @@ const MediaLibraryLabelsSetting = () => {
   )
 }
 
+const CollapseThinkingProcessSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.collapseThinkingProcess)
+  return (
+    <SettingCell
+      className={styles.switchCell}
+      label={t('settingsCollapseThinkingProcess')}
+      description={t('settingsCollapseThinkingProcessDescription')}
+      status={null}
+      action={
+        <div className={styles.switchField}>
+          <Switch
+            checked={enabled}
+            ariaLabel={t('settingsCollapseThinkingProcess')}
+            onChange={setCollapseThinkingProcess}
+          />
+        </div>
+      }
+    />
+  )
+}
+
+const ReplyAsMarkdownFileSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.replyAsMarkdownFile)
+  return (
+    <SettingCell
+      className={styles.switchCell}
+      label={t('settingsReplyAsMarkdownFile')}
+      description={t('settingsReplyAsMarkdownFileDescription')}
+      status={null}
+      action={
+        <div className={styles.switchField}>
+          <Switch
+            checked={enabled}
+            ariaLabel={t('settingsReplyAsMarkdownFile')}
+            onChange={setReplyAsMarkdownFile}
+          />
+        </div>
+      }
+    />
+  )
+}
+
 const AiGreetingSetting = () => {
   const t = useTranslate()
   const enabled = useSettings((state) => state.aiGreetingEnabled)
@@ -519,6 +569,63 @@ const AiGreetingSetting = () => {
           }
         >
           <p className={styles.confirmDescription}>{t('settingsAiGreetingConfirmDescription')}</p>
+        </Modal>
+      ) : null}
+    </>
+  )
+}
+
+const ModelReplyFileNameSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.modelReplyFileName)
+  const [confirming, setConfirming] = useState(false)
+  return (
+    <>
+      <SettingCell
+        className={styles.switchCell}
+        label={t('settingsModelReplyFileName')}
+        description={t('settingsModelReplyFileNameDescription')}
+        status={null}
+        action={
+          <div className={styles.switchField}>
+            <Switch
+              checked={enabled}
+              ariaLabel={t('settingsModelReplyFileName')}
+              onChange={(checked) => {
+                if (checked) {
+                  setConfirming(true)
+                } else {
+                  setModelReplyFileName(false)
+                }
+              }}
+            />
+          </div>
+        }
+      />
+      {confirming ? (
+        <Modal
+          title={t('settingsModelReplyFileNameConfirmTitle')}
+          onClose={() => setConfirming(false)}
+          footer={
+            <>
+              <Button variant="outlined" size="m" onClick={() => setConfirming(false)}>
+                {t('cancel')}
+              </Button>
+              <Button
+                size="m"
+                onClick={() => {
+                  setConfirming(false)
+                  setModelReplyFileName(true)
+                }}
+              >
+                {t('confirm')}
+              </Button>
+            </>
+          }
+        >
+          <p className={styles.confirmDescription}>
+            {t('settingsModelReplyFileNameConfirmDescription')}
+          </p>
         </Modal>
       ) : null}
     </>

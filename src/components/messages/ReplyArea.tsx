@@ -15,6 +15,7 @@ import {
   IconThinkOutline16,
 } from '../base/icons.js'
 import type { AssistantMessage } from '../../services/chat/types.js'
+import { useSettings } from '../../services/settings.js'
 import {
   getAreaTitle,
   isDeepSearchKind,
@@ -65,9 +66,13 @@ export const ReplyArea = memo(function ReplyArea({
   hasResponse: boolean
 }) {
   useTranslate()
-  const [open, setOpen] = useState(true)
+  const collapseThinkingProcess = useSettings((state) => state.collapseThinkingProcess)
+  const [open, setOpen] = useState(!collapseThinkingProcess)
   const titleActive = streaming && !hasResponse
   useTicker(titleActive, 1000)
+  useEffect(() => {
+    setOpen(!collapseThinkingProcess)
+  }, [collapseThinkingProcess])
   if (view.steps.length === 0 && !(message.thinking && streaming)) {
     return null
   }

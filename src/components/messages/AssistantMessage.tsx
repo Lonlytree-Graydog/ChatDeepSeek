@@ -1,15 +1,31 @@
 import { useTranslate } from '../../i18n/index.js'
 import clsx from 'clsx'
-import { memo } from 'react'
+import { memo, useEffect, useRef } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
+import {
+  buildReplyFileName,
+  formatReplyFileTimestamp,
+  getReplyFilePresentation,
+  markdownByteLength,
+} from '../../services/replyFile.js'
+import { replyFileTitleCacheKey } from '../../services/replyFileTitleCore.js'
+import { generateReplyFileTitle, useReplyFileTitles } from '../../services/replyFileTitle.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
+import { useSettings } from '../../services/settings.js'
 import { openSettings } from '../settings/settingsDialogState.js'
 import { IconButton } from '../base/IconButton.js'
 import { Button } from '../base/Button.js'
+import { FileCard } from '../files/FileCard.js'
+import {
+  closeFilePreview,
+  openReplyFilePreview,
+  updateReplyFilePreviewName,
+  useFilePreview,
+} from '../filePreview/filePreviewState.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { SiteThumbnails } from '../search/SiteLogo.js'
 import { toggleSearchPanel, useSearchPanel } from '../search/searchPanelState.js'
@@ -30,6 +46,8 @@ const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 
 export const AssistantMessage = memo(function AssistantMessage({
   sessionId,
+  sessionTitle,
+  userPrompt,
   message,
   isLast,
   streaming,
@@ -38,6 +56,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   onSelectVersion,
 }: {
   sessionId: string
+  sessionTitle: string
+  userPrompt: string
   message: AssistantMessageType
   isLast: boolean
   streaming: boolean
@@ -46,6 +66,11 @@ export const AssistantMessage = memo(function AssistantMessage({
   onSelectVersion: SelectMessageVersion
 }) {
   const t = useTranslate()
+  const replyFileId = `reply:${message.id}`
+  const replyAsMarkdownFile = useSettings((state) => state.replyAsMarkdownFile)
+  const modelReplyFileName = useSettings((state) => state.modelReplyFileName)
+  const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
+  const replyPreviewOpen = useFilePreview((state) => state.target?.id === replyFileId)
   const view = useReplyView(message, streaming)
   const panelEntry = useSearchPanel((state) => state.entry)
   const notice = streaming ? null : describeReply(message)
@@ -59,8 +84,63 @@ export const AssistantMessage = memo(function AssistantMessage({
   const markdownText = [answer?.markdown, notice?.presentation === 'response' ? notice.text : null]
     .filter(Boolean)
     .join('\n\n')
-  const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const generatedMedia = message.media
+  const replyFilePresentation = getReplyFilePresentation({
+    enabled: replyAsMarkdownFile,
+    streaming,
+    hasMarkdown: !!markdownText,
+    hasMedia: !!generatedMedia,
+  })
+  const showReplyFile = replyFilePresentation !== 'hidden'
+  const replyFileReady = replyFilePresentation === 'ready'
+  const fallbackReplyFileName = t('replyFileName', {
+    time: formatReplyFileTimestamp(message.createdAt),
+  })
+  const localReplyFileName = buildReplyFileName(markdownText, sessionTitle, fallbackReplyFileName)
+  const replyTitleKey = replyFileTitleCacheKey({
+    messageId: message.id,
+    markdown: markdownText,
+    userPrompt,
+    conversationTitle: sessionTitle,
+  })
+  const generatedReplyTitle = useReplyFileTitles((state) => state.entries[replyTitleKey]?.text)
+  const finalReplyFileName =
+    modelReplyFileName && generatedReplyTitle ? `${generatedReplyTitle}.md` : localReplyFileName
+  const replyFileName = replyFileReady ? finalReplyFileName : fallbackReplyFileName
+  const replyFileSize = markdownByteLength(markdownText)
+  const canGenerateReplyTitle =
+    replyAsMarkdownFile &&
+    modelReplyFileName &&
+    apiKeyConfigured &&
+    !streaming &&
+    message.status === 'done' &&
+    !!markdownText
+  const wasStreamingRef = useRef(streaming)
+
+  useEffect(() => {
+    updateReplyFilePreviewName(replyFileId, replyFileName)
+  }, [replyFileId, replyFileName])
+
+  useEffect(() => {
+    const justCompleted = wasStreamingRef.current && !streaming
+    wasStreamingRef.current = streaming
+    if (!justCompleted || !canGenerateReplyTitle) {
+      return
+    }
+    const controller = new AbortController()
+    void generateReplyFileTitle(
+      replyTitleKey,
+      { conversationTitle: sessionTitle, userPrompt, markdown: markdownText },
+      controller.signal
+    )
+    return () => controller.abort()
+  }, [canGenerateReplyTitle, markdownText, replyTitleKey, sessionTitle, streaming, userPrompt])
+  const waiting =
+    streaming &&
+    replyFilePresentation === 'hidden' &&
+    view.steps.length === 0 &&
+    !view.answer &&
+    !message.thinking
   const summaryEntry = `${message.id}-summary`
   return (
     <div className={styles.message}>
@@ -72,16 +152,49 @@ export const AssistantMessage = memo(function AssistantMessage({
           hasResponse={!!responseText}
         />
       )}
-      {answer ? (
-        <Markdown
-          className="ds-assistant-message-main-content"
-          content={answer.markdown}
-          loading={streaming}
-          cacheKey={message.id}
-          disableLink={false}
-          sources={view.sources}
-        />
-      ) : null}
+      {showReplyFile ? (
+        <div className={styles.replyFile}>
+          <FileCard
+            name={replyFileName}
+            size={replyFileSize}
+            status={replyFileReady ? 'done' : 'generating'}
+            onOpen={
+              replyFileReady
+                ? () =>
+                    openReplyFilePreview({
+                      id: replyFileId,
+                      name: replyFileName,
+                      size: replyFileSize,
+                      mimeType: 'text/markdown',
+                      markdown: { content: markdownText, sources: view.sources },
+                    })
+                : undefined
+            }
+          />
+        </div>
+      ) : (
+        <>
+          {answer ? (
+            <Markdown
+              className="ds-assistant-message-main-content"
+              content={answer.markdown}
+              loading={streaming}
+              cacheKey={message.id}
+              disableLink={false}
+              sources={view.sources}
+            />
+          ) : null}
+          {notice?.presentation === 'response' ? (
+            <Markdown
+              className="ds-assistant-message-main-content"
+              content={notice.text}
+              loading={false}
+              cacheKey={`${message.id}-template`}
+              disableLink={false}
+            />
+          ) : null}
+        </>
+      )}
       {generatedMedia ? <GeneratedMediaMessage media={generatedMedia} /> : null}
       {waiting && !generatedMedia ? (
         <div className={styles.waiting}>
@@ -90,15 +203,7 @@ export const AssistantMessage = memo(function AssistantMessage({
           ))}
         </div>
       ) : null}
-      {notice?.presentation === 'response' ? (
-        <Markdown
-          className="ds-assistant-message-main-content"
-          content={notice.text}
-          loading={false}
-          cacheKey={`${message.id}-template`}
-          disableLink={false}
-        />
-      ) : notice ? (
+      {notice && notice.presentation !== 'response' ? (
         <div className={styles.notice}>
           <IconWarningOutline16 />
           <span>
@@ -151,7 +256,12 @@ export const AssistantMessage = memo(function AssistantMessage({
           {generatedMedia ? null : (
             <div className={clsx(styles.actions, isLast && styles.alwaysShow)}>
               {copyText ? <CopyButton text={copyText} /> : null}
-              {markdownText ? <DownloadMarkdownButton markdown={markdownText} /> : null}
+              {markdownText ? (
+                <DownloadMarkdownButton
+                  markdown={markdownText}
+                  fileName={showReplyFile ? finalReplyFileName : undefined}
+                />
+              ) : null}
               {responseText && !refused ? (
                 <ReadAloudButton messageId={message.id} text={responseText} />
               ) : null}
@@ -162,6 +272,9 @@ export const AssistantMessage = memo(function AssistantMessage({
                 disabled={busy || refused}
                 onClick={() => {
                   stopReadAloud()
+                  if (replyPreviewOpen) {
+                    closeFilePreview()
+                  }
                   regenerateReply(sessionId, message.id)
                 }}
               />
@@ -175,6 +288,9 @@ export const AssistantMessage = memo(function AssistantMessage({
               disabled={busy}
               onClick={() => {
                 stopReadAloud()
+                if (replyPreviewOpen) {
+                  closeFilePreview()
+                }
                 continueReply(sessionId, message.id)
               }}
             >
