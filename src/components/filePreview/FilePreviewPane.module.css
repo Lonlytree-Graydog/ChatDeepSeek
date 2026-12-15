@@ -170,7 +170,6 @@
   box-sizing: border-box;
   min-width: 0;
   min-height: 0;
-  padding: 20px 24px 32px;
   overflow: auto;
   outline: none;
   background: var(--dsw-alias-bg-base);
@@ -178,6 +177,11 @@
   &:focus-visible {
     box-shadow: inset 0 0 0 2px var(--dsw-alias-brand-primary);
   }
+}
+
+.markdownContent {
+  box-sizing: border-box;
+  padding: 20px 24px 32px;
 }
 
 .markdownViewHidden {

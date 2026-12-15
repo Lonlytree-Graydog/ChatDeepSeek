@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Fixed sticky code-block headers overlapping content in Markdown reply previews by moving the side-pane inset inside the rendered Markdown.
 
 ## 0.9.7 - 2026-12-15
 

@@ -140,7 +140,7 @@ const MarkdownFilePreview = ({
           aria-label={t('filePreviewMarkdownLabel', { name: file.name })}
         >
           <Markdown
-            className="ds-assistant-message-main-content"
+            className={styles.markdownContent}
             content={file.markdown?.content ?? ''}
             loading={false}
             cacheKey={`reply-preview-${file.id}`}
