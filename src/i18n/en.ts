@@ -307,7 +307,7 @@ export const en = {
   mediaLibraryLabelsExpanded: 'Show text labels',
   settingsReplyAsMarkdownFile: 'Show replies as files',
   settingsReplyAsMarkdownFileDescription:
-    'Show completed replies as Markdown files that open in the right pane; turn off to restore normal replies.',
+    'Name completed replies from their heading or first sentence and open them in the right pane; turn off to restore normal replies.',
   replyFileName: 'Response {time}.md',
   mediaProviderEmpty: 'No image, audio, or video provider is configured',
   mediaProviderName: 'Provider name',

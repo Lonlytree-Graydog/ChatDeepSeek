@@ -288,7 +288,7 @@ export const zh = {
   mediaLibraryLabelsExpanded: '显示文字标签',
   settingsReplyAsMarkdownFile: '以文件形式显示回复',
   settingsReplyAsMarkdownFileDescription:
-    '回复完成后显示为 Markdown 文件，点击可在右侧查看；关闭后恢复普通回复',
+    '回复完成后按内容标题或正文摘要命名，点击可在右侧查看；关闭后恢复普通回复',
   replyFileName: '回复 {time}.md',
   mediaProviderEmpty: '尚未配置图片、音频或视频厂商',
   mediaProviderName: '厂商名称',

@@ -240,6 +240,7 @@ export const MessageList = ({
                 <AssistantMessage
                   key={message.id}
                   sessionId={session.id}
+                  sessionTitle={session.title}
                   message={message}
                   isLast={index === lastIndex}
                   streaming={streaming && index === lastIndex}

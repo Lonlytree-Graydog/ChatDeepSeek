@@ -5,7 +5,11 @@ import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
 import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
-import { formatReplyFileTimestamp, markdownByteLength } from '../../services/replyFile.js'
+import {
+  buildReplyFileName,
+  formatReplyFileTimestamp,
+  markdownByteLength,
+} from '../../services/replyFile.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
 import type { AssistantMessage as AssistantMessageType } from '../../services/chat/types.js'
 import { useSettings } from '../../services/settings.js'
@@ -38,6 +42,7 @@ const TOP_UP_URL = 'https://platform.deepseek.com/top_up'
 
 export const AssistantMessage = memo(function AssistantMessage({
   sessionId,
+  sessionTitle,
   message,
   isLast,
   streaming,
@@ -46,6 +51,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   onSelectVersion,
 }: {
   sessionId: string
+  sessionTitle: string
   message: AssistantMessageType
   isLast: boolean
   streaming: boolean
@@ -71,9 +77,13 @@ export const AssistantMessage = memo(function AssistantMessage({
     .filter(Boolean)
     .join('\n\n')
   const showReplyFile = replyAsMarkdownFile && !streaming && !!markdownText
-  const replyFileName = t('replyFileName', {
-    time: formatReplyFileTimestamp(message.createdAt),
-  })
+  const replyFileName = buildReplyFileName(
+    markdownText,
+    sessionTitle,
+    t('replyFileName', {
+      time: formatReplyFileTimestamp(message.createdAt),
+    })
+  )
   const waiting = streaming && view.steps.length === 0 && !view.answer && !message.thinking
   const generatedMedia = message.media
   const summaryEntry = `${message.id}-summary`

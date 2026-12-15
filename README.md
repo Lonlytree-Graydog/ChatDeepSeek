@@ -105,7 +105,7 @@ Click a sent attachment to open a read-only preview beside the conversation. The
 - **PDF and Office:** PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX are supported up to 32 MB. Office files are rendered by open-source browser engines and may show font substitutions or layout differences for complex documents. Password-protected, damaged, or unsupported layouts fail inside the preview pane without interrupting the chat.
 - **Text and code:** Common plain-text and source-code files open as text for UTF-8, UTF-16, and GB18030 input up to 2 MB. HTML is shown as source and is not executed.
 - **Images:** Uploaded images keep the existing full-screen viewer with zoom, pan, and rotation.
-- **Replies as files:** Turn on Show replies as files under Appearance & language to display completed replies as Markdown files that open as rendered previews in the right pane. The option is off by default; turning it off restores normal replies immediately without changing stored chats.
+- **Replies as files:** Turn on Show replies as files under Appearance & language to name completed replies from their first Markdown heading or opening sentence and show them as file cards. Generic headings use the conversation title; cards open as rendered previews in the right pane. The option is off by default, and turning it off restores normal replies immediately without changing stored chats.
 
 The preview scope intentionally excludes SVG rendering, editable Office documents, Office macro formats, RTF/OpenDocument, ebooks, archives, and other specialist formats. An imported attachment without a locally stored original can show its file details but cannot be previewed.
 
