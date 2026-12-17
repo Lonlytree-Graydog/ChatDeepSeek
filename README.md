@@ -12,13 +12,15 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
-## What changed in 0.9.9
+## Release highlights
+
+### 0.9.9: quick fix
 
 - Hold-to-talk shortcuts accept any single key or modifier chord, and recorder feedback stays within the settings column.
 - The shortcut reset buttons were removed, and explanations now follow the current binding instead of naming a default.
 - Blue decorative outlines were removed from model categories and the microphone test card.
 
-## What changed in 0.9.8
+### 0.9.8: speech and settings update
 
 - Models & chat is organized into Chat & model, Speech recognition, and Media generation areas to reduce long-page scrolling.
 - Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; configuration is grouped in a dedicated dialog with a built-in microphone test.
@@ -79,38 +81,36 @@ On Windows, all desktop versions use `%APPDATA%\\ChatDeepSeek` as the shared def
 > [!WARNING]
 > ComfyUI support is experimental and currently limited to text-to-image. Compatibility can vary between ComfyUI versions.
 
-In Settings → Models & chat → ComfyUI compatibility layer, save a trusted local ComfyUI URL and import an API-format workflow. Then select ComfyUI and a workflow in image mode; output size and batch behavior are controlled by that workflow. Do not expose ComfyUI to the public internet without your own authentication and network protection.
+In Settings → Models & chat → Media generation → ComfyUI compatibility layer, save a trusted local ComfyUI URL and import an API-format workflow. Then select ComfyUI and a workflow in image mode; output size and batch behavior are controlled by that workflow. Do not expose ComfyUI to the public internet without your own authentication and network protection.
 
-## Features
+## Feature overview
 
-- Multiple conversations with automatic titles, renaming, and deletion; edit prompts, regenerate replies, and switch between message branches. Conversation menus include Rename, Pin/Unpin, Multi-select, and Delete. Multi-select supports bulk pin, unpin, select-all, and permanent deletion. The sidebar collapses with a transition, and `Ctrl+K` searches titles, message content, and attachment names.
-- Streaming replies, deep thinking, smart search, link reading, and source citations; stop generation or continue eligible replies.
-- Enable an optional 10–20 character AI greeting for the four daily periods around 08:00, 12:00, 18:00, and 22:00. The current period is cached, can be regenerated from Settings, and clearly notes that API requests may incur charges.
-- Configure a global text-chat prompt in a dedicated editor. It is appended to later text requests and included in context-usage estimates without affecting media generation or AI greetings.
-- Edit or directly delete the saved DeepSeek API Key under Models & chat. Deleting it immediately returns to an empty key field without removing conversations, media-provider credentials, or other settings.
-- Upload, paste, or drag and drop attachments; use voice input and read replies aloud. A live audio spectrum appears in the first row of the input area while recording on mobile.
-- Manually select an image, audio, or video provider and model from the composer harness. Media providers use OpenAI-compatible Images, Audio Speech, or asynchronous Videos APIs. Generation appears inline in the conversation, while successful results are also saved automatically to the local media library.
-- Use the experimental ComfyUI text-to-image provider after configuring it under Models & chat; see [ComfyUI test provider](#comfyui-test-provider).
-- Zhipu/BigModel CogVideoX providers automatically use their native `/videos/generations` and `/async-result/{id}` task flow.
-- MiniMax-H3 video providers use the v2 content payload, path-based `query/video_generation` polling, and the returned CDN URL. Other MiniMax providers retain their existing native video flow.
-- MiniMax `speech-*` audio models use the native `/v1/t2a_v2` speech flow; other audio providers retain the OpenAI-compatible `/audio/speech` flow.
-- Click generated images in the conversation or media library to open a full-screen preview.
-- Full-screen image previews support edge-revealed previous/next controls, arrow-key switching, wheel zoom, drag-to-pan, zoom reset, and left/right 90-degree rotation. Mermaid previews retain their existing zoom and pan controls.
-- Generate up to four independent images or videos at once. Successful results are shown individually in the conversation and saved independently to the media library; partial failures do not discard successful results.
-- Choose an image or video resolution preset, or enter a custom width × height, directly from the composer. Video providers also define a default duration and MP4/WebM preference.
-- Media mode, provider, model, voice, count, and resolution are remembered independently for each chat and restored after switching or restarting.
-- Collapse the media control bar when more vertical writing space is needed; the compact toolbar keeps the media toggle at left and an icon-only media-library button beside Send.
-- A live context ring sits between the media-library and Send buttons and tracks the next DeepSeek request as the draft or reply changes. The default compact style is a 24px hollow ring without a number; Appearance can switch to the 34px percentage ring. Click it to open the Context dashboard.
-- The Context dashboard uses provider prompt usage as the total, marks message categories as local estimates, and explains common differences with cache-read and `Tools/server` figures.
-- At 80% context pressure, earlier DeepSeek turns are compacted before the next request. Recent turns remain verbatim, earlier turns become a structured checkpoint, and a local extractive summary is used if the DeepSeek summary call fails.
-- The media library separates Video, Image, and Audio into top tabs, shows the newest result first on each page, and uses a permanently visible scrollbar. Compact mode shows media only; full mode shows complete prompt/provider/model labels.
-- Markdown, syntax highlighting, KaTeX math, and Mermaid diagrams, including bold text that follows Chinese text with an opening quote or bracket.
-- Generated HTML blocks include a sandboxed preview mode, and a collapsible right-side rail shows user questions with click-to-jump navigation.
-- Simplified Chinese and English, light and dark themes, mobile layouts, location settings, and chat history import and export.
-- Settings are grouped into appearance, models and chat, shortcuts, context, data and storage, help, and about. The configurable `Ctrl+Alt` shortcut cycles input modes. Media provider APIs live under Models & chat; the Context dashboard shows window occupancy, composition, recent requests, and compaction status; media library display preferences live under Appearance.
-- A Help section summarizes quick start, API configuration, personalization, file/media features, keyboard shortcuts, and data storage.
-- Image size, audio format, video duration/format, and default voice are provider settings. GLM-compatible hosts default to `wav` and `female`; other OpenAI-compatible hosts default to `mp3` and `alloy`.
-- Audio providers can define a list of available voices. The composer harness lets users switch the voice for each generation, while the selected voice is recorded with the saved result.
+### Conversations and context
+
+- Multiple conversations with automatic titles, rename, pin, multi-select delete, message branches, edit, and regenerate; the sidebar collapses and `Ctrl+K` searches titles, content, and attachment names.
+- Streaming replies, deep thinking, smart search, link reading, and source citations, with stop and eligible continue actions.
+- Optional 10–20 character time-based AI greetings, a global text prompt, model-generated reply titles, and configurable document parsing. Paid features disclose their extra API usage.
+- A live context ring tracks the next DeepSeek request and opens the Context dashboard. At 80%, older turns are compacted into a checkpoint while recent messages stay verbatim; failed cloud summaries fall back to local extraction.
+
+### Voice input
+
+- Speech input works for chat, image, audio, and video generation. The configuration dialog offers DeepSeek, an OpenAI-compatible cloud API, or local CapsWriter and includes a microphone test.
+- Hold-to-talk accepts any single key or modifier chord, supports tap-for-Space behavior, and works across all composer modes.
+- The local CapsWriter bridge uses a loopback WebSocket, requires no DeepSeek API Key, and never silently falls back to a cloud provider. Recording shows a mobile spectrum, and replies can be read aloud.
+
+### Media generation and library
+
+- The composer harness selects image, audio, and video providers, models, voices, counts, and resolutions per conversation. Progress appears inline, and successful results enter the local media library.
+- Generate up to four independent images or videos; partial failures preserve successful items. Providers include OpenAI-compatible endpoints and native BigModel and MiniMax task flows.
+- The media library groups Video, Image, and Audio newest-first and can show media only or full prompt/provider/model labels. Experimental ComfyUI provides workflow-driven text-to-image; see [ComfyUI test provider](#comfyui-test-provider).
+- Images support full-screen navigation, wheel zoom, pan, reset, and 90-degree rotation. The media controls can collapse to recover vertical writing space.
+
+### Content, settings, and interface
+
+- Markdown, syntax highlighting, KaTeX, Mermaid, sandboxed HTML previews, and question navigation.
+- Models & chat is divided into Chat & model, Speech recognition, and Media generation; other settings cover appearance, shortcuts, context, data, help, and about.
+- Shortcuts manages configurable mode and hold-to-talk bindings and lists fixed search, send, new-line, and Escape actions. Help keeps concise topics and provides live search.
+- Simplified Chinese and English, light and dark themes, mobile layouts, location context, and ZIP import/export for conversations and local image originals.
 
 ## File preview
 
@@ -132,7 +132,7 @@ Rendering libraries shipped into the app (KaTeX, Mermaid, DOMPurify, and lodash-
 
 ## Data and storage
 
-The API key is stored only by the local backend in `.data/settings.json` or supplied through `DEEPSEEK_API_KEY`; it is not written to browser storage. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB. Local data is isolated by browser profile and site origin. Sending messages, uploading attachments, and using speech features sends the relevant content through the local backend to DeepSeek.
+DeepSeek, speech-compatible cloud, and media-provider credentials are stored only by the local backend, not in browser storage; a DeepSeek key may also come from `DEEPSEEK_API_KEY`. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB, isolated by browser profile and site origin. Messages and uploads call their configured services; speech recognition routes to DeepSeek, the compatible API, or local CapsWriter according to the selected provider, while read-aloud uses DeepSeek TTS.
 
 The saved DeepSeek API Key can be edited or deleted from Models & chat. Deleting it removes only the stored key from the local backend and does not remove conversations, media-provider credentials, or other settings; a `DEEPSEEK_API_KEY` environment fallback is not modified.
 
@@ -140,7 +140,7 @@ The experimental ComfyUI URL and imported API workflows are stored separately in
 
 History import and export in Settings use ZIP archives. After confirmation and successful validation, importing replaces all local conversations and attachments. Exports include conversations and locally available original images, but exclude API keys, settings, and original non-image attachments. See the [history import/export documentation (Chinese)](src/services/chat/history/README.md) for the archive format and preservation details.
 
-Settings → Data → Delete all chats clears all local conversations, original attachments, and unsent drafts after confirmation. It stops ongoing replies and returns to a new chat. Your API key and settings are preserved; files already uploaded to the API service are not deleted.
+Settings → Data & storage → Delete all chats clears all local conversations, original attachments, and unsent drafts after confirmation. It stops ongoing replies and returns to a new chat. Your API keys and settings are preserved; files already uploaded to the API service are not deleted.
 
 ## Development
 
@@ -167,7 +167,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. The [version and G
 
 [rspack.config.ts](rspack.config.ts) uses the same-origin `/api` prefix by default and proxies it to `http://127.0.0.1:3000` during development.
 
-Chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. Speech features use ASR / TTS endpoints. Requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. Supported attachment formats are determined by server-side validation.
+Chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. Speech recognition uses DeepSeek, a compatible API, or local CapsWriter according to the selected provider; read-aloud uses DeepSeek TTS. Requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. Supported attachment formats are determined by server-side validation.
 
 ```text
 src/
