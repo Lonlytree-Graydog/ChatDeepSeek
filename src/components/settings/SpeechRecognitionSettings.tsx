@@ -324,8 +324,8 @@ export const SpeechRecognitionSettings = () => {
             <Modal
               title={t('speechRecognitionConfigTitle')}
               closable
-              closeOnEscape={!saving}
-              closeOnBackdrop={!saving}
+              closeOnEscape={false}
+              closeOnBackdrop={false}
               className={styles.speechConfigDialog}
               mainClassName={styles.speechConfigDialogMain}
               onClose={closeConfig}
@@ -333,9 +333,6 @@ export const SpeechRecognitionSettings = () => {
                 <div className={styles.speechConfigFooter}>
                   <span role="status">{dirty ? t('speechRecognitionUnsaved') : ''}</span>
                   <div>
-                    <Button variant="outlined" disabled={saving} onClick={closeConfig}>
-                      {t('cancel')}
-                    </Button>
                     <Button disabled={!dirty || saving} onClick={() => void save()}>
                       {saving ? t('saving') : t('save')}
                     </Button>
