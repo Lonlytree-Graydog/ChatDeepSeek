@@ -6,6 +6,11 @@ import { Readable } from 'node:stream'
 import { fileURLToPath } from 'node:url'
 import { randomUUID } from 'node:crypto'
 import { createComfyUIMediaAdapter } from './comfyui-media.js'
+import {
+  normalizeCapsWriterUrl,
+  SpeechServiceError,
+  transcribeWithCapsWriter,
+} from './caps-writer-speech.js'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DIST_DIR = path.join(ROOT, 'dist')
@@ -14,7 +19,11 @@ const DEFAULT_UPSTREAM_ORIGIN = 'https://api.deepseek.com'
 const DEFAULT_API_KEY_PATH = '/api/config/key'
 const MEDIA_PROVIDERS_PATH = '/api/media/providers'
 const MEDIA_GENERATE_PATH = '/api/media/generate'
+const SPEECH_CONFIG_PATH = '/api/speech/config'
+const SPEECH_TRANSCRIBE_PATH = '/api/speech/transcribe'
+const DEFAULT_CAPS_WRITER_URL = 'ws://127.0.0.1:6016'
 const MAX_JSON_BODY = 128 * 1024
+const MAX_SPEECH_BYTES = 8 * 1024 * 1024
 const MAX_MEDIA_BYTES = 64 * 1024 * 1024
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
 const OPENAI_COMPATIBLE_VOICES = [
@@ -154,6 +163,164 @@ const deleteStoredApiKey = async () => {
   }
   delete config.apiKey
   await writeStoredConfig(config)
+}
+
+const speechRecognitionConfig = (config) => {
+  const stored = config.speechRecognition
+  let capsWriterUrl = DEFAULT_CAPS_WRITER_URL
+  try {
+    capsWriterUrl = normalizeCapsWriterUrl(
+      typeof stored?.capsWriterUrl === 'string' ? stored.capsWriterUrl : DEFAULT_CAPS_WRITER_URL
+    )
+  } catch {
+    // A damaged or obsolete value must not disable the built-in provider.
+  }
+  return {
+    provider: stored?.provider === 'capsWriter' ? 'capsWriter' : 'deepseek',
+    capsWriterUrl,
+  }
+}
+
+const readSpeechRecognitionConfig = async () => speechRecognitionConfig(await readStoredConfig())
+
+const handleSpeechRecognitionConfig = async (request, response) => {
+  if (request.method === 'GET') {
+    sendJson(response, 200, await readSpeechRecognitionConfig())
+    return
+  }
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'GET, POST')
+    sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+    return
+  }
+  if (!request.headers['content-type']?.toLowerCase().includes('application/json')) {
+    sendError(response, 415, 'Expected application/json', 'unsupported_media_type')
+    return
+  }
+
+  try {
+    const body = await readJsonBody(request)
+    if (body.provider !== 'deepseek' && body.provider !== 'capsWriter') {
+      throw new SpeechServiceError('invalid_speech_provider', 'Choose DeepSeek or CapsWriter', 400)
+    }
+    const next = {
+      provider: body.provider,
+      capsWriterUrl: normalizeCapsWriterUrl(body.capsWriterUrl),
+    }
+    const config = await readStoredConfig()
+    await writeStoredConfig({ ...config, speechRecognition: next })
+    sendJson(response, 200, next)
+  } catch (error) {
+    if (error instanceof SpeechServiceError) {
+      sendError(response, error.status, error.message, error.code)
+      return
+    }
+    sendError(response, 400, 'Invalid speech recognition settings', 'invalid_request')
+  }
+}
+
+const transcribeWithDeepSeek = async (audio, signal) => {
+  const apiKey = await readApiKey()
+  if (!apiKey) {
+    throw new SpeechServiceError('api_key_missing', 'DeepSeek API Key is not configured', 401)
+  }
+  const form = new FormData()
+  form.append('file', new Blob([audio], { type: 'audio/wav' }), 'recording.wav')
+  let upstream
+  try {
+    upstream = await fetch(new URL('/v1/tools/asr', runtime.upstreamOrigin), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: form,
+      signal,
+    })
+  } catch {
+    if (signal.aborted) {
+      throw signal.reason
+    }
+    throw new SpeechServiceError(
+      'speech_service_unavailable',
+      'Unable to reach DeepSeek speech recognition',
+      502
+    )
+  }
+  const raw = await upstream.text()
+  if (!upstream.ok) {
+    throw new SpeechServiceError(
+      'speech_cloud_failed',
+      'DeepSeek speech recognition failed',
+      upstream.status
+    )
+  }
+  try {
+    const body = JSON.parse(raw)
+    if (typeof body?.text !== 'string') {
+      throw new Error('Missing transcript')
+    }
+    return body.text
+  } catch {
+    throw new SpeechServiceError(
+      'speech_protocol_error',
+      'DeepSeek returned an incompatible recognition response'
+    )
+  }
+}
+
+const handleSpeechTranscribe = async (request, response) => {
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+    return
+  }
+  if (!request.headers['content-type']?.toLowerCase().includes('audio/wav')) {
+    sendError(response, 415, 'Expected an audio/wav recording', 'unsupported_media_type')
+    return
+  }
+
+  const controller = new AbortController()
+  let audio
+  try {
+    audio = await readLimitedBody(request, MAX_SPEECH_BYTES)
+  } catch {
+    if (request.destroyed || response.destroyed) {
+      return
+    }
+    sendError(response, 413, 'The recording is too large', 'speech_too_large')
+    return
+  }
+  if (audio.length === 0) {
+    sendError(response, 400, 'The recording is empty', 'speech_invalid_audio')
+    return
+  }
+
+  const abort = () => controller.abort()
+  request.once('aborted', abort)
+  response.once('close', () => {
+    if (!response.writableEnded) {
+      abort()
+    }
+  })
+
+  try {
+    const config = await readSpeechRecognitionConfig()
+    const text =
+      config.provider === 'capsWriter'
+        ? await transcribeWithCapsWriter(audio, {
+            url: config.capsWriterUrl,
+            signal: controller.signal,
+          })
+        : await transcribeWithDeepSeek(audio, controller.signal)
+    sendJson(response, 200, { text })
+  } catch (error) {
+    if (controller.signal.aborted || response.destroyed) {
+      return
+    }
+    if (error instanceof SpeechServiceError) {
+      sendError(response, error.status, error.message, error.code)
+      return
+    }
+    sendError(response, 502, 'Speech recognition failed', 'speech_failed')
+  }
 }
 
 const verifyApiKey = async (apiKey) => {
@@ -1366,6 +1533,14 @@ const createChatServer = () =>
     try {
       if (url.pathname === runtime.apiKeyPath) {
         await handleApiKey(request, response)
+        return
+      }
+      if (url.pathname === SPEECH_CONFIG_PATH) {
+        await handleSpeechRecognitionConfig(request, response)
+        return
+      }
+      if (url.pathname === SPEECH_TRANSCRIBE_PATH) {
+        await handleSpeechTranscribe(request, response)
         return
       }
       if (

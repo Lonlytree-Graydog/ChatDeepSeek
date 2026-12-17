@@ -30,6 +30,7 @@ import {
   useDrafts,
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
+import { useSpeechRecognitionConfig } from '../../services/api/speech.js'
 import { IconButton } from '../base/IconButton.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey, openSettings } from '../settings/settingsDialogState.js'
@@ -38,6 +39,7 @@ import { showToast } from '../base/toastState.js'
 import { ACCEPT, useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
+import { canStartVoiceInput } from './voiceInputPolicy.js'
 import { VoiceButton } from './VoiceButton.js'
 import { Spectrum } from './Spectrum.js'
 import { useTranslate } from '../../i18n/index.js'
@@ -86,6 +88,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
   const thinking = useSettings((state) => state.thinking)
+  const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
   const contextRingShowsValue = useSettings((state) => state.contextRingShowsValue)
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
@@ -99,6 +102,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const mediaImageSize = useMediaComposer((state) => state.imageSize)
   const mediaVideoSize = useMediaComposer((state) => state.videoSize)
   const mediaControlsCollapsed = useMediaComposer((state) => state.controlsCollapsed)
+  const speechProvider = useSpeechRecognitionConfig((state) => state.config.provider)
   const providers = useMediaProviders((state) => state.providers)
   const comfyWorkflows = useComfyUI((state) => state.workflows)
   const session = useChatStore((state) =>
@@ -425,21 +429,28 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           ) : null}
         </div>
         <div className={styles.right}>
+          <VoiceButton
+            status={voice.status}
+            disabled={!voice.available}
+            seconds={voice.seconds}
+            onClick={() => {
+              if (voice.status !== 'idle') {
+                void voice.toggle()
+              } else if (
+                canStartVoiceInput({
+                  provider: speechProvider,
+                  apiKeyConfigured,
+                  importingHistory,
+                })
+              ) {
+                void voice.toggle()
+              } else {
+                ensureApiKey()
+              }
+            }}
+          />
           {mediaMode === 'chat' ? (
             <>
-              <VoiceButton
-                status={voice.status}
-                disabled={!voice.available}
-                seconds={voice.seconds}
-                onClick={() => {
-                  if (
-                    voice.status !== 'idle' ||
-                    (!useChatStore.getState().importingHistory && ensureApiKey())
-                  ) {
-                    void voice.toggle()
-                  }
-                }}
-              />
               <IconButton
                 size="m"
                 tone="primary"

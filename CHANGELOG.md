@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Added an optional CapsWriter local speech-recognition compatibility layer under Models & chat. Settings can connect to a loopback CapsWriter service and test it with the microphone, and voice input is now available in chat plus image, audio, and video generation without requiring a DeepSeek API Key for local recognition.
 
 ## 0.9.7 - 2026-12-15
 

@@ -54,6 +54,7 @@ import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
+import { SpeechRecognitionSettings } from './SpeechRecognitionSettings.js'
 import { HelpSettings } from './HelpSettings.js'
 import { ShortcutSettings } from './ShortcutSettings.js'
 import { ContextSettings } from '../context/ContextSettings.js'
@@ -170,6 +171,7 @@ const SettingsContent = () => {
                 <LocationSetting />
                 {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
               </section>
+              <SpeechRecognitionSettings />
               <section
                 className={clsx(styles.settingsGroup, styles.settingsGroupSecondary)}
                 aria-labelledby="settings-media-generation-title"

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import type { TranslationMessage } from '../../i18n/index.js'
 import { transcribe } from '../../services/api/speech.js'
+import { ApiError } from '../../services/api/client.js'
 import { startRecording, type Recording } from '../../services/speech/recorder.js'
 import { showToast } from '../base/toastState.js'
 
@@ -13,6 +14,23 @@ export type VoiceInputStatus = 'idle' | 'recording' | 'transcribing'
 const AVAILABLE = typeof window === 'undefined' || window.isSecureContext
 
 const describeRecordingError = (error: unknown): TranslationMessage => {
+  if (error instanceof ApiError) {
+    if (error.code === 'speech_service_unavailable') {
+      return { key: 'voiceInputServiceUnavailable' }
+    }
+    if (error.code === 'speech_timeout') {
+      return { key: 'voiceInputTimeout' }
+    }
+    if (error.code === 'speech_protocol_error') {
+      return { key: 'voiceInputProtocolError' }
+    }
+    if (error.code === 'speech_too_long') {
+      return { key: 'voiceInputTooLong' }
+    }
+    if (error.code === 'api_key_missing') {
+      return { key: 'voiceInputApiKeyMissing' }
+    }
+  }
   if (error instanceof DOMException) {
     if (error.name === 'NotAllowedError' || error.name === 'SecurityError') {
       return { key: 'voiceInputPermissionDenied' }
@@ -32,6 +50,7 @@ export const useVoiceInput = (onText: (text: string) => void) => {
   const [status, setStatus] = useState<VoiceInputStatus>('idle')
   /** 本次录音已录秒数，只在录音中递增 */
   const [seconds, setSeconds] = useState(0)
+  const [error, setError] = useState<TranslationMessage | null>(null)
   const recordingRef = useRef<Recording | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
   const operationRef = useRef(0)
@@ -48,8 +67,14 @@ export const useVoiceInput = (onText: (text: string) => void) => {
 
   const cancel = useCallback(() => {
     cancelOperation()
+    setError(null)
     setStatus('idle')
   }, [cancelOperation])
+
+  const fail = useCallback((message: TranslationMessage) => {
+    setError(message)
+    showToast(message)
+  }, [])
 
   const finish = useCallback(async () => {
     const recording = recordingRef.current
@@ -79,13 +104,14 @@ export const useVoiceInput = (onText: (text: string) => void) => {
         return
       }
       if (text.trim()) {
+        setError(null)
         onTextRef.current(text.trim())
       } else {
-        showToast({ key: 'voiceInputEmpty' })
+        fail({ key: 'voiceInputEmpty' })
       }
-    } catch {
+    } catch (cause) {
       if (operationRef.current === operation && !controller?.signal.aborted) {
-        showToast({ key: 'voiceInputFailed' })
+        fail(describeRecordingError(cause))
       }
     } finally {
       if (operationRef.current === operation) {
@@ -93,7 +119,7 @@ export const useVoiceInput = (onText: (text: string) => void) => {
         setStatus('idle')
       }
     }
-  }, [cancel])
+  }, [cancel, fail])
 
   const toggle = useCallback(async () => {
     if (!AVAILABLE) {
@@ -108,6 +134,7 @@ export const useVoiceInput = (onText: (text: string) => void) => {
       return
     }
     const operation = ++operationRef.current
+    setError(null)
     setStatus('recording')
     try {
       const recording = await startRecording(() => {
@@ -124,10 +151,10 @@ export const useVoiceInput = (onText: (text: string) => void) => {
     } catch (error) {
       if (operationRef.current === operation) {
         setStatus('idle')
-        showToast(describeRecordingError(error))
+        fail(describeRecordingError(error))
       }
     }
-  }, [status, finish, cancel])
+  }, [status, finish, cancel, fail])
 
   useEffect(() => {
     if (status !== 'recording') {
@@ -147,5 +174,5 @@ export const useVoiceInput = (onText: (text: string) => void) => {
   /** 当前录音的频谱分析节点，未录音时为 null */
   const getAnalyser = useCallback(() => recordingRef.current?.analyser ?? null, [])
 
-  return { status, seconds, getAnalyser, toggle, cancel, available: AVAILABLE }
+  return { status, seconds, error, getAnalyser, toggle, cancel, available: AVAILABLE }
 }

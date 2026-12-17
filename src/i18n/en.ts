@@ -516,6 +516,45 @@ export const en = {
   voiceInputEmpty: 'No speech detected',
   voiceInputLimitReached: 'Maximum recording length reached',
   voiceInputRequiresHttps: 'Voice input requires HTTPS',
+  voiceInputServiceUnavailable:
+    'Unable to reach speech recognition. Check the service address in settings.',
+  voiceInputTimeout: 'Speech recognition timed out. Please try again.',
+  voiceInputProtocolError: 'The speech recognition service returned an incompatible response.',
+  voiceInputApiKeyMissing: 'DeepSeek API Key is not configured',
+  speechRecognitionTitle: 'Speech recognition',
+  speechRecognitionDescription:
+    'Chat and image, audio, and video generation prompts all use the recognition method selected here.',
+  speechRecognitionCompatibility: 'Local model compatibility',
+  speechRecognitionLoadFailed: 'Unable to read speech recognition settings',
+  speechRecognitionLoading: 'Reading recognition settings…',
+  speechRecognitionProvider: 'Speech recognition source',
+  speechProviderDeepSeek: 'DeepSeek',
+  speechProviderCloud: 'Cloud',
+  speechProviderDeepSeekDescription:
+    'Transcribe through the configured DeepSeek API. Recordings are sent to the cloud.',
+  speechProviderCapsWriter: 'CapsWriter',
+  speechProviderLocal: 'This computer',
+  speechProviderCapsWriterDescription:
+    'Recognize on the computer running ChatDeepSeek. Recordings are not sent to DeepSeek.',
+  speechCapsWriterUrl: 'Local service address',
+  speechCapsWriterNote:
+    'Start the recognition service in CapsWriter first. CapsWriter continues to manage models, video memory, and model switching; this integrates with the CapsWriter-Offline 2.6 local service.',
+  speechRecognitionInvalidUrl:
+    'Enter a localhost ws:// address with a port, such as ws://127.0.0.1:6016.',
+  speechRecognitionSaved: 'Settings saved',
+  speechRecognitionUnsaved: 'Unsaved changes',
+  speechRecognitionSaveFailed:
+    'Could not save. Make sure the local service is available and try again.',
+  speechRecognitionTestTitle: 'Test with a microphone',
+  speechRecognitionTestDescription:
+    'Start, say a sentence, then stop. The recognized text appears below.',
+  speechRecognitionTestStart: 'Start test',
+  speechRecognitionTestStop: 'Stop recording',
+  speechRecognitionTestRecording: 'Recording {seconds}s',
+  speechRecognitionTestTranscribing: 'Recognizing…',
+  speechRecognitionTestResult: 'Recognized text',
+  speechRecognitionTestSaveFirst: 'Save your changes before testing the new method.',
+  speechRecognitionTestHint: 'The test uses the saved recognition method.',
   apiKeyInvalidRetry: 'Invalid API Key. Please change it and try again.',
   insufficientBalance: 'Insufficient balance',
   rateLimited: 'Too many requests. Please try again later.',
