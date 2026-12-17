@@ -37,6 +37,8 @@ test('routes speech recognition locally without a cloud fallback', async (t) => 
   let cloudRequests = 0
   let cloudAuthorization = ''
   let cloudBody = ''
+  let openAIAuthorization = ''
+  let openAIBody = ''
   const cloud = http.createServer(async (request, response) => {
     cloudRequests++
     cloudAuthorization = request.headers.authorization || ''
@@ -48,6 +50,13 @@ test('routes speech recognition locally without a cloud fallback', async (t) => 
     if (request.url === '/v1/tools/asr' && request.method === 'POST') {
       response.writeHead(200, { 'Content-Type': 'application/json' })
       response.end(JSON.stringify({ text: '云端识别结果' }))
+      return
+    }
+    if (request.url === '/v1/audio/transcriptions' && request.method === 'POST') {
+      openAIAuthorization = request.headers.authorization || ''
+      openAIBody = Buffer.concat(chunks).toString('latin1')
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ text: '兼容 API 识别结果' }))
       return
     }
     response.writeHead(404)
@@ -123,6 +132,9 @@ test('routes speech recognition locally without a cloud fallback', async (t) => 
   assert.deepEqual(initialConfig, {
     provider: 'deepseek',
     capsWriterUrl: 'ws://127.0.0.1:6016',
+    openAICompatibleBaseUrl: '',
+    openAICompatibleModel: '',
+    openAICompatibleApiKeyConfigured: false,
   })
 
   const invalidConfig = await fetch(`${origin}/api/speech/config`, {
@@ -146,6 +158,9 @@ test('routes speech recognition locally without a cloud fallback', async (t) => 
   assert.deepEqual(await savedConfig.json(), {
     provider: 'capsWriter',
     capsWriterUrl: localUrl,
+    openAICompatibleBaseUrl: '',
+    openAICompatibleModel: '',
+    openAICompatibleApiKeyConfigured: false,
   })
 
   const wav = makeWav([-32_768, -16_384, 0, 16_384, 32_767])
@@ -202,10 +217,78 @@ test('routes speech recognition locally without a cloud fallback', async (t) => 
   assert.equal(cloudAuthorization, 'Bearer deepseek-key')
   assert.match(cloudBody, /filename="recording\.wav"/)
 
+  const incompleteOpenAI = await fetch(`${origin}/api/speech/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      provider: 'openAICompatible',
+      capsWriterUrl: localUrl,
+      openAICompatibleBaseUrl: `http://127.0.0.1:${cloudPort}/v1`,
+      openAICompatibleModel: 'whisper-test',
+    }),
+  })
+  assert.equal(incompleteOpenAI.status, 400)
+  assert.equal((await incompleteOpenAI.json()).error.code, 'invalid_speech_provider_settings')
+
+  const invalidCloudUrl = await fetch(`${origin}/api/speech/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      provider: 'openAICompatible',
+      capsWriterUrl: localUrl,
+      openAICompatibleBaseUrl: 'ftp://speech.example.com/v1',
+      openAICompatibleModel: 'whisper-test',
+      openAICompatibleApiKey: 'openai-key',
+    }),
+  })
+  assert.equal(invalidCloudUrl.status, 400)
+  assert.equal((await invalidCloudUrl.json()).error.code, 'invalid_speech_service_url')
+
+  const openAIBaseUrl = `http://127.0.0.1:${cloudPort}/v1`
+  const openAIConfig = await fetch(`${origin}/api/speech/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      provider: 'openAICompatible',
+      capsWriterUrl: localUrl,
+      openAICompatibleBaseUrl: openAIBaseUrl,
+      openAICompatibleModel: 'whisper-test',
+      openAICompatibleApiKey: 'openai-key',
+    }),
+  })
+  assert.equal(openAIConfig.status, 200)
+  const publicOpenAIConfig = await openAIConfig.json()
+  assert.deepEqual(publicOpenAIConfig, {
+    provider: 'openAICompatible',
+    capsWriterUrl: localUrl,
+    openAICompatibleBaseUrl: openAIBaseUrl,
+    openAICompatibleModel: 'whisper-test',
+    openAICompatibleApiKeyConfigured: true,
+  })
+  assert.equal(JSON.stringify(publicOpenAIConfig).includes('openai-key'), false)
+
+  const openAIResponse = await fetch(`${origin}/api/speech/transcribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'audio/wav' },
+    body: wav,
+  })
+  assert.equal(openAIResponse.status, 200)
+  assert.deepEqual(await openAIResponse.json(), { text: '兼容 API 识别结果' })
+  assert.equal(cloudRequests, 2)
+  assert.equal(openAIAuthorization, 'Bearer openai-key')
+  assert.match(openAIBody, /filename="recording\.wav"/)
+  assert.match(openAIBody, /name="model"/)
+  assert.match(openAIBody, /whisper-test/)
+
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
   assert.deepEqual(stored.speechRecognition, {
-    provider: 'deepseek',
+    provider: 'openAICompatible',
     capsWriterUrl: localUrl,
+    openAICompatible: {
+      baseUrl: openAIBaseUrl,
+      model: 'whisper-test',
+      apiKey: 'openai-key',
+    },
   })
 })

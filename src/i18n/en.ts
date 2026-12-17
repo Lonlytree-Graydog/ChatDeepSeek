@@ -227,6 +227,7 @@ export const en = {
   settingsChatTabConversationNeedsKey: 'DeepSeek · Key needed',
   settingsChatTabSpeechCapsWriter: 'CapsWriter · local',
   settingsChatTabSpeechDeepSeek: 'DeepSeek · cloud',
+  settingsChatTabSpeechOpenAICompatible: 'Custom API · cloud',
   settingsChatTabMedia: 'Media generation',
   settingsChatTabMediaLoading: 'Loading…',
   settingsChatTabMediaCount: '{count} providers',
@@ -542,7 +543,12 @@ export const en = {
   speechRecognitionTitle: 'Speech recognition',
   speechRecognitionDescription:
     'Chat and image, audio, and video generation prompts all use the recognition method selected here.',
-  speechRecognitionCompatibility: 'Local model compatibility',
+  speechRecognitionCompatibility: 'Multi-provider compatibility',
+  speechRecognitionCurrent: 'Currently using',
+  speechRecognitionConfigure: 'Change settings',
+  speechRecognitionConfigTitle: 'Speech recognition settings',
+  speechRecognitionConfigDescription:
+    'Choose a speech recognition method. After saving, every input mode uses the new method.',
   speechRecognitionLoadFailed: 'Unable to read speech recognition settings',
   speechRecognitionLoading: 'Reading recognition settings…',
   speechRecognitionProvider: 'Speech recognition source',
@@ -550,6 +556,11 @@ export const en = {
   speechProviderCloud: 'Cloud',
   speechProviderDeepSeekDescription:
     'Transcribe through the configured DeepSeek API. Recordings are sent to the cloud.',
+  speechProviderDeepSeekApiKeyNote:
+    'DeepSeek uses the API Key saved under Chat & model. You do not need to enter it again here.',
+  speechProviderOpenAICompatible: 'OpenAI-compatible API',
+  speechProviderOpenAICompatibleDescription:
+    'Connect another cloud service with a standard speech transcription API using its URL, model, and key.',
   speechProviderCapsWriter: 'CapsWriter',
   speechProviderLocal: 'This computer',
   speechProviderCapsWriterDescription:
@@ -557,12 +568,21 @@ export const en = {
   speechCapsWriterUrl: 'Local service address',
   speechCapsWriterNote:
     'Start the recognition service in CapsWriter first. CapsWriter continues to manage models, video memory, and model switching; this integrates with the CapsWriter-Offline 2.6 local service.',
+  speechCloudBaseUrl: 'API URL',
+  speechCloudModel: 'Model',
+  speechCloudApiKey: 'API Key',
+  speechCloudApiKeyKeep: 'Leave empty to keep the current key',
+  speechCloudApiKeyPlaceholder: 'Enter the cloud service API Key',
+  speechCloudNote:
+    'The backend calls API URL/audio/transcriptions with Bearer authentication and a multipart audio upload.',
   speechRecognitionInvalidUrl:
     'Enter a localhost ws:// address with a port, such as ws://127.0.0.1:6016.',
+  speechRecognitionInvalidCloudUrl:
+    'Enter a valid HTTP or HTTPS API URL, such as https://api.example.com/v1.',
+  speechRecognitionIncompleteCloud: 'Enter the API URL, model, and API Key.',
   speechRecognitionSaved: 'Settings saved',
   speechRecognitionUnsaved: 'Unsaved changes',
-  speechRecognitionSaveFailed:
-    'Could not save. Make sure the local service is available and try again.',
+  speechRecognitionSaveFailed: 'Could not save settings. Check the configuration and try again.',
   speechRecognitionTestTitle: 'Test with a microphone',
   speechRecognitionTestDescription:
     'Start, say a sentence, then stop. The recognized text appears below.',
@@ -571,7 +591,6 @@ export const en = {
   speechRecognitionTestRecording: 'Recording {seconds}s',
   speechRecognitionTestTranscribing: 'Recognizing…',
   speechRecognitionTestResult: 'Recognized text',
-  speechRecognitionTestSaveFirst: 'Save your changes before testing the new method.',
   speechRecognitionTestHint: 'The test uses the saved recognition method.',
   apiKeyInvalidRetry: 'Invalid API Key. Please change it and try again.',
   insufficientBalance: 'Insufficient balance',

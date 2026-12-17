@@ -165,7 +165,40 @@ const deleteStoredApiKey = async () => {
   await writeStoredConfig(config)
 }
 
-const speechRecognitionConfig = (config) => {
+const normalizeSpeechCloudBaseUrl = (value) => {
+  if (!value) {
+    return ''
+  }
+  let url
+  try {
+    url = new URL(value)
+  } catch {
+    throw new SpeechServiceError(
+      'invalid_speech_service_url',
+      'Enter a valid cloud speech API URL',
+      400
+    )
+  }
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+    throw new SpeechServiceError(
+      'invalid_speech_service_url',
+      'Cloud speech API URL must use HTTP or HTTPS',
+      400
+    )
+  }
+  if (url.username || url.password) {
+    throw new SpeechServiceError(
+      'invalid_speech_service_url',
+      'Put credentials in the API Key field instead of the URL',
+      400
+    )
+  }
+  url.search = ''
+  url.hash = ''
+  return url.toString().replace(/\/+$/, '')
+}
+
+const speechRecognitionSettings = (config) => {
   const stored = config.speechRecognition
   let capsWriterUrl = DEFAULT_CAPS_WRITER_URL
   try {
@@ -175,17 +208,50 @@ const speechRecognitionConfig = (config) => {
   } catch {
     // A damaged or obsolete value must not disable the built-in provider.
   }
+  let openAICompatibleBaseUrl = ''
+  try {
+    openAICompatibleBaseUrl = normalizeSpeechCloudBaseUrl(
+      typeof stored?.openAICompatible?.baseUrl === 'string' ? stored.openAICompatible.baseUrl : ''
+    )
+  } catch {
+    // Keep an unreadable saved endpoint from breaking the other providers.
+  }
   return {
-    provider: stored?.provider === 'capsWriter' ? 'capsWriter' : 'deepseek',
+    provider:
+      stored?.provider === 'capsWriter'
+        ? 'capsWriter'
+        : stored?.provider === 'openAICompatible'
+          ? 'openAICompatible'
+          : 'deepseek',
     capsWriterUrl,
+    openAICompatible: {
+      baseUrl: openAICompatibleBaseUrl,
+      model:
+        typeof stored?.openAICompatible?.model === 'string'
+          ? stored.openAICompatible.model.trim()
+          : '',
+      apiKey:
+        typeof stored?.openAICompatible?.apiKey === 'string'
+          ? stored.openAICompatible.apiKey.trim()
+          : '',
+    },
   }
 }
 
-const readSpeechRecognitionConfig = async () => speechRecognitionConfig(await readStoredConfig())
+const publicSpeechRecognitionConfig = (settings) => ({
+  provider: settings.provider,
+  capsWriterUrl: settings.capsWriterUrl,
+  openAICompatibleBaseUrl: settings.openAICompatible.baseUrl,
+  openAICompatibleModel: settings.openAICompatible.model,
+  openAICompatibleApiKeyConfigured: Boolean(settings.openAICompatible.apiKey),
+})
+
+const readSpeechRecognitionSettings = async () =>
+  speechRecognitionSettings(await readStoredConfig())
 
 const handleSpeechRecognitionConfig = async (request, response) => {
   if (request.method === 'GET') {
-    sendJson(response, 200, await readSpeechRecognitionConfig())
+    sendJson(response, 200, publicSpeechRecognitionConfig(await readSpeechRecognitionSettings()))
     return
   }
   if (request.method !== 'POST') {
@@ -200,16 +266,49 @@ const handleSpeechRecognitionConfig = async (request, response) => {
 
   try {
     const body = await readJsonBody(request)
-    if (body.provider !== 'deepseek' && body.provider !== 'capsWriter') {
-      throw new SpeechServiceError('invalid_speech_provider', 'Choose DeepSeek or CapsWriter', 400)
+    if (
+      body.provider !== 'deepseek' &&
+      body.provider !== 'openAICompatible' &&
+      body.provider !== 'capsWriter'
+    ) {
+      throw new SpeechServiceError(
+        'invalid_speech_provider',
+        'Choose DeepSeek, an OpenAI-compatible API, or CapsWriter',
+        400
+      )
+    }
+    const config = await readStoredConfig()
+    const existing = speechRecognitionSettings(config)
+    const openAICompatibleBaseUrl = normalizeSpeechCloudBaseUrl(
+      typeof body.openAICompatibleBaseUrl === 'string' ? body.openAICompatibleBaseUrl.trim() : ''
+    )
+    const openAICompatibleModel =
+      typeof body.openAICompatibleModel === 'string' ? body.openAICompatibleModel.trim() : ''
+    const openAICompatibleApiKey =
+      typeof body.openAICompatibleApiKey === 'string' && body.openAICompatibleApiKey.trim()
+        ? body.openAICompatibleApiKey.trim()
+        : existing.openAICompatible.apiKey
+    if (
+      body.provider === 'openAICompatible' &&
+      (!openAICompatibleBaseUrl || !openAICompatibleModel || !openAICompatibleApiKey)
+    ) {
+      throw new SpeechServiceError(
+        'invalid_speech_provider_settings',
+        'OpenAI-compatible speech API URL, model, and API Key are required',
+        400
+      )
     }
     const next = {
       provider: body.provider,
       capsWriterUrl: normalizeCapsWriterUrl(body.capsWriterUrl),
+      openAICompatible: {
+        baseUrl: openAICompatibleBaseUrl,
+        model: openAICompatibleModel,
+        apiKey: openAICompatibleApiKey,
+      },
     }
-    const config = await readStoredConfig()
     await writeStoredConfig({ ...config, speechRecognition: next })
-    sendJson(response, 200, next)
+    sendJson(response, 200, publicSpeechRecognitionConfig(next))
   } catch (error) {
     if (error instanceof SpeechServiceError) {
       sendError(response, error.status, error.message, error.code)
@@ -266,6 +365,58 @@ const transcribeWithDeepSeek = async (audio, signal) => {
   }
 }
 
+const transcribeWithOpenAICompatible = async (audio, settings, signal) => {
+  const { baseUrl, model, apiKey } = settings.openAICompatible
+  if (!baseUrl || !model || !apiKey) {
+    throw new SpeechServiceError(
+      'invalid_speech_provider_settings',
+      'OpenAI-compatible speech API is not fully configured',
+      400
+    )
+  }
+  const form = new FormData()
+  form.append('file', new Blob([audio], { type: 'audio/wav' }), 'recording.wav')
+  form.append('model', model)
+  let upstream
+  try {
+    upstream = await fetch(`${baseUrl}/audio/transcriptions`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${apiKey}` },
+      body: form,
+      signal,
+    })
+  } catch {
+    if (signal.aborted) {
+      throw signal.reason
+    }
+    throw new SpeechServiceError(
+      'speech_service_unavailable',
+      'Unable to reach the OpenAI-compatible speech API',
+      502
+    )
+  }
+  const raw = await upstream.text()
+  if (!upstream.ok) {
+    throw new SpeechServiceError(
+      'speech_cloud_failed',
+      'OpenAI-compatible speech recognition failed',
+      upstream.status
+    )
+  }
+  try {
+    const result = JSON.parse(raw)
+    if (typeof result?.text !== 'string') {
+      throw new Error('Missing transcript')
+    }
+    return result.text
+  } catch {
+    throw new SpeechServiceError(
+      'speech_protocol_error',
+      'The speech API returned an incompatible recognition response'
+    )
+  }
+}
+
 const handleSpeechTranscribe = async (request, response) => {
   if (request.method !== 'POST') {
     response.setHeader('Allow', 'POST')
@@ -302,14 +453,16 @@ const handleSpeechTranscribe = async (request, response) => {
   })
 
   try {
-    const config = await readSpeechRecognitionConfig()
+    const settings = await readSpeechRecognitionSettings()
     const text =
-      config.provider === 'capsWriter'
+      settings.provider === 'capsWriter'
         ? await transcribeWithCapsWriter(audio, {
-            url: config.capsWriterUrl,
+            url: settings.capsWriterUrl,
             signal: controller.signal,
           })
-        : await transcribeWithDeepSeek(audio, controller.signal)
+        : settings.provider === 'openAICompatible'
+          ? await transcribeWithOpenAICompatible(audio, settings, controller.signal)
+          : await transcribeWithDeepSeek(audio, controller.signal)
     sendJson(response, 200, { text })
   } catch (error) {
     if (controller.signal.aborted || response.destroyed) {

@@ -5,6 +5,7 @@
 - Added an optional CapsWriter local speech-recognition compatibility layer under Models & chat. Settings can connect to a loopback CapsWriter service and test it with the microphone, and voice input is now available in chat plus image, audio, and video generation without requiring a DeepSeek API Key for local recognition.
 - Added a customizable hold-to-talk shortcut in Settings, defaulting to Space. In the chat composer a tap still inserts a space while a long press records until release.
 - Reorganized Models & chat into sticky Chat & model, Speech recognition, and Media generation areas, with model connection and conversation behavior separated to reduce scrolling.
+- Moved speech provider choices into a dedicated settings dialog and added an OpenAI-compatible cloud speech API option with configurable URL, model, and API Key.
 
 ## 0.9.7 - 2026-12-15
 

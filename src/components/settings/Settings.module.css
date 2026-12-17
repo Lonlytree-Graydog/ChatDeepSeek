@@ -532,6 +532,124 @@
   font-size: 13px;
 }
 
+.speechCurrent {
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 16px;
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border-radius: 16px;
+  background-color: var(--dsw-alias-bg-layer-3);
+}
+
+.speechCurrentDot {
+  align-self: start;
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  margin-top: 6px;
+  border: 2px solid var(--dsw-alias-brand-primary);
+  border-radius: 50%;
+  background-color: var(--dsw-alias-brand-primary);
+}
+
+.speechCurrentText {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 2px;
+
+  > strong {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--dsw-alias-label-primary);
+    font-size: 14px;
+    line-height: 22px;
+    font-weight: 600;
+
+    span {
+      padding: 1px 7px;
+      border-radius: 999px;
+      background-color: var(--dsw-alias-bg-layer-2);
+      color: var(--dsw-alias-label-tertiary);
+      font-size: 10px;
+      line-height: 16px;
+      font-weight: 500;
+    }
+  }
+
+  p {
+    max-width: 58ch;
+    margin: 0;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  code {
+    overflow: hidden;
+    color: var(--dsw-alias-label-tertiary);
+    font-family: var(--ds-font-family-code);
+    font-size: 11px;
+    line-height: 17px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.speechCurrentLabel {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.speechConfigDialog {
+  width: 720px;
+  max-height: calc(100vh - 32px);
+}
+
+.speechConfigDialogMain {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.speechConfigBody {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.speechConfigDescription {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+.speechConfigFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  width: 100%;
+
+  > span {
+    flex: 1;
+    min-width: 0;
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 12px;
+    line-height: 18px;
+  }
+
+  > div {
+    display: flex;
+    flex-shrink: 0;
+    gap: 8px;
+  }
+}
+
 .speechProviders {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
@@ -626,6 +744,16 @@
   line-height: 18px;
 }
 
+.speechProviderNote {
+  margin: 0;
+  padding: 11px 13px;
+  border-radius: 12px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+}
+
 .speechLocal {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -634,6 +762,16 @@
   padding: 14px 16px;
   border-radius: 14px;
   background-color: var(--dsw-alias-bg-layer-3);
+}
+
+.speechCloudFields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+
+  > label:last-child {
+    grid-column: 1 / -1;
+  }
 }
 
 .speechUrlField {
@@ -675,26 +813,8 @@
   line-height: 18px;
 }
 
-.speechSaveRow {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 12px;
-  min-height: 44px;
-  padding-top: 8px;
-}
-
-.speechSaveStatus {
-  flex: 1;
-  min-width: 0;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 12px;
-  line-height: 18px;
-  text-align: right;
-}
-
 .speechTest {
-  margin-top: 4px;
+  margin-top: 12px;
   overflow: hidden;
   border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
   border-radius: 16px;
@@ -1567,14 +1687,30 @@
     gap: 8px;
   }
 
-  .speechSaveRow {
-    align-items: stretch;
-    flex-direction: column;
+  .speechCurrent {
+    grid-template-columns: 10px minmax(0, 1fr);
+
+    > button {
+      width: 100%;
+      grid-column: 1 / -1;
+    }
   }
 
-  .speechSaveStatus {
-    min-height: 18px;
-    text-align: left;
+  .speechConfigFooter {
+    align-items: stretch;
+    flex-direction: column;
+
+    > div {
+      justify-content: flex-end;
+    }
+  }
+
+  .speechCloudFields {
+    grid-template-columns: minmax(0, 1fr);
+
+    > label:last-child {
+      grid-column: auto;
+    }
   }
 
   .speechTestHeader {

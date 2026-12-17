@@ -236,7 +236,9 @@ const ChatSettingsWorkspace = ({
       status: t(
         speechProvider === 'capsWriter'
           ? 'settingsChatTabSpeechCapsWriter'
-          : 'settingsChatTabSpeechDeepSeek'
+          : speechProvider === 'openAICompatible'
+            ? 'settingsChatTabSpeechOpenAICompatible'
+            : 'settingsChatTabSpeechDeepSeek'
       ),
       tone: 'neutral',
       icon: <IconMicOutline16 />,

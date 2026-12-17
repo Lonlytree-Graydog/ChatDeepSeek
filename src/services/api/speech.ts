@@ -3,7 +3,7 @@ import { ApiError, API_ORIGIN, request } from './client.js'
 
 /**
  * 语音接口：
- * - ASR：POST /speech/transcribe，读取应用选择的本机或 DeepSeek 识别服务
+ * - ASR：POST /speech/transcribe，读取应用选择的云端或本机识别服务
  * - TTS：POST /v1/tools/tts，返回音频字节流（产出首帧后即返回 200）
  * 请求由本地后端代理，鉴权在服务端完成。
  */
@@ -11,16 +11,30 @@ const TOOLS_BASE_URL = `${API_ORIGIN}/v1/tools`
 const SPEECH_CONFIG_URL = `${API_ORIGIN}/speech/config`
 const SPEECH_TRANSCRIBE_URL = `${API_ORIGIN}/speech/transcribe`
 
-export type SpeechRecognitionProvider = 'deepseek' | 'capsWriter'
+export type SpeechRecognitionProvider = 'deepseek' | 'openAICompatible' | 'capsWriter'
 
 export type SpeechRecognitionConfig = {
   provider: SpeechRecognitionProvider
   capsWriterUrl: string
+  openAICompatibleBaseUrl: string
+  openAICompatibleModel: string
+  openAICompatibleApiKeyConfigured: boolean
+}
+
+export type SpeechRecognitionConfigInput = {
+  provider: SpeechRecognitionProvider
+  capsWriterUrl: string
+  openAICompatibleBaseUrl: string
+  openAICompatibleModel: string
+  openAICompatibleApiKey?: string
 }
 
 const DEFAULT_SPEECH_RECOGNITION: SpeechRecognitionConfig = {
   provider: 'deepseek',
   capsWriterUrl: 'ws://127.0.0.1:6016',
+  openAICompatibleBaseUrl: '',
+  openAICompatibleModel: '',
+  openAICompatibleApiKeyConfigured: false,
 }
 
 const readSpeechRecognitionConfig = (value: unknown): SpeechRecognitionConfig => {
@@ -28,15 +42,26 @@ const readSpeechRecognitionConfig = (value: unknown): SpeechRecognitionConfig =>
     typeof value !== 'object' ||
     value === null ||
     !('provider' in value) ||
-    (value.provider !== 'deepseek' && value.provider !== 'capsWriter') ||
+    (value.provider !== 'deepseek' &&
+      value.provider !== 'openAICompatible' &&
+      value.provider !== 'capsWriter') ||
     !('capsWriterUrl' in value) ||
-    typeof value.capsWriterUrl !== 'string'
+    typeof value.capsWriterUrl !== 'string' ||
+    !('openAICompatibleBaseUrl' in value) ||
+    typeof value.openAICompatibleBaseUrl !== 'string' ||
+    !('openAICompatibleModel' in value) ||
+    typeof value.openAICompatibleModel !== 'string' ||
+    !('openAICompatibleApiKeyConfigured' in value) ||
+    typeof value.openAICompatibleApiKeyConfigured !== 'boolean'
   ) {
     throw new ApiError('protocol', 'Invalid speech recognition settings')
   }
   return {
     provider: value.provider,
     capsWriterUrl: value.capsWriterUrl,
+    openAICompatibleBaseUrl: value.openAICompatibleBaseUrl,
+    openAICompatibleModel: value.openAICompatibleModel,
+    openAICompatibleApiKeyConfigured: value.openAICompatibleApiKeyConfigured,
   }
 }
 
@@ -48,7 +73,7 @@ export const getSpeechRecognitionConfig = async (
 }
 
 export const saveSpeechRecognitionConfig = async (
-  input: SpeechRecognitionConfig,
+  input: SpeechRecognitionConfigInput,
   signal?: AbortSignal
 ): Promise<SpeechRecognitionConfig> => {
   const response = await request(SPEECH_CONFIG_URL, {
@@ -94,7 +119,7 @@ export const loadSpeechRecognitionConfig = async () => {
   return configRequest
 }
 
-export const storeSpeechRecognitionConfig = async (input: SpeechRecognitionConfig) => {
+export const storeSpeechRecognitionConfig = async (input: SpeechRecognitionConfigInput) => {
   const config = await saveSpeechRecognitionConfig(input)
   useSpeechRecognitionConfig.setState({ config, loaded: true, loading: false })
   return config

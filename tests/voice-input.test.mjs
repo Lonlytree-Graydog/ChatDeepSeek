@@ -36,6 +36,24 @@ test('local speech input does not require a DeepSeek API key', () => {
     }),
     false
   )
+  assert.equal(
+    canStartVoiceInput({
+      provider: 'openAICompatible',
+      apiKeyConfigured: false,
+      openAICompatibleApiKeyConfigured: true,
+      importingHistory: false,
+    }),
+    true
+  )
+  assert.equal(
+    canStartVoiceInput({
+      provider: 'openAICompatible',
+      apiKeyConfigured: true,
+      openAICompatibleApiKeyConfigured: false,
+      importingHistory: false,
+    }),
+    false
+  )
 })
 
 test('a bare Space preserves text entry and control activation', () => {

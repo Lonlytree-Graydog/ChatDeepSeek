@@ -104,6 +104,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const mediaVideoSize = useMediaComposer((state) => state.videoSize)
   const mediaControlsCollapsed = useMediaComposer((state) => state.controlsCollapsed)
   const speechProvider = useSpeechRecognitionConfig((state) => state.config.provider)
+  const openAICompatibleApiKeyConfigured = useSpeechRecognitionConfig(
+    (state) => state.config.openAICompatibleApiKeyConfigured
+  )
   const providers = useMediaProviders((state) => state.providers)
   const comfyWorkflows = useComfyUI((state) => state.workflows)
   const session = useChatStore((state) =>
@@ -214,22 +217,25 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     getChatTextarea: () => textareaRef.current,
     insertSpace: () => insertTextAtCursor(' '),
     start: () => {
+      if (voice.status !== 'idle' || !voice.available) {
+        return false
+      }
       if (
-        voice.status !== 'idle' ||
-        !voice.available ||
         !canStartVoiceInput({
           provider: speechProvider,
           apiKeyConfigured,
+          openAICompatibleApiKeyConfigured,
           importingHistory,
         })
       ) {
-        if (
-          voice.status === 'idle' &&
-          speechProvider === 'deepseek' &&
-          !apiKeyConfigured &&
+        if (speechProvider === 'deepseek' && !apiKeyConfigured && !importingHistory) {
+          ensureApiKey()
+        } else if (
+          speechProvider === 'openAICompatible' &&
+          !openAICompatibleApiKeyConfigured &&
           !importingHistory
         ) {
-          ensureApiKey()
+          openSettings('chat', 'speech')
         }
         return false
       }
@@ -476,12 +482,17 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 canStartVoiceInput({
                   provider: speechProvider,
                   apiKeyConfigured,
+                  openAICompatibleApiKeyConfigured,
                   importingHistory,
                 })
               ) {
                 void voice.toggle()
-              } else {
-                ensureApiKey()
+              } else if (!importingHistory) {
+                if (speechProvider === 'deepseek') {
+                  ensureApiKey()
+                } else if (speechProvider === 'openAICompatible') {
+                  openSettings('chat', 'speech')
+                }
               }
             }}
           />
