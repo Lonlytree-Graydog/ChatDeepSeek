@@ -4,6 +4,10 @@
 
 - No unreleased changes.
 
+## 0.9.9 - 2026-12-17
+
+- Fixed hold-to-talk shortcut customization to accept single-key bindings, constrained recorder feedback to the settings column, removed per-row reset buttons, and removed blue outlines from selected model categories and the microphone test card.
+
 ## 0.9.8 - 2026-12-17
 
 - Added an optional CapsWriter local speech-recognition compatibility layer under Models & chat. Settings can connect to a loopback CapsWriter service and test it with the microphone, and voice input is now available in chat plus image, audio, and video generation without requiring a DeepSeek API Key for local recognition.

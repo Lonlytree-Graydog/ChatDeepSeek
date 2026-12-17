@@ -2,10 +2,10 @@ import clsx from 'clsx'
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import {
-  DEFAULT_MEDIA_MODE_SHORTCUT,
-  DEFAULT_VOICE_INPUT_SHORTCUT,
   formatKeyboardShortcut,
+  isBareSpaceShortcut,
   isModifierKey,
+  isPlainKeyShortcut,
   keyboardShortcutFromEvent,
   keyboardShortcutTokens,
   keyboardShortcutsEqual,
@@ -16,7 +16,6 @@ import {
   setVoiceInputShortcut,
   useSettings,
 } from '../../services/settings.js'
-import { Button } from '../base/Button.js'
 import { IconKeyboardOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
 import styles from './Settings.module.css'
@@ -57,13 +56,13 @@ const StaticShortcutKeys = ({ keys }: { keys: string[] }) => (
 const ShortcutRecorder = ({
   value,
   onChange,
-  allowBareSpace = false,
+  allowPlainKey = false,
   accept = () => true,
   invalidMessage,
 }: {
   value: KeyboardShortcut
   onChange: (value: KeyboardShortcut) => void
-  allowBareSpace?: boolean
+  allowPlainKey?: boolean
   accept?: (value: KeyboardShortcut) => boolean
   invalidMessage: TranslationKey
 }) => {
@@ -98,7 +97,7 @@ const ShortcutRecorder = ({
       return
     }
 
-    const candidate = keyboardShortcutFromEvent(event.nativeEvent, { allowBareSpace })
+    const candidate = keyboardShortcutFromEvent(event.nativeEvent, { allowPlainKey })
     if (isModifierKey(event.key)) {
       pending.current = candidate
       setInvalid(false)
@@ -168,8 +167,7 @@ const ShortcutRecorder = ({
 }
 
 const ShortcutSettingRow = ({
-  allowBareSpace,
-  defaultValue,
+  allowPlainKey,
   description,
   invalidMessage,
   label,
@@ -177,8 +175,7 @@ const ShortcutSettingRow = ({
   otherShortcut,
   value,
 }: {
-  allowBareSpace?: boolean
-  defaultValue: KeyboardShortcut
+  allowPlainKey?: boolean
   description: string
   invalidMessage: TranslationKey
   label: string
@@ -186,8 +183,6 @@ const ShortcutSettingRow = ({
   otherShortcut: KeyboardShortcut
   value: KeyboardShortcut
 }) => {
-  const t = useTranslate()
-  const isDefault = keyboardShortcutsEqual(value, defaultValue)
   return (
     <div className={clsx(styles.cell, styles.row, styles.shortcutCell)}>
       <div className={styles.text}>
@@ -195,22 +190,9 @@ const ShortcutSettingRow = ({
         <div className={styles.description}>{description}</div>
       </div>
       <div className={styles.shortcutActions}>
-        {!isDefault ? (
-          <Button
-            variant="outlined"
-            size="m"
-            className={styles.shortcutReset}
-            onClick={() => {
-              onChange(defaultValue)
-              showToast({ key: 'settingsShortcutSaved' })
-            }}
-          >
-            {t('settingsShortcutReset')}
-          </Button>
-        ) : null}
         <ShortcutRecorder
           value={value}
-          allowBareSpace={allowBareSpace}
+          allowPlainKey={allowPlainKey}
           accept={(candidate) => !keyboardShortcutsEqual(candidate, otherShortcut)}
           invalidMessage={invalidMessage}
           onChange={onChange}
@@ -230,6 +212,11 @@ export const ShortcutSettings = () => {
     { keys: ['Shift', 'Enter'], action: t('settingsShortcutNewLine') },
     { keys: ['Esc'], action: t('settingsShortcutDismiss') },
   ]
+  const voiceShortcutDescription = isBareSpaceShortcut(voiceInputShortcut)
+    ? t('settingsShortcutHoldVoiceInputSpaceDescription')
+    : isPlainKeyShortcut(voiceInputShortcut)
+      ? t('settingsShortcutHoldVoiceInputPlainDescription')
+      : t('settingsShortcutHoldVoiceInputDescription')
 
   return (
     <section className={styles.settingsGroup} aria-labelledby="settings-shortcuts-title">
@@ -249,18 +236,16 @@ export const ShortcutSettings = () => {
         label={t('settingsShortcutCycleMediaMode')}
         description={t('settingsShortcutCycleMediaModeDescription')}
         value={mediaModeShortcut}
-        defaultValue={DEFAULT_MEDIA_MODE_SHORTCUT}
         otherShortcut={voiceInputShortcut}
         invalidMessage="settingsShortcutInvalid"
         onChange={setMediaModeShortcut}
       />
       <ShortcutSettingRow
         label={t('settingsShortcutHoldVoiceInput')}
-        description={t('settingsShortcutHoldVoiceInputDescription')}
+        description={voiceShortcutDescription}
         value={voiceInputShortcut}
-        defaultValue={DEFAULT_VOICE_INPUT_SHORTCUT}
         otherShortcut={mediaModeShortcut}
-        allowBareSpace
+        allowPlainKey
         invalidMessage="settingsVoiceShortcutInvalid"
         onChange={setVoiceInputShortcut}
       />

@@ -83,19 +83,20 @@ export const isKeyboardShortcut = (value: unknown): value is KeyboardShortcut =>
   return modifierCount(shortcut) > 0 && modifierCount(shortcut) + Number(shortcut.key !== null) >= 2
 }
 
-/** Hold-to-talk accepts chords or the bare Space key used by default. */
+/** Hold-to-talk accepts a single key or a modifier chord. */
 export const isVoiceInputShortcut = (value: unknown): value is KeyboardShortcut =>
-  hasKeyboardShortcutShape(value) &&
-  value.key !== null &&
-  (modifierCount(value) > 0 || value.key === 'Space')
+  hasKeyboardShortcutShape(value) && value.key !== null
+
+export const isPlainKeyShortcut = (shortcut: KeyboardShortcut): boolean =>
+  shortcut.key !== null && modifierCount(shortcut) === 0
 
 export const isBareSpaceShortcut = (shortcut: KeyboardShortcut): boolean =>
-  shortcut.key === 'Space' && modifierCount(shortcut) === 0
+  isPlainKeyShortcut(shortcut) && shortcut.key === 'Space'
 
 /** Records the current chord. A lone modifier or plain key is not a valid shortcut. */
 export const keyboardShortcutFromEvent = (
   event: ShortcutEvent,
-  options: { allowBareSpace?: boolean } = {}
+  options: { allowPlainKey?: boolean } = {}
 ): KeyboardShortcut | null => {
   const candidate: KeyboardShortcut = {
     alt: event.altKey,
@@ -104,7 +105,7 @@ export const keyboardShortcutFromEvent = (
     meta: event.metaKey,
     shift: event.shiftKey,
   }
-  return (options.allowBareSpace ? isVoiceInputShortcut(candidate) : isKeyboardShortcut(candidate))
+  return (options.allowPlainKey ? isVoiceInputShortcut(candidate) : isKeyboardShortcut(candidate))
     ? candidate
     : null
 }
