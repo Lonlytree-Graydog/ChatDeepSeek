@@ -54,11 +54,13 @@ export const useVoiceInput = (onText: (text: string) => void) => {
   const recordingRef = useRef<Recording | null>(null)
   const controllerRef = useRef<AbortController | null>(null)
   const operationRef = useRef(0)
+  const activeRef = useRef(false)
   const onTextRef = useRef(onText)
   onTextRef.current = onText
 
   const cancelOperation = useCallback(() => {
     operationRef.current++
+    activeRef.current = false
     recordingRef.current?.cancel()
     recordingRef.current = null
     controllerRef.current?.abort()
@@ -115,25 +117,19 @@ export const useVoiceInput = (onText: (text: string) => void) => {
       }
     } finally {
       if (operationRef.current === operation) {
+        activeRef.current = false
         controllerRef.current = null
         setStatus('idle')
       }
     }
   }, [cancel, fail])
 
-  const toggle = useCallback(async () => {
-    if (!AVAILABLE) {
-      return
-    }
-    if (status === 'recording') {
-      await finish()
-      return
-    }
-    if (status === 'transcribing') {
-      cancel()
+  const start = useCallback(async () => {
+    if (!AVAILABLE || activeRef.current) {
       return
     }
     const operation = ++operationRef.current
+    activeRef.current = true
     setError(null)
     setStatus('recording')
     try {
@@ -150,11 +146,24 @@ export const useVoiceInput = (onText: (text: string) => void) => {
       recordingRef.current = recording
     } catch (error) {
       if (operationRef.current === operation) {
+        activeRef.current = false
         setStatus('idle')
         fail(describeRecordingError(error))
       }
     }
-  }, [status, finish, cancel, fail])
+  }, [fail, finish])
+
+  const toggle = useCallback(async () => {
+    if (status === 'recording') {
+      await finish()
+      return
+    }
+    if (status === 'transcribing') {
+      cancel()
+      return
+    }
+    await start()
+  }, [cancel, finish, start, status])
 
   useEffect(() => {
     if (status !== 'recording') {
@@ -174,5 +183,24 @@ export const useVoiceInput = (onText: (text: string) => void) => {
   /** 当前录音的频谱分析节点，未录音时为 null */
   const getAnalyser = useCallback(() => recordingRef.current?.analyser ?? null, [])
 
-  return { status, seconds, error, getAnalyser, toggle, cancel, available: AVAILABLE }
+  /** Hold-to-talk releases finish capture without cancelling recognition already in progress. */
+  const stop = useCallback(async () => {
+    if (recordingRef.current) {
+      await finish()
+    } else if (activeRef.current && !controllerRef.current) {
+      cancel()
+    }
+  }, [cancel, finish])
+
+  return {
+    status,
+    seconds,
+    error,
+    getAnalyser,
+    start,
+    stop,
+    toggle,
+    cancel,
+    available: AVAILABLE,
+  }
 }

@@ -3,6 +3,7 @@ import type { TtsVoice } from './api/speech.js'
 import { normalizeLocation, type UserLocation } from './location.js'
 import {
   decodeKeyboardShortcut,
+  decodeVoiceInputShortcut,
   encodeKeyboardShortcut,
   type KeyboardShortcut,
 } from './shortcuts.js'
@@ -30,6 +31,7 @@ type Settings = {
   documentParseMode: DocumentParseMode
   mediaLabelsExpanded: boolean
   mediaModeShortcut: KeyboardShortcut
+  voiceInputShortcut: KeyboardShortcut
   contextRingShowsValue: boolean
   thinking: boolean
   search: boolean
@@ -49,6 +51,7 @@ const KEYS = {
   documentParseMode: 'chat-demo:document-parse-mode',
   mediaLabelsExpanded: 'chat-demo:media-labels-expanded',
   mediaModeShortcut: 'chat-demo:media-mode-shortcut',
+  voiceInputShortcut: 'chat-demo:voice-input-shortcut',
   contextRingShowsValue: 'chat-demo:context-ring-shows-value',
   thinking: 'chat-demo:thinking',
   search: 'chat-demo:search',
@@ -142,6 +145,7 @@ export const useSettings = create<Settings>(() => ({
   documentParseMode: initialDocumentParseMode(),
   mediaLabelsExpanded: read(KEYS.mediaLabelsExpanded) === 'true',
   mediaModeShortcut: decodeKeyboardShortcut(read(KEYS.mediaModeShortcut)),
+  voiceInputShortcut: decodeVoiceInputShortcut(read(KEYS.voiceInputShortcut)),
   contextRingShowsValue: read(KEYS.contextRingShowsValue) === 'true',
   thinking: read(KEYS.thinking) === 'true',
   search: read(KEYS.search) === 'true',
@@ -187,6 +191,11 @@ export const setMediaLabelsExpanded = (mediaLabelsExpanded: boolean) => {
 export const setMediaModeShortcut = (mediaModeShortcut: KeyboardShortcut) => {
   write(KEYS.mediaModeShortcut, encodeKeyboardShortcut(mediaModeShortcut))
   useSettings.setState({ mediaModeShortcut })
+}
+
+export const setVoiceInputShortcut = (voiceInputShortcut: KeyboardShortcut) => {
+  write(KEYS.voiceInputShortcut, encodeKeyboardShortcut(voiceInputShortcut))
+  useSettings.setState({ voiceInputShortcut })
 }
 
 export const setContextRingShowsValue = (contextRingShowsValue: boolean) => {

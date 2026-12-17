@@ -33,6 +33,14 @@ export const DEFAULT_MEDIA_MODE_SHORTCUT: KeyboardShortcut = Object.freeze({
   shift: false,
 })
 
+export const DEFAULT_VOICE_INPUT_SHORTCUT: KeyboardShortcut = Object.freeze({
+  alt: false,
+  ctrl: false,
+  key: 'Space',
+  meta: false,
+  shift: false,
+})
+
 export const isModifierKey = (key: string): boolean => MODIFIER_KEYS.has(key)
 
 const normalizeKey = (key: string): string => {
@@ -45,7 +53,7 @@ const normalizeKey = (key: string): string => {
 const modifierCount = (shortcut: KeyboardShortcut): number =>
   Number(shortcut.ctrl) + Number(shortcut.alt) + Number(shortcut.shift) + Number(shortcut.meta)
 
-export const isKeyboardShortcut = (value: unknown): value is KeyboardShortcut => {
+const hasKeyboardShortcutShape = (value: unknown): value is KeyboardShortcut => {
   if (typeof value !== 'object' || value === null) {
     return false
   }
@@ -64,12 +72,31 @@ export const isKeyboardShortcut = (value: unknown): value is KeyboardShortcut =>
       return false
     }
   }
-  const shortcut = candidate as KeyboardShortcut
+  return true
+}
+
+export const isKeyboardShortcut = (value: unknown): value is KeyboardShortcut => {
+  if (!hasKeyboardShortcutShape(value)) {
+    return false
+  }
+  const shortcut = value
   return modifierCount(shortcut) > 0 && modifierCount(shortcut) + Number(shortcut.key !== null) >= 2
 }
 
+/** Hold-to-talk accepts chords or the bare Space key used by default. */
+export const isVoiceInputShortcut = (value: unknown): value is KeyboardShortcut =>
+  hasKeyboardShortcutShape(value) &&
+  value.key !== null &&
+  (modifierCount(value) > 0 || value.key === 'Space')
+
+export const isBareSpaceShortcut = (shortcut: KeyboardShortcut): boolean =>
+  shortcut.key === 'Space' && modifierCount(shortcut) === 0
+
 /** Records the current chord. A lone modifier or plain key is not a valid shortcut. */
-export const keyboardShortcutFromEvent = (event: ShortcutEvent): KeyboardShortcut | null => {
+export const keyboardShortcutFromEvent = (
+  event: ShortcutEvent,
+  options: { allowBareSpace?: boolean } = {}
+): KeyboardShortcut | null => {
   const candidate: KeyboardShortcut = {
     alt: event.altKey,
     ctrl: event.ctrlKey,
@@ -77,7 +104,9 @@ export const keyboardShortcutFromEvent = (event: ShortcutEvent): KeyboardShortcu
     meta: event.metaKey,
     shift: event.shiftKey,
   }
-  return isKeyboardShortcut(candidate) ? candidate : null
+  return (options.allowBareSpace ? isVoiceInputShortcut(candidate) : isKeyboardShortcut(candidate))
+    ? candidate
+    : null
 }
 
 export const matchesKeyboardShortcut = (
@@ -95,6 +124,10 @@ export const matchesKeyboardShortcut = (
   const key = isModifierKey(event.key) ? null : normalizeKey(event.key)
   return key === shortcut.key
 }
+
+/** Key-up does not require modifiers to stay held while the main key is released. */
+export const matchesKeyboardShortcutKey = (event: ShortcutEvent, shortcut: KeyboardShortcut) =>
+  shortcut.key !== null && !isModifierKey(event.key) && normalizeKey(event.key) === shortcut.key
 
 export const keyboardShortcutTokens = (shortcut: KeyboardShortcut): string[] => {
   const tokens: string[] = []
@@ -126,17 +159,27 @@ export const keyboardShortcutsEqual = (left: KeyboardShortcut, right: KeyboardSh
   left.meta === right.meta &&
   left.shift === right.shift
 
-export const decodeKeyboardShortcut = (value: string | null): KeyboardShortcut => {
+const decodeShortcut = (
+  value: string | null,
+  fallback: KeyboardShortcut,
+  validate: (candidate: unknown) => candidate is KeyboardShortcut
+): KeyboardShortcut => {
   if (!value) {
-    return DEFAULT_MEDIA_MODE_SHORTCUT
+    return fallback
   }
   try {
     const parsed: unknown = JSON.parse(value)
-    return isKeyboardShortcut(parsed) ? parsed : DEFAULT_MEDIA_MODE_SHORTCUT
+    return validate(parsed) ? parsed : fallback
   } catch {
-    return DEFAULT_MEDIA_MODE_SHORTCUT
+    return fallback
   }
 }
+
+export const decodeKeyboardShortcut = (value: string | null): KeyboardShortcut =>
+  decodeShortcut(value, DEFAULT_MEDIA_MODE_SHORTCUT, isKeyboardShortcut)
+
+export const decodeVoiceInputShortcut = (value: string | null): KeyboardShortcut =>
+  decodeShortcut(value, DEFAULT_VOICE_INPUT_SHORTCUT, isVoiceInputShortcut)
 
 export const encodeKeyboardShortcut = (shortcut: KeyboardShortcut): string =>
   JSON.stringify(shortcut)

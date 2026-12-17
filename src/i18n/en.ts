@@ -202,14 +202,20 @@ export const en = {
   settingDialogAsideAboutOptionLabel: 'About',
   settingsShortcutsTitle: 'Keyboard shortcuts',
   settingsShortcutsDescription:
-    'Switch input modes with a familiar key chord. Changes are stored on this device.',
+    'Switch input modes or hold a shortcut to dictate. Changes are stored on this device.',
   settingsShortcutsLocal: 'On this device',
   settingsShortcutCycleMediaMode: 'Switch input mode',
   settingsShortcutCycleMediaModeDescription:
     'Cycles through Chat, Generate image, Generate audio, and Generate video. Click the keys to record another shortcut.',
+  settingsShortcutHoldVoiceInput: 'Hold to dictate',
+  settingsShortcutHoldVoiceInputDescription:
+    'Hold to record and release to transcribe. The default Space key still inserts a space when tapped in the composer; hold it to dictate. Outside text entry, hold Space to start immediately. Click the keys to choose another shortcut.',
   settingsShortcutChange: 'Change shortcut. Current shortcut: {shortcut}',
   settingsShortcutRecording: 'Press a new shortcut…',
-  settingsShortcutInvalid: 'Use at least two keys, including a modifier key',
+  settingsShortcutInvalid:
+    'Use at least two keys, including a modifier key, and avoid another shortcut',
+  settingsVoiceShortcutInvalid:
+    'Use Space, or a modifier plus another key, and avoid another shortcut',
   settingsShortcutReset: 'Use default',
   settingsShortcutSaved: 'Shortcut updated',
   shortcutModeSwitched: 'Switched to {mode}',
@@ -274,7 +280,7 @@ export const en = {
     'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
   helpShortcutsTitle: 'Keyboard shortcuts',
   helpShortcutsBody:
-    'Ctrl+Alt: switch input mode (change it under Shortcuts)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
+    'Ctrl+Alt: switch input mode (change it under Shortcuts)\nHold Space: dictate (hold in the composer and release to transcribe)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
   helpDataTitle: 'Data and updates',
   helpDataBody:
     'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage; migration copies current data and keeps the original folder. Attachment previews are not uploaded again, and HTML previews run in a sandbox without app-origin access.',

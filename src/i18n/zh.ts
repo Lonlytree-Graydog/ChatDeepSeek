@@ -191,14 +191,18 @@ export const zh = {
   settingDialogAsideHelpOptionLabel: '帮助',
   settingDialogAsideAboutOptionLabel: '关于',
   settingsShortcutsTitle: '快捷键',
-  settingsShortcutsDescription: '用一个熟悉的组合键切换输入模式，设置只保存在本机。',
+  settingsShortcutsDescription: '用快捷键切换输入模式，或按住快捷键说话。设置只保存在本机。',
   settingsShortcutsLocal: '本机设置',
   settingsShortcutCycleMediaMode: '切换输入模式',
   settingsShortcutCycleMediaModeDescription:
     '依次切换对话、生成图片、生成音频和生成视频。点击按键区域可重新录制。',
+  settingsShortcutHoldVoiceInput: '按住说话',
+  settingsShortcutHoldVoiceInputDescription:
+    '按住时开始录音，松开后转写。默认空格在输入框里短按仍输入空格，长按才录音；离开输入框时按住即录。点击按键区域可重新设置。',
   settingsShortcutChange: '修改快捷键，当前为 {shortcut}',
   settingsShortcutRecording: '请按下新的快捷键…',
-  settingsShortcutInvalid: '请按下至少两个键，并包含一个修饰键',
+  settingsShortcutInvalid: '请按下至少两个键，并包含一个修饰键，且不能与其他快捷键重复',
+  settingsVoiceShortcutInvalid: '请按空格，或同时按下修饰键和另一个键；不能与其他快捷键重复',
   settingsShortcutReset: '恢复默认',
   settingsShortcutSaved: '快捷键已更新',
   shortcutModeSwitched: '已切换到{mode}',
@@ -259,7 +263,7 @@ export const zh = {
   helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
   helpShortcutsTitle: '快捷键',
   helpShortcutsBody:
-    'Ctrl+Alt：切换输入模式（可在“快捷键”中修改）\nCtrl K：搜索对话\nEnter：发送\nShift+Enter：换行\nEsc：关闭当前弹窗或图片预览',
+    'Ctrl+Alt：切换输入模式（可在“快捷键”中修改）\n按住空格：语音输入（在输入框中长按，松开后转写）\nCtrl K：搜索对话\nEnter：发送\nShift+Enter：换行\nEsc：关闭当前弹窗或图片预览',
   helpDataTitle: '数据与更新',
   helpDataBody:
     '数据默认保存在 %APPDATA%\\ChatDeepSeek，可在“数据与存储”查看或修改；迁移会复制当前数据并保留原目录。附件预览不再次上传，网页预览在无应用同源权限的沙箱中运行。',

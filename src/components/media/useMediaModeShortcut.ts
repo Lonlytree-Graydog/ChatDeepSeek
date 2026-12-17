@@ -18,6 +18,7 @@ const MODE_LABEL_KEYS: Record<ComposerMode, TranslationKey> = {
 export const useMediaModeShortcut = () => {
   const t = useTranslate()
   const shortcut = useSettings((state) => state.mediaModeShortcut)
+  const voiceInputShortcut = useSettings((state) => state.voiceInputShortcut)
 
   useEffect(() => {
     let latched = false
@@ -31,6 +32,7 @@ export const useMediaModeShortcut = () => {
         event.isComposing ||
         latched ||
         useSettingsDialog.getState().open ||
+        matchesKeyboardShortcut(event, voiceInputShortcut) ||
         !matchesKeyboardShortcut(event, shortcut)
       ) {
         return
@@ -60,5 +62,5 @@ export const useMediaModeShortcut = () => {
       window.removeEventListener('keyup', onKeyUp)
       window.removeEventListener('blur', reset)
     }
-  }, [shortcut, t])
+  }, [shortcut, t, voiceInputShortcut])
 }

@@ -1,8 +1,9 @@
 import clsx from 'clsx'
 import { useRef, useState, type KeyboardEvent } from 'react'
-import { useTranslate } from '../../i18n/index.js'
+import { useTranslate, type TranslationKey } from '../../i18n/index.js'
 import {
   DEFAULT_MEDIA_MODE_SHORTCUT,
+  DEFAULT_VOICE_INPUT_SHORTCUT,
   formatKeyboardShortcut,
   isModifierKey,
   keyboardShortcutFromEvent,
@@ -10,7 +11,11 @@ import {
   keyboardShortcutsEqual,
   type KeyboardShortcut,
 } from '../../services/shortcuts.js'
-import { setMediaModeShortcut, useSettings } from '../../services/settings.js'
+import {
+  setMediaModeShortcut,
+  setVoiceInputShortcut,
+  useSettings,
+} from '../../services/settings.js'
 import { Button } from '../base/Button.js'
 import { IconKeyboardOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
@@ -37,9 +42,15 @@ const ShortcutKeys = ({ shortcut }: { shortcut: KeyboardShortcut }) => {
 const ShortcutRecorder = ({
   value,
   onChange,
+  allowBareSpace = false,
+  accept = () => true,
+  invalidMessage,
 }: {
   value: KeyboardShortcut
   onChange: (value: KeyboardShortcut) => void
+  allowBareSpace?: boolean
+  accept?: (value: KeyboardShortcut) => boolean
+  invalidMessage: TranslationKey
 }) => {
   const t = useTranslate()
   const [recording, setRecording] = useState(false)
@@ -72,7 +83,7 @@ const ShortcutRecorder = ({
       return
     }
 
-    const candidate = keyboardShortcutFromEvent(event.nativeEvent)
+    const candidate = keyboardShortcutFromEvent(event.nativeEvent, { allowBareSpace })
     if (isModifierKey(event.key)) {
       pending.current = candidate
       setInvalid(false)
@@ -80,7 +91,7 @@ const ShortcutRecorder = ({
     }
 
     pending.current = null
-    if (candidate) {
+    if (candidate && accept(candidate)) {
       commit(candidate)
     } else {
       setInvalid(true)
@@ -132,7 +143,7 @@ const ShortcutRecorder = ({
     >
       {recording ? (
         <span className={styles.shortcutRecordingText} aria-live="polite">
-          {t(invalid ? 'settingsShortcutInvalid' : 'settingsShortcutRecording')}
+          {t(invalid ? invalidMessage : 'settingsShortcutRecording')}
         </span>
       ) : (
         <ShortcutKeys shortcut={value} />
@@ -141,10 +152,63 @@ const ShortcutRecorder = ({
   )
 }
 
+const ShortcutSettingRow = ({
+  allowBareSpace,
+  defaultValue,
+  description,
+  invalidMessage,
+  label,
+  onChange,
+  otherShortcut,
+  value,
+}: {
+  allowBareSpace?: boolean
+  defaultValue: KeyboardShortcut
+  description: string
+  invalidMessage: TranslationKey
+  label: string
+  onChange: (value: KeyboardShortcut) => void
+  otherShortcut: KeyboardShortcut
+  value: KeyboardShortcut
+}) => {
+  const t = useTranslate()
+  const isDefault = keyboardShortcutsEqual(value, defaultValue)
+  return (
+    <div className={clsx(styles.cell, styles.row, styles.shortcutCell)}>
+      <div className={styles.text}>
+        <div className={styles.label}>{label}</div>
+        <div className={styles.description}>{description}</div>
+      </div>
+      <div className={styles.shortcutActions}>
+        {!isDefault ? (
+          <Button
+            variant="outlined"
+            size="m"
+            className={styles.shortcutReset}
+            onClick={() => {
+              onChange(defaultValue)
+              showToast({ key: 'settingsShortcutSaved' })
+            }}
+          >
+            {t('settingsShortcutReset')}
+          </Button>
+        ) : null}
+        <ShortcutRecorder
+          value={value}
+          allowBareSpace={allowBareSpace}
+          accept={(candidate) => !keyboardShortcutsEqual(candidate, otherShortcut)}
+          invalidMessage={invalidMessage}
+          onChange={onChange}
+        />
+      </div>
+    </div>
+  )
+}
+
 export const ShortcutSettings = () => {
   const t = useTranslate()
-  const shortcut = useSettings((state) => state.mediaModeShortcut)
-  const isDefault = keyboardShortcutsEqual(shortcut, DEFAULT_MEDIA_MODE_SHORTCUT)
+  const mediaModeShortcut = useSettings((state) => state.mediaModeShortcut)
+  const voiceInputShortcut = useSettings((state) => state.voiceInputShortcut)
 
   return (
     <section className={styles.settingsGroup} aria-labelledby="settings-shortcuts-title">
@@ -160,28 +224,25 @@ export const ShortcutSettings = () => {
           <span>{t('settingsShortcutsLocal')}</span>
         </div>
       </div>
-      <div className={clsx(styles.cell, styles.row, styles.shortcutCell)}>
-        <div className={styles.text}>
-          <div className={styles.label}>{t('settingsShortcutCycleMediaMode')}</div>
-          <div className={styles.description}>{t('settingsShortcutCycleMediaModeDescription')}</div>
-        </div>
-        <div className={styles.shortcutActions}>
-          {!isDefault ? (
-            <Button
-              variant="outlined"
-              size="m"
-              className={styles.shortcutReset}
-              onClick={() => {
-                setMediaModeShortcut(DEFAULT_MEDIA_MODE_SHORTCUT)
-                showToast({ key: 'settingsShortcutSaved' })
-              }}
-            >
-              {t('settingsShortcutReset')}
-            </Button>
-          ) : null}
-          <ShortcutRecorder value={shortcut} onChange={setMediaModeShortcut} />
-        </div>
-      </div>
+      <ShortcutSettingRow
+        label={t('settingsShortcutCycleMediaMode')}
+        description={t('settingsShortcutCycleMediaModeDescription')}
+        value={mediaModeShortcut}
+        defaultValue={DEFAULT_MEDIA_MODE_SHORTCUT}
+        otherShortcut={voiceInputShortcut}
+        invalidMessage="settingsShortcutInvalid"
+        onChange={setMediaModeShortcut}
+      />
+      <ShortcutSettingRow
+        label={t('settingsShortcutHoldVoiceInput')}
+        description={t('settingsShortcutHoldVoiceInputDescription')}
+        value={voiceInputShortcut}
+        defaultValue={DEFAULT_VOICE_INPUT_SHORTCUT}
+        otherShortcut={mediaModeShortcut}
+        allowBareSpace
+        invalidMessage="settingsVoiceShortcutInvalid"
+        onChange={setVoiceInputShortcut}
+      />
     </section>
   )
 }
