@@ -209,14 +209,17 @@ export const en = {
     'Cycles through Chat, Generate image, Generate audio, and Generate video. Click the keys to record another shortcut.',
   settingsShortcutHoldVoiceInput: 'Hold to dictate',
   settingsShortcutHoldVoiceInputDescription:
-    'Hold to record and release to transcribe. The default Space key still inserts a space when tapped in the composer; hold it to dictate. Outside text entry, hold Space to start immediately. Click the keys to choose another shortcut.',
+    'Hold to record and release to transcribe. Modifier chords work in and outside the composer. Click the keys to choose another shortcut.',
+  settingsShortcutHoldVoiceInputSpaceDescription:
+    'Hold to record and release to transcribe. Tapping Space still inserts a space, and modifier chords also work in the composer. Click the keys to choose another shortcut.',
+  settingsShortcutHoldVoiceInputPlainDescription:
+    'Hold to record and release to transcribe. This single key works only outside text entry; modifier chords also work in the composer. Click the keys to choose another shortcut.',
   settingsShortcutChange: 'Change shortcut. Current shortcut: {shortcut}',
   settingsShortcutRecording: 'Press a new shortcut…',
   settingsShortcutInvalid:
     'Use at least two keys, including a modifier key, and avoid another shortcut',
   settingsVoiceShortcutInvalid:
-    'Use Space, or a modifier plus another key, and avoid another shortcut',
-  settingsShortcutReset: 'Use default',
+    'Use any single key, or a modifier plus another key, and avoid another shortcut',
   settingsShortcutSaved: 'Shortcut updated',
   settingsShortcutReferenceTitle: 'Other shortcuts',
   settingsShortcutReferenceDescription:

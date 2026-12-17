@@ -198,12 +198,15 @@ export const zh = {
     '依次切换对话、生成图片、生成音频和生成视频。点击按键区域可重新录制。',
   settingsShortcutHoldVoiceInput: '按住说话',
   settingsShortcutHoldVoiceInputDescription:
-    '按住时开始录音，松开后转写。默认空格在输入框里短按仍输入空格，长按才录音；离开输入框时按住即录。点击按键区域可重新设置。',
+    '按住录音，松开转写。组合键在输入框内外都可使用。点击按键区域可重新设置。',
+  settingsShortcutHoldVoiceInputSpaceDescription:
+    '按住录音，松开转写。短按空格仍输入空格；组合键在输入框内也可使用。点击按键区域可重新设置。',
+  settingsShortcutHoldVoiceInputPlainDescription:
+    '按住录音，松开转写。该单键仅在文字输入区域外生效；组合键在输入框内也可使用。点击按键区域可重新设置。',
   settingsShortcutChange: '修改快捷键，当前为 {shortcut}',
   settingsShortcutRecording: '请按下新的快捷键…',
   settingsShortcutInvalid: '请按下至少两个键，并包含一个修饰键，且不能与其他快捷键重复',
-  settingsVoiceShortcutInvalid: '请按空格，或同时按下修饰键和另一个键；不能与其他快捷键重复',
-  settingsShortcutReset: '恢复默认',
+  settingsVoiceShortcutInvalid: '请按任意单键，或同时按下修饰键和另一个键；不能与其他快捷键重复',
   settingsShortcutSaved: '快捷键已更新',
   settingsShortcutReferenceTitle: '其他快捷键',
   settingsShortcutReferenceDescription: '以下为固定快捷键，不需要在上方重新录制。',

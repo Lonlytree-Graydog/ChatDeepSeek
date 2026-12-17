@@ -103,3 +103,23 @@ test('a modified hold shortcut works while the composer has focus', () => {
     'handle'
   )
 })
+
+test('other single-key hold shortcuts ignore text entry but work outside it', () => {
+  const shortcut = {
+    alt: false,
+    ctrl: false,
+    key: 'A',
+    meta: false,
+    shift: false,
+  }
+  const textarea = { tagName: 'TEXTAREA' }
+  assert.equal(
+    voiceShortcutTarget({ shortcut, target: textarea, chatTextarea: textarea }),
+    'ignore'
+  )
+  assert.equal(
+    voiceShortcutTarget({ shortcut, target: { tagName: 'INPUT' }, chatTextarea: textarea }),
+    'ignore'
+  )
+  assert.equal(voiceShortcutTarget({ shortcut, target: null, chatTextarea: textarea }), 'handle')
+})

@@ -16,8 +16,11 @@ const INTERACTIVE_ROLES = new Set([
   'textbox',
 ])
 
+const isPlainKeyShortcut = (shortcut: KeyboardShortcut) =>
+  shortcut.key !== null && !shortcut.alt && !shortcut.ctrl && !shortcut.meta && !shortcut.shift
+
 const isBareSpaceShortcut = (shortcut: KeyboardShortcut) =>
-  shortcut.key === 'Space' && !shortcut.alt && !shortcut.ctrl && !shortcut.meta && !shortcut.shift
+  isPlainKeyShortcut(shortcut) && shortcut.key === 'Space'
 
 type ShortcutTarget = EventTarget & {
   getAttribute?: (name: string) => string | null
@@ -32,10 +35,11 @@ type ShortcutTarget = EventTarget & {
  */
 export const plainShortcutTarget = (
   target: EventTarget | null,
-  chatTextarea: HTMLElement | null
+  chatTextarea: HTMLElement | null,
+  allowChatTextarea = true
 ): 'chat-textarea' | 'handle' | 'ignore' => {
   if (target === chatTextarea) {
-    return 'chat-textarea'
+    return allowChatTextarea ? 'chat-textarea' : 'ignore'
   }
   if (!target) {
     return 'handle'
@@ -57,4 +61,9 @@ export const voiceShortcutTarget = ({
   shortcut: KeyboardShortcut
   target: EventTarget | null
   chatTextarea: HTMLElement | null
-}) => (isBareSpaceShortcut(shortcut) ? plainShortcutTarget(target, chatTextarea) : 'handle')
+}) =>
+  isBareSpaceShortcut(shortcut)
+    ? plainShortcutTarget(target, chatTextarea)
+    : isPlainKeyShortcut(shortcut)
+      ? plainShortcutTarget(target, chatTextarea, false)
+      : 'handle'

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Fixed hold-to-talk shortcut customization to accept single-key bindings, constrained recorder feedback to the settings column, removed per-row reset buttons, and removed the blue outline from selected model categories.
 
 ## 0.9.8 - 2026-12-17
 
