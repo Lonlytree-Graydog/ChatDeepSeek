@@ -12,6 +12,12 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
+## What changed in 0.9.9
+
+- Hold-to-talk shortcuts accept any single key or modifier chord, and recorder feedback stays within the settings column.
+- The shortcut reset buttons were removed, and explanations now follow the current binding instead of naming a default.
+- Blue decorative outlines were removed from model categories and the microphone test card.
+
 ## What changed in 0.9.8
 
 - Models & chat is organized into Chat & model, Speech recognition, and Media generation areas to reduce long-page scrolling.

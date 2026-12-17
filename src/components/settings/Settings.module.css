@@ -883,7 +883,6 @@
   border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
   border-radius: 16px;
   background-color: var(--dsw-alias-bg-layer-2);
-  box-shadow: inset 3px 0 0 0 var(--dsw-alias-brand-primary);
 }
 
 .speechTestHeader {
