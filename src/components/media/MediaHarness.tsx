@@ -223,7 +223,7 @@ export const MediaHarness = () => {
             ]}
             onChange={(value) => {
               if (value === CONFIGURE_VALUE) {
-                openSettings('chat')
+                openSettings('chat', 'media')
                 return
               }
               if (value === COMFYUI_PROVIDER_ID) {
@@ -264,7 +264,7 @@ export const MediaHarness = () => {
             }
             onChange={(value) => {
               if (value === CONFIGURE_VALUE) {
-                openSettings('chat')
+                openSettings('chat', 'media')
                 return
               }
               setMediaModel(value)

@@ -125,10 +125,7 @@ export const SpeechRecognitionSettings = () => {
   const testAvailable = initialized && !dirty && !saving && voice.available && cloudReady
 
   return (
-    <section
-      className={`${styles.settingsGroup} ${styles.settingsGroupSecondary} ${styles.speechGroup}`}
-      aria-labelledby="settings-speech-recognition-title"
-    >
+    <section className={styles.settingsGroup} aria-labelledby="settings-speech-recognition-title">
       <div className={styles.speechHeader}>
         <div className={styles.settingsGroupText}>
           <h3 id="settings-speech-recognition-title" className={styles.settingsGroupTitle}>

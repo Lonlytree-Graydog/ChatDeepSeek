@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   IconContextOutline16,
   IconDarkOutline16,
@@ -10,6 +10,8 @@ import {
   IconInfoOutline16,
   IconKeyboardOutline16,
   IconLightOutline16,
+  IconImageOutline16,
+  IconMicOutline16,
   IconRefreshOutline16,
   IconSettingsOutline16,
   IconThinkOutline16,
@@ -55,10 +57,18 @@ import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
 import { SpeechRecognitionSettings } from './SpeechRecognitionSettings.js'
+import { useMediaProviders } from '../../services/api/media.js'
+import { useSpeechRecognitionConfig } from '../../services/api/speech.js'
 import { HelpSettings } from './HelpSettings.js'
 import { ShortcutSettings } from './ShortcutSettings.js'
 import { ContextSettings } from '../context/ContextSettings.js'
-import { closeSettings, useSettingsDialog, type SettingsSection } from './settingsDialogState.js'
+import {
+  closeSettings,
+  setChatSettingsArea,
+  useSettingsDialog,
+  type ChatSettingsArea,
+  type SettingsSection,
+} from './settingsDialogState.js'
 import styles from './Settings.module.css'
 
 /**
@@ -147,38 +157,7 @@ const SettingsContent = () => {
               <ReplyAsMarkdownFileSetting />
             </>
           ) : section === 'chat' ? (
-            <>
-              <section className={styles.settingsGroup} aria-labelledby="settings-text-chat-title">
-                <div className={styles.settingsGroupHeader}>
-                  <div className={styles.settingsGroupText}>
-                    <h3 id="settings-text-chat-title" className={styles.settingsGroupTitle}>
-                      {t('settingsTextChatTitle')}
-                    </h3>
-                    <p className={styles.settingsGroupDescription}>
-                      {t('settingsTextChatDescription')}
-                    </p>
-                  </div>
-                  <div className={styles.settingsProviderBadge}>
-                    <span>{t('mediaProviderLabel')}</span>
-                    <strong>DeepSeek</strong>
-                  </div>
-                </div>
-                <ApiKeyField editor={apiKeyEditor} />
-                <AiGreetingSetting />
-                <ModelReplyFileNameSetting />
-                <GlobalChatPromptSetting />
-                <DocumentParseModeSetting />
-                <LocationSetting />
-                {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
-              </section>
-              <SpeechRecognitionSettings />
-              <section
-                className={clsx(styles.settingsGroup, styles.settingsGroupSecondary)}
-                aria-labelledby="settings-media-generation-title"
-              >
-                <MediaProviderSettings />
-              </section>
-            </>
+            <ChatSettingsWorkspace apiKeyEditor={apiKeyEditor} isMobile={isMobile} />
           ) : section === 'context' ? (
             <ContextSettings />
           ) : section === 'shortcuts' ? (
@@ -214,6 +193,189 @@ const SettingsContent = () => {
       {historyImport.file ? <ImportConfirm historyImport={historyImport} /> : null}
       {historyDelete.opened ? <DeleteAllConfirm historyDelete={historyDelete} /> : null}
     </>
+  )
+}
+
+const ChatSettingsWorkspace = ({
+  apiKeyEditor,
+  isMobile,
+}: {
+  apiKeyEditor: ReturnType<typeof useApiKeyEditor>
+  isMobile: boolean
+}) => {
+  const t = useTranslate()
+  const area = useSettingsDialog((state) => state.chatArea)
+  const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
+  const speechProvider = useSpeechRecognitionConfig((state) => state.config.provider)
+  const mediaProviders = useMediaProviders((state) => state.providers)
+  const mediaLoading = useMediaProviders((state) => state.loading)
+  const workspaceRef = useRef<HTMLDivElement>(null)
+  const tabsRef = useRef<(HTMLButtonElement | null)[]>([])
+
+  const tabs: {
+    value: ChatSettingsArea
+    label: string
+    status: string
+    tone: 'neutral' | 'ready' | 'needs'
+    icon: ReactNode
+  }[] = [
+    {
+      value: 'conversation',
+      label: t('settingsChatTabConversation'),
+      status: t(
+        apiKeyConfigured
+          ? 'settingsChatTabConversationConfigured'
+          : 'settingsChatTabConversationNeedsKey'
+      ),
+      tone: apiKeyConfigured ? 'ready' : 'needs',
+      icon: <IconThinkOutline16 />,
+    },
+    {
+      value: 'speech',
+      label: t('speechRecognitionTitle'),
+      status: t(
+        speechProvider === 'capsWriter'
+          ? 'settingsChatTabSpeechCapsWriter'
+          : 'settingsChatTabSpeechDeepSeek'
+      ),
+      tone: 'neutral',
+      icon: <IconMicOutline16 />,
+    },
+    {
+      value: 'media',
+      label: t('settingsChatTabMedia'),
+      status: mediaLoading
+        ? t('settingsChatTabMediaLoading')
+        : mediaProviders.length > 0
+          ? t('settingsChatTabMediaCount', { count: mediaProviders.length })
+          : t('settingsChatTabMediaEmpty'),
+      tone: mediaProviders.length > 0 ? 'ready' : 'neutral',
+      icon: <IconImageOutline16 />,
+    },
+  ]
+
+  const selectArea = (next: ChatSettingsArea) => {
+    setChatSettingsArea(next)
+    requestAnimationFrame(() => {
+      workspaceRef.current?.scrollIntoView({ block: 'start' })
+    })
+  }
+
+  const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
+    let next: number | null = null
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+      next = (index + tabs.length - 1) % tabs.length
+    } else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+      next = (index + 1) % tabs.length
+    } else if (event.key === 'Home') {
+      next = 0
+    } else if (event.key === 'End') {
+      next = tabs.length - 1
+    }
+    if (next === null) {
+      return
+    }
+    event.preventDefault()
+    selectArea(tabs[next].value)
+    tabsRef.current[next]?.focus()
+  }
+
+  return (
+    <div ref={workspaceRef} className={styles.modelWorkspace}>
+      <div
+        role="tablist"
+        className={styles.modelWorkspaceTabs}
+        aria-label={t('settingDialogAsideChatOptionLabel')}
+      >
+        {tabs.map((tab, index) => (
+          <button
+            key={tab.value}
+            ref={(element) => {
+              tabsRef.current[index] = element
+            }}
+            type="button"
+            role="tab"
+            id={`chat-settings-tab-${tab.value}`}
+            aria-controls={`chat-settings-pane-${tab.value}`}
+            aria-selected={area === tab.value}
+            tabIndex={area === tab.value ? 0 : -1}
+            className={clsx(
+              styles.modelWorkspaceTab,
+              area === tab.value && styles.modelWorkspaceTabActive
+            )}
+            onClick={() => selectArea(tab.value)}
+            onKeyDown={(event) => onTabKeyDown(event, index)}
+          >
+            <span className={styles.modelWorkspaceTabIcon}>{tab.icon}</span>
+            <span className={styles.modelWorkspaceTabText}>
+              <strong>{tab.label}</strong>
+              <span data-tone={tab.tone}>{tab.status}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div
+        role="tabpanel"
+        id="chat-settings-pane-conversation"
+        aria-labelledby="chat-settings-tab-conversation"
+        hidden={area !== 'conversation'}
+        className={styles.modelWorkspacePane}
+      >
+        <section className={styles.settingsGroup} aria-labelledby="settings-text-chat-title">
+          <div className={styles.settingsGroupHeader}>
+            <div className={styles.settingsGroupText}>
+              <h3 id="settings-text-chat-title" className={styles.settingsGroupTitle}>
+                {t('settingsTextChatTitle')}
+              </h3>
+              <p className={styles.settingsGroupDescription}>{t('settingsTextChatDescription')}</p>
+            </div>
+            <div className={styles.settingsProviderBadge}>
+              <span>{t('mediaProviderLabel')}</span>
+              <strong>DeepSeek</strong>
+            </div>
+          </div>
+          <ApiKeyField editor={apiKeyEditor} />
+          {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+        </section>
+        <section
+          className={clsx(styles.settingsGroup, styles.modelWorkspaceSubsection)}
+          aria-labelledby="settings-conversation-behavior-title"
+        >
+          <div className={styles.modelWorkspaceSubsectionHeader}>
+            <h3 id="settings-conversation-behavior-title" className={styles.settingsGroupTitle}>
+              {t('settingsConversationBehaviorTitle')}
+            </h3>
+            <p className={styles.settingsGroupDescription}>
+              {t('settingsConversationBehaviorDescription')}
+            </p>
+          </div>
+          <AiGreetingSetting />
+          <ModelReplyFileNameSetting />
+          <GlobalChatPromptSetting />
+          <DocumentParseModeSetting />
+          <LocationSetting />
+        </section>
+      </div>
+      <div
+        role="tabpanel"
+        id="chat-settings-pane-speech"
+        aria-labelledby="chat-settings-tab-speech"
+        hidden={area !== 'speech'}
+        className={styles.modelWorkspacePane}
+      >
+        <SpeechRecognitionSettings />
+      </div>
+      <div
+        role="tabpanel"
+        id="chat-settings-pane-media"
+        aria-labelledby="chat-settings-tab-media"
+        hidden={area !== 'media'}
+        className={styles.modelWorkspacePane}
+      >
+        <MediaProviderSettings />
+      </div>
+    </div>
   )
 }
 
