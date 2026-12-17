@@ -11,6 +11,7 @@
 - Reorganized Models & chat into sticky Chat & model, Speech recognition, and Media generation areas, with model connection and conversation behavior separated to reduce scrolling.
 - Moved speech provider choices into a dedicated settings dialog and added an OpenAI-compatible cloud speech API option with configurable URL, model, and API Key.
 - Changed Settings and its speech configuration dialog to close only from the top-right close button, preventing accidental dismissal through a backdrop, Escape, or a secondary cancel action.
+- Moved the keyboard shortcut reference from Help into Shortcuts, refreshed Help for the current model, speech recognition, media, and data settings, and added live help search.
 
 ## 0.9.7 - 2026-12-15
 

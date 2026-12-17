@@ -39,6 +39,21 @@ const ShortcutKeys = ({ shortcut }: { shortcut: KeyboardShortcut }) => {
   )
 }
 
+const StaticShortcutKeys = ({ keys }: { keys: string[] }) => (
+  <span className={styles.shortcutKeys}>
+    {keys.map((key, index) => (
+      <span key={`${key}-${index}`} className={styles.shortcutTokenGroup}>
+        {index > 0 ? (
+          <span className={styles.shortcutPlus} aria-hidden>
+            +
+          </span>
+        ) : null}
+        <kbd className={styles.shortcutKey}>{key}</kbd>
+      </span>
+    ))}
+  </span>
+)
+
 const ShortcutRecorder = ({
   value,
   onChange,
@@ -209,6 +224,12 @@ export const ShortcutSettings = () => {
   const t = useTranslate()
   const mediaModeShortcut = useSettings((state) => state.mediaModeShortcut)
   const voiceInputShortcut = useSettings((state) => state.voiceInputShortcut)
+  const referenceShortcuts = [
+    { keys: ['Ctrl', 'K'], action: t('settingsShortcutSearchChats') },
+    { keys: ['Enter'], action: t('settingsShortcutSendMessage') },
+    { keys: ['Shift', 'Enter'], action: t('settingsShortcutNewLine') },
+    { keys: ['Esc'], action: t('settingsShortcutDismiss') },
+  ]
 
   return (
     <section className={styles.settingsGroup} aria-labelledby="settings-shortcuts-title">
@@ -243,6 +264,20 @@ export const ShortcutSettings = () => {
         invalidMessage="settingsVoiceShortcutInvalid"
         onChange={setVoiceInputShortcut}
       />
+      <div className={styles.shortcutReference} aria-labelledby="settings-shortcut-reference">
+        <div className={styles.shortcutReferenceHeader}>
+          <h4 id="settings-shortcut-reference">{t('settingsShortcutReferenceTitle')}</h4>
+          <p>{t('settingsShortcutReferenceDescription')}</p>
+        </div>
+        <div className={styles.shortcutReferenceGrid}>
+          {referenceShortcuts.map(({ keys, action }, index) => (
+            <div key={`${action}-${index}`} className={styles.shortcutReferenceRow}>
+              <span>{action}</span>
+              <StaticShortcutKeys keys={keys} />
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   )
 }

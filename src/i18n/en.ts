@@ -218,6 +218,13 @@ export const en = {
     'Use Space, or a modifier plus another key, and avoid another shortcut',
   settingsShortcutReset: 'Use default',
   settingsShortcutSaved: 'Shortcut updated',
+  settingsShortcutReferenceTitle: 'Other shortcuts',
+  settingsShortcutReferenceDescription:
+    'These shortcuts are fixed and do not need to be recorded above.',
+  settingsShortcutSearchChats: 'Search chats',
+  settingsShortcutSendMessage: 'Send message',
+  settingsShortcutNewLine: 'Insert a line break in the composer',
+  settingsShortcutDismiss: 'Close image previews or dialogs that allow Esc',
   shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'Text chat',
   settingsTextChatDescription:
@@ -272,31 +279,30 @@ export const en = {
   contextCompactionDone: 'Compacted {rounds} turns, from about {before} to {after} tokens.',
   contextCompactionModel: 'DeepSeek summary',
   contextCompactionLocal: 'Local fallback',
+  helpSearchPlaceholder: 'Search help',
+  helpSearchEmpty: 'No help topics match “{query}”',
   helpIntro: 'A quick reference for the main features, settings, and common actions.',
   helpQuickStartTitle: 'Getting started',
   helpQuickStartBody:
-    'Use the harness below the composer to switch between chat, image, audio, and video generation. Chat uses DeepSeek; media generation uses providers configured under Models & chat. The ring between the media library and Send shows context usage and compacts earlier turns at 80%. Press Enter to send and Shift+Enter for a new line.',
+    'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'The DeepSeek API Key, AI greeting, model-generated reply titles, global prompt, media providers, and ComfyUI are under Models & chat. The key stays in the local backend and can be edited or deleted.',
+    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'All three are under Models & chat. AI greetings are generated and cached by time period, while manual refreshes send extra requests. Model-generated reply titles name only newly completed file-mode replies, are off by default, and incur extra API usage. The global prompt applies to later text requests and counts toward context.',
+    'All three are under Models & chat → Chat & model → Conversation behavior. AI greetings are cached by time period; reply titles are off by default. Manual refreshes or enabling the title use extra API capacity. The global prompt applies to later text requests and counts toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
-    'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
+    'ComfyUI is under Models & chat → Media generation → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
     'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open read-only on the right; text and code show source, while images use the enlarged viewer (PDF/Office ≤32 MB, text ≤2 MB). File mode keeps replies folded from the start. Thinking can stay visible or be collapsed by default with its title still expandable. Completed files can be previewed and downloaded under their displayed names; HTML previews switch in the same pane and preserve Markdown scroll position.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
-    'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
-  helpShortcutsTitle: 'Keyboard shortcuts',
-  helpShortcutsBody:
-    'Ctrl+Alt: switch input mode (change it under Shortcuts)\nHold Space: dictate (hold in the composer and release to transcribe)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
+    'Images, audio, and video use the providers configured under Models & chat → Media generation. Successful results appear in the conversation and are saved automatically to the media library.',
   helpDataTitle: 'Data and updates',
   helpDataBody:
-    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage; migration copies current data and keeps the original folder. Attachment previews are not uploaded again, and HTML previews run in a sandbox without app-origin access.',
+    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage. Migration copies current data and keeps the original folder; overwriting the app does not actively delete user data. Attachment previews are not uploaded again, and HTML previews run in a sandbox without app-origin access.',
   settingsDataLocation: 'Data location',
   settingsDataLocationDescription: 'Chats, attachments, settings, and the API Key are stored here',
   settingsDataLocationBrowser:

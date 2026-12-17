@@ -205,6 +205,12 @@ export const zh = {
   settingsVoiceShortcutInvalid: '请按空格，或同时按下修饰键和另一个键；不能与其他快捷键重复',
   settingsShortcutReset: '恢复默认',
   settingsShortcutSaved: '快捷键已更新',
+  settingsShortcutReferenceTitle: '其他快捷键',
+  settingsShortcutReferenceDescription: '以下为固定快捷键，不需要在上方重新录制。',
+  settingsShortcutSearchChats: '搜索对话',
+  settingsShortcutSendMessage: '发送消息',
+  settingsShortcutNewLine: '在输入框中换行',
+  settingsShortcutDismiss: '关闭图片预览或允许 Esc 退出的弹窗',
   shortcutModeSwitched: '已切换到{mode}',
   settingsTextChatTitle: '文本对话',
   settingsTextChatDescription: '连接文本对话使用的 DeepSeek API。API Key 仅保存在本地后端。',
@@ -255,30 +261,30 @@ export const zh = {
   contextCompactionDone: '已压缩 {rounds} 轮，预计从 {before} 降至 {after} token。',
   contextCompactionModel: 'DeepSeek 摘要',
   contextCompactionLocal: '本地兜底摘要',
+  helpSearchPlaceholder: '搜索帮助内容',
+  helpSearchEmpty: '未找到与“{query}”相关的内容',
   helpIntro: '这里汇总当前版本的主要功能、配置位置和常用操作。',
   helpQuickStartTitle: '快速开始',
   helpQuickStartBody:
-    '输入框底部可切换对话、生成图片、音频或视频。对话使用 DeepSeek；媒体生成使用“模型与对话”中配置的厂商。媒体库与发送按钮之间的圆环显示上下文占用，达到 80% 时自动压缩较早对话。按 Enter 发送，按 Shift+Enter 换行。',
+    '输入框底部可切换对话、生成图片、音频和视频，语音按钮在四种模式下可用；语音识别和媒体厂商位于“模型与对话”的不同分类。上下文圆环达到 80% 时自动压缩较早对话。',
   helpApiTitle: 'API 与模型配置',
   helpApiBody:
-    'DeepSeek API Key、AI 问候语、模型生成回复标题、全局提示词、媒体厂商和 ComfyUI 都位于“模型与对话”。API Key 仅保存在本地后端，可编辑或删除。',
+    '“模型与对话”分为对话与模型、语音识别和媒体生成。语音识别支持 DeepSeek、OpenAI 兼容云端 API 和 CapsWriter 本机；API Key 仅保存在本地后端。',
   helpPersonalizationTitle: '模型辅助与全局提示词',
   helpPersonalizationBody:
-    '三项都位于“模型与对话”。AI 问候语按时段生成并缓存，手动刷新会产生额外请求；模型生成回复标题只为新完成的文件模式回复命名，默认关闭并产生额外 API 用量；全局提示词作用于后续文本请求并计入上下文。',
+    '三项都位于“模型与对话 → 对话与模型 → 对话行为”。AI 问候语按时段缓存；回复标题默认关闭，二者手动刷新或启用会产生额外用量；全局提示词作用于后续文本请求并计入上下文。',
   helpComfyUITitle: 'ComfyUI 配置',
   helpComfyUIBody:
-    'ComfyUI 位于“模型与对话 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
+    'ComfyUI 位于“模型与对话 → 媒体生成 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',
   helpFilesTitle: '文件查看',
   helpFilesBody:
     'PDF、DOC/DOCX、XLS/XLSX 和 PPT/PPTX 可在右侧只读查看，文本与代码显示源码，图片仍放大查看（PDF/Office ≤32 MB，文本≤2 MB）。回复文件模式会从生成开始保持卡片折叠；思考过程可显示，也可开启“收起思考过程”默认隐藏并随时展开。完成后可预览并按当前名称下载，HTML 预览同栏返回并保留滚动位置。',
   helpMediaTitle: '媒体生成',
-  helpMediaBody: '图片和视频可一次生成 1–4 个结果，成功后显示在对话中并自动保存到媒体库。',
-  helpShortcutsTitle: '快捷键',
-  helpShortcutsBody:
-    'Ctrl+Alt：切换输入模式（可在“快捷键”中修改）\n按住空格：语音输入（在输入框中长按，松开后转写）\nCtrl K：搜索对话\nEnter：发送\nShift+Enter：换行\nEsc：关闭当前弹窗或图片预览',
+  helpMediaBody:
+    '图片、音频和视频使用“模型与对话 → 媒体生成”中配置的提供商；成功结果会显示在对话中并自动保存到媒体库。',
   helpDataTitle: '数据与更新',
   helpDataBody:
-    '数据默认保存在 %APPDATA%\\ChatDeepSeek，可在“数据与存储”查看或修改；迁移会复制当前数据并保留原目录。附件预览不再次上传，网页预览在无应用同源权限的沙箱中运行。',
+    '数据默认保存在 %APPDATA%\\ChatDeepSeek，可在“数据与存储”查看或修改；迁移会复制当前数据并保留原目录，覆盖安装不会主动删除用户数据。附件预览不再次上传，网页预览在无应用同源权限的沙箱中运行。',
   settingsDataLocation: '数据保存位置',
   settingsDataLocationDescription: '对话、附件、设置和 API Key 都保存在这里',
   settingsDataLocationBrowser: '浏览器版由站点存储管理，桌面版可更改保存位置',
