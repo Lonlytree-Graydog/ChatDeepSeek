@@ -2,11 +2,15 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   DEFAULT_MEDIA_MODE_SHORTCUT,
+  DEFAULT_VOICE_INPUT_SHORTCUT,
   decodeKeyboardShortcut,
+  decodeVoiceInputShortcut,
   encodeKeyboardShortcut,
   formatKeyboardShortcut,
+  isBareSpaceShortcut,
   keyboardShortcutFromEvent,
   matchesKeyboardShortcut,
+  matchesKeyboardShortcutKey,
 } from '../src/services/shortcuts.ts'
 
 const event = (overrides = {}) => ({
@@ -78,4 +82,43 @@ test('round-trips valid shortcut storage without sharing mutable defaults', () =
     shift: true,
   }
   assert.deepEqual(decodeKeyboardShortcut(encodeKeyboardShortcut(custom)), custom)
+})
+
+test('allows bare Space only for the hold-to-talk shortcut', () => {
+  const space = event({ key: ' ' })
+  assert.equal(keyboardShortcutFromEvent(space), null)
+  assert.deepEqual(keyboardShortcutFromEvent(space, { allowBareSpace: true }), {
+    alt: false,
+    ctrl: false,
+    key: 'Space',
+    meta: false,
+    shift: false,
+  })
+  assert.deepEqual(decodeVoiceInputShortcut(null), DEFAULT_VOICE_INPUT_SHORTCUT)
+  assert.equal(isBareSpaceShortcut(DEFAULT_VOICE_INPUT_SHORTCUT), true)
+  assert.equal(keyboardShortcutFromEvent(event({ key: 'a' }), { allowBareSpace: true }), null)
+})
+
+test('finishes a hold when the main key is released before its modifiers', () => {
+  const shortcut = {
+    alt: false,
+    ctrl: true,
+    key: 'Space',
+    meta: false,
+    shift: false,
+  }
+  assert.equal(matchesKeyboardShortcutKey(event({ key: ' ' }), shortcut), true)
+  assert.equal(matchesKeyboardShortcutKey(event({ key: 'Control' }), shortcut), false)
+})
+
+test('falls back when a stored voice shortcut is not a hold shortcut', () => {
+  assert.deepEqual(
+    decodeVoiceInputShortcut('{"alt":false,"ctrl":false,"key":"A","meta":false,"shift":false}'),
+    DEFAULT_VOICE_INPUT_SHORTCUT
+  )
+  assert.equal(
+    decodeVoiceInputShortcut('{"alt":true,"ctrl":false,"key":"Space","meta":false,"shift":false}')
+      .alt,
+    true
+  )
 })

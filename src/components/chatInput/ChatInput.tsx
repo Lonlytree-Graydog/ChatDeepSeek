@@ -30,6 +30,7 @@ import {
   useDrafts,
 } from '../../services/chat/drafts.js'
 import { stopReadAloud } from '../../services/speech/readAloud.js'
+import { useSpeechRecognitionConfig } from '../../services/api/speech.js'
 import { IconButton } from '../base/IconButton.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey, openSettings } from '../settings/settingsDialogState.js'
@@ -38,6 +39,8 @@ import { showToast } from '../base/toastState.js'
 import { ACCEPT, useUploads } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
+import { useVoiceInputShortcut } from './useVoiceInputShortcut.js'
+import { canStartVoiceInput } from './voiceInputPolicy.js'
 import { VoiceButton } from './VoiceButton.js'
 import { Spectrum } from './Spectrum.js'
 import { useTranslate } from '../../i18n/index.js'
@@ -86,6 +89,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
   const thinking = useSettings((state) => state.thinking)
+  const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
   const contextRingShowsValue = useSettings((state) => state.contextRingShowsValue)
   const importingHistory = useChatStore((state) => state.importingHistory)
   const isMobile = useIsMobile()
@@ -99,6 +103,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const mediaImageSize = useMediaComposer((state) => state.imageSize)
   const mediaVideoSize = useMediaComposer((state) => state.videoSize)
   const mediaControlsCollapsed = useMediaComposer((state) => state.controlsCollapsed)
+  const speechProvider = useSpeechRecognitionConfig((state) => state.config.provider)
+  const openAICompatibleApiKeyConfigured = useSpeechRecognitionConfig(
+    (state) => state.config.openAICompatibleApiKeyConfigured
+  )
   const providers = useMediaProviders((state) => state.providers)
   const comfyWorkflows = useComfyUI((state) => state.workflows)
   const session = useChatStore((state) =>
@@ -186,17 +194,55 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   )
   const dragging = useFileDrop(acceptFiles)
 
-  /** 转写结果插入到光标处，并把光标移到插入内容之后 */
-  const voice = useVoiceInput((transcript) => {
-    const textarea = textareaRef.current
-    const current = getDraft(sessionId).text
-    const start = textarea?.selectionStart ?? current.length
-    const end = textarea?.selectionEnd ?? current.length
-    setText(current.slice(0, start) + transcript + current.slice(end))
-    requestAnimationFrame(() => {
-      textarea?.focus({ preventScroll: true })
-      textarea?.setSelectionRange(start + transcript.length, start + transcript.length)
-    })
+  /** 把快捷键产生的空格或转写结果插入光标处，并把光标移到内容之后 */
+  const insertTextAtCursor = useCallback(
+    (inserted: string) => {
+      const textarea = textareaRef.current
+      const current = getDraft(sessionId).text
+      const start = textarea?.selectionStart ?? current.length
+      const end = textarea?.selectionEnd ?? current.length
+      setDraftText(sessionId, current.slice(0, start) + inserted + current.slice(end))
+      requestAnimationFrame(() => {
+        textarea?.focus({ preventScroll: true })
+        textarea?.setSelectionRange(start + inserted.length, start + inserted.length)
+      })
+    },
+    [sessionId]
+  )
+
+  const voice = useVoiceInput(insertTextAtCursor)
+
+  useVoiceInputShortcut({
+    cancel: voice.cancel,
+    getChatTextarea: () => textareaRef.current,
+    insertSpace: () => insertTextAtCursor(' '),
+    start: () => {
+      if (voice.status !== 'idle' || !voice.available) {
+        return false
+      }
+      if (
+        !canStartVoiceInput({
+          provider: speechProvider,
+          apiKeyConfigured,
+          openAICompatibleApiKeyConfigured,
+          importingHistory,
+        })
+      ) {
+        if (speechProvider === 'deepseek' && !apiKeyConfigured && !importingHistory) {
+          ensureApiKey()
+        } else if (
+          speechProvider === 'openAICompatible' &&
+          !openAICompatibleApiKeyConfigured &&
+          !importingHistory
+        ) {
+          openSettings('chat', 'speech')
+        }
+        return false
+      }
+      void voice.start()
+      return true
+    },
+    stop: () => void voice.stop(),
   })
 
   // 欢迎页导入后会话 ID 不变，不能依赖卸载取消语音；订阅开始事件也覆盖快速完成的导入。
@@ -425,21 +471,33 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
           ) : null}
         </div>
         <div className={styles.right}>
+          <VoiceButton
+            status={voice.status}
+            disabled={!voice.available}
+            seconds={voice.seconds}
+            onClick={() => {
+              if (voice.status !== 'idle') {
+                void voice.toggle()
+              } else if (
+                canStartVoiceInput({
+                  provider: speechProvider,
+                  apiKeyConfigured,
+                  openAICompatibleApiKeyConfigured,
+                  importingHistory,
+                })
+              ) {
+                void voice.toggle()
+              } else if (!importingHistory) {
+                if (speechProvider === 'deepseek') {
+                  ensureApiKey()
+                } else if (speechProvider === 'openAICompatible') {
+                  openSettings('chat', 'speech')
+                }
+              }
+            }}
+          />
           {mediaMode === 'chat' ? (
             <>
-              <VoiceButton
-                status={voice.status}
-                disabled={!voice.available}
-                seconds={voice.seconds}
-                onClick={() => {
-                  if (
-                    voice.status !== 'idle' ||
-                    (!useChatStore.getState().importingHistory && ensureApiKey())
-                  ) {
-                    void voice.toggle()
-                  }
-                }}
-              />
               <IconButton
                 size="m"
                 tone="primary"

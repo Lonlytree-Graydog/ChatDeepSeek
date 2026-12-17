@@ -12,6 +12,14 @@ ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows �
 
 项目最初基于 [DeepSeek 官方聊天示例](https://deepseek-ai.github.io/chat-demo/)扩展，目前已经维护独立的桌面产品代码与发布历史。
 
+## 0.9.8 更新摘要
+
+- “模型与对话”重组为对话与模型、语音识别和媒体生成，减少长页面滚动。
+- 语音识别支持 DeepSeek、OpenAI 兼容云端 API 和 CapsWriter 本机服务；配置集中在独立弹窗，并可在设置中用麦克风测试。
+- 语音输入可用于对话、图片、音频和视频生成；新增可自定义的按住说话快捷键，默认使用空格，输入框中短按仍正常输入空格。
+- 设置与语音配置弹窗只能通过右上角关闭，避免点击遮罩或按 Esc 导致误关闭。
+- 快捷键说明移至“快捷键”页，帮助正文保持简洁并新增实时搜索。
+
 ## 快速开始
 
 无需从源码构建时，请打开 [GitHub 最新版本](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest)，下载 Windows 安装器。
@@ -54,7 +62,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.9.7-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.9.7-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-0.9.8-x64.exe`，安装器为 `ChatDeepSeek-Setup-0.9.8-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 

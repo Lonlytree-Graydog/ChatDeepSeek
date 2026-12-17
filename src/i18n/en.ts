@@ -202,20 +202,46 @@ export const en = {
   settingDialogAsideAboutOptionLabel: 'About',
   settingsShortcutsTitle: 'Keyboard shortcuts',
   settingsShortcutsDescription:
-    'Switch input modes with a familiar key chord. Changes are stored on this device.',
+    'Switch input modes or hold a shortcut to dictate. Changes are stored on this device.',
   settingsShortcutsLocal: 'On this device',
   settingsShortcutCycleMediaMode: 'Switch input mode',
   settingsShortcutCycleMediaModeDescription:
     'Cycles through Chat, Generate image, Generate audio, and Generate video. Click the keys to record another shortcut.',
+  settingsShortcutHoldVoiceInput: 'Hold to dictate',
+  settingsShortcutHoldVoiceInputDescription:
+    'Hold to record and release to transcribe. The default Space key still inserts a space when tapped in the composer; hold it to dictate. Outside text entry, hold Space to start immediately. Click the keys to choose another shortcut.',
   settingsShortcutChange: 'Change shortcut. Current shortcut: {shortcut}',
   settingsShortcutRecording: 'Press a new shortcut…',
-  settingsShortcutInvalid: 'Use at least two keys, including a modifier key',
+  settingsShortcutInvalid:
+    'Use at least two keys, including a modifier key, and avoid another shortcut',
+  settingsVoiceShortcutInvalid:
+    'Use Space, or a modifier plus another key, and avoid another shortcut',
   settingsShortcutReset: 'Use default',
   settingsShortcutSaved: 'Shortcut updated',
+  settingsShortcutReferenceTitle: 'Other shortcuts',
+  settingsShortcutReferenceDescription:
+    'These shortcuts are fixed and do not need to be recorded above.',
+  settingsShortcutSearchChats: 'Search chats',
+  settingsShortcutSendMessage: 'Send message',
+  settingsShortcutNewLine: 'Insert a line break in the composer',
+  settingsShortcutDismiss: 'Close image previews or dialogs that allow Esc',
   shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'Text chat',
   settingsTextChatDescription:
-    'Streaming replies, the global prompt, and document parsing use the DeepSeek API. The API Key stays in the local backend.',
+    'Connect the DeepSeek API used for text chat. The API Key stays in the local backend.',
+  settingsChatTabConversation: 'Chat & model',
+  settingsChatTabConversationConfigured: 'DeepSeek · configured',
+  settingsChatTabConversationNeedsKey: 'DeepSeek · Key needed',
+  settingsChatTabSpeechCapsWriter: 'CapsWriter · local',
+  settingsChatTabSpeechDeepSeek: 'DeepSeek · cloud',
+  settingsChatTabSpeechOpenAICompatible: 'Custom API · cloud',
+  settingsChatTabMedia: 'Media generation',
+  settingsChatTabMediaLoading: 'Loading…',
+  settingsChatTabMediaCount: '{count} providers',
+  settingsChatTabMediaEmpty: 'Not configured',
+  settingsConversationBehaviorTitle: 'Conversation behavior',
+  settingsConversationBehaviorDescription:
+    'Control the greeting, reply files, global prompt, document parsing, and location context.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',
@@ -253,31 +279,30 @@ export const en = {
   contextCompactionDone: 'Compacted {rounds} turns, from about {before} to {after} tokens.',
   contextCompactionModel: 'DeepSeek summary',
   contextCompactionLocal: 'Local fallback',
+  helpSearchPlaceholder: 'Search help',
+  helpSearchEmpty: 'No help topics match “{query}”',
   helpIntro: 'A quick reference for the main features, settings, and common actions.',
   helpQuickStartTitle: 'Getting started',
   helpQuickStartBody:
-    'Use the harness below the composer to switch between chat, image, audio, and video generation. Chat uses DeepSeek; media generation uses providers configured under Models & chat. The ring between the media library and Send shows context usage and compacts earlier turns at 80%. Press Enter to send and Shift+Enter for a new line.',
+    'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'The DeepSeek API Key, AI greeting, model-generated reply titles, global prompt, media providers, and ComfyUI are under Models & chat. The key stays in the local backend and can be edited or deleted.',
+    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'All three are under Models & chat. AI greetings are generated and cached by time period, while manual refreshes send extra requests. Model-generated reply titles name only newly completed file-mode replies, are off by default, and incur extra API usage. The global prompt applies to later text requests and counts toward context.',
+    'All three are under Models & chat → Chat & model → Conversation behavior. AI greetings are cached by time period; reply titles are off by default. Manual refreshes or enabling the title use extra API capacity. The global prompt applies to later text requests and counts toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
-    'ComfyUI is under Models & chat → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
+    'ComfyUI is under Models & chat → Media generation → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
   helpFilesTitle: 'File viewing',
   helpFilesBody:
     'PDF, DOC/DOCX, XLS/XLSX, and PPT/PPTX open read-only on the right; text and code show source, while images use the enlarged viewer (PDF/Office ≤32 MB, text ≤2 MB). File mode keeps replies folded from the start. Thinking can stay visible or be collapsed by default with its title still expandable. Completed files can be previewed and downloaded under their displayed names; HTML previews switch in the same pane and preserve Markdown scroll position.',
   helpMediaTitle: 'Media generation',
   helpMediaBody:
-    'Generate 1–4 images or videos at once. Successful results appear in the conversation and are saved automatically to the media library.',
-  helpShortcutsTitle: 'Keyboard shortcuts',
-  helpShortcutsBody:
-    'Ctrl+Alt: switch input mode (change it under Shortcuts)\nCtrl K: search chats\nEnter: send\nShift+Enter: new line\nEsc: close the current dialog or image preview',
+    'Images, audio, and video use the providers configured under Models & chat → Media generation. Successful results appear in the conversation and are saved automatically to the media library.',
   helpDataTitle: 'Data and updates',
   helpDataBody:
-    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage; migration copies current data and keeps the original folder. Attachment previews are not uploaded again, and HTML previews run in a sandbox without app-origin access.',
+    'Data is stored under %APPDATA%\\ChatDeepSeek by default and can be viewed or changed in Data & storage. Migration copies current data and keeps the original folder; overwriting the app does not actively delete user data. Attachment previews are not uploaded again, and HTML previews run in a sandbox without app-origin access.',
   settingsDataLocation: 'Data location',
   settingsDataLocationDescription: 'Chats, attachments, settings, and the API Key are stored here',
   settingsDataLocationBrowser:
@@ -516,6 +541,63 @@ export const en = {
   voiceInputEmpty: 'No speech detected',
   voiceInputLimitReached: 'Maximum recording length reached',
   voiceInputRequiresHttps: 'Voice input requires HTTPS',
+  voiceInputServiceUnavailable:
+    'Unable to reach speech recognition. Check the service address in settings.',
+  voiceInputTimeout: 'Speech recognition timed out. Please try again.',
+  voiceInputProtocolError: 'The speech recognition service returned an incompatible response.',
+  voiceInputApiKeyMissing: 'DeepSeek API Key is not configured',
+  speechRecognitionTitle: 'Speech recognition',
+  speechRecognitionDescription:
+    'Chat and image, audio, and video generation prompts all use the recognition method selected here.',
+  speechRecognitionCompatibility: 'Multi-provider compatibility',
+  speechRecognitionCurrent: 'Currently using',
+  speechRecognitionConfigure: 'Change settings',
+  speechRecognitionConfigTitle: 'Speech recognition settings',
+  speechRecognitionConfigDescription:
+    'Choose a speech recognition method. After saving, every input mode uses the new method.',
+  speechRecognitionLoadFailed: 'Unable to read speech recognition settings',
+  speechRecognitionLoading: 'Reading recognition settings…',
+  speechRecognitionProvider: 'Speech recognition source',
+  speechProviderDeepSeek: 'DeepSeek',
+  speechProviderCloud: 'Cloud',
+  speechProviderDeepSeekDescription:
+    'Transcribe through the configured DeepSeek API. Recordings are sent to the cloud.',
+  speechProviderDeepSeekApiKeyNote:
+    'DeepSeek uses the API Key saved under Chat & model. You do not need to enter it again here.',
+  speechProviderOpenAICompatible: 'OpenAI-compatible API',
+  speechProviderOpenAICompatibleDescription:
+    'Connect another cloud service with a standard speech transcription API using its URL, model, and key.',
+  speechProviderCapsWriter: 'CapsWriter',
+  speechProviderLocal: 'This computer',
+  speechProviderCapsWriterDescription:
+    'Recognize on the computer running ChatDeepSeek. Recordings are not sent to DeepSeek.',
+  speechCapsWriterUrl: 'Local service address',
+  speechCapsWriterNote:
+    'Start the recognition service in CapsWriter first. CapsWriter continues to manage models, video memory, and model switching; this integrates with the CapsWriter-Offline 2.6 local service.',
+  speechCloudBaseUrl: 'API URL',
+  speechCloudModel: 'Model',
+  speechCloudApiKey: 'API Key',
+  speechCloudApiKeyKeep: 'Leave empty to keep the current key',
+  speechCloudApiKeyPlaceholder: 'Enter the cloud service API Key',
+  speechCloudNote:
+    'The backend calls API URL/audio/transcriptions with Bearer authentication and a multipart audio upload.',
+  speechRecognitionInvalidUrl:
+    'Enter a localhost ws:// address with a port, such as ws://127.0.0.1:6016.',
+  speechRecognitionInvalidCloudUrl:
+    'Enter a valid HTTP or HTTPS API URL, such as https://api.example.com/v1.',
+  speechRecognitionIncompleteCloud: 'Enter the API URL, model, and API Key.',
+  speechRecognitionSaved: 'Settings saved',
+  speechRecognitionUnsaved: 'Unsaved changes',
+  speechRecognitionSaveFailed: 'Could not save settings. Check the configuration and try again.',
+  speechRecognitionTestTitle: 'Test with a microphone',
+  speechRecognitionTestDescription:
+    'Start, say a sentence, then stop. The recognized text appears below.',
+  speechRecognitionTestStart: 'Start test',
+  speechRecognitionTestStop: 'Stop recording',
+  speechRecognitionTestRecording: 'Recording {seconds}s',
+  speechRecognitionTestTranscribing: 'Recognizing…',
+  speechRecognitionTestResult: 'Recognized text',
+  speechRecognitionTestHint: 'The test uses the saved recognition method.',
   apiKeyInvalidRetry: 'Invalid API Key. Please change it and try again.',
   insufficientBalance: 'Insufficient balance',
   rateLimited: 'Too many requests. Please try again later.',

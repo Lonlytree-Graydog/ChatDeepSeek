@@ -12,6 +12,14 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
+## What changed in 0.9.8
+
+- Models & chat is organized into Chat & model, Speech recognition, and Media generation areas to reduce long-page scrolling.
+- Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; configuration is grouped in a dedicated dialog with a built-in microphone test.
+- Voice input is available in chat, image, audio, and video generation. A customizable hold-to-talk shortcut defaults to Space while a short tap in the composer still inserts a normal space.
+- Settings and the speech configuration dialog close only from their top-right close button, preventing accidental dismissal through a backdrop or Escape.
+- Shortcut guidance now lives under Shortcuts, while Help keeps concise topics and adds live search.
+
 ## Quick start
 
 To install without building from source, open the [latest GitHub release](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest) and download the Windows installer.
@@ -54,7 +62,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.7-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.7-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.8-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.8-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 

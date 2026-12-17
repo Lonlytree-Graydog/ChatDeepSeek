@@ -16,6 +16,7 @@ import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
 import { initApiKey } from '../components/settings/settingsDialogState.js'
+import { loadSpeechRecognitionConfig } from '../services/api/speech.js'
 import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { Toast } from '../components/base/Toast.js'
 import { showToast } from '../components/base/toastState.js'
@@ -148,6 +149,7 @@ export const App = () => {
     void initChat()
     // 每次打开都停在新对话页；同时从本地后端确认 API Key 是否已配置
     void initApiKey()
+    void loadSpeechRecognitionConfig().catch(() => {})
     return initGreeting()
   }, [])
 
