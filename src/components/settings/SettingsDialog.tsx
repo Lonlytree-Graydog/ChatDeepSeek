@@ -122,6 +122,8 @@ const SettingsContent = () => {
       <Modal
         title={t('settings')}
         closable
+        closeOnEscape={false}
+        closeOnBackdrop={false}
         className={styles.dialog}
         mainClassName={styles.dialogMain}
         onClose={() => {
