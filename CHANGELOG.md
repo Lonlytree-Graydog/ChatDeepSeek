@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 0.9.9 - 2026-12-17
+
 - Fixed hold-to-talk shortcut customization to accept single-key bindings, constrained recorder feedback to the settings column, removed per-row reset buttons, and removed blue outlines from selected model categories and the microphone test card.
 
 ## 0.9.8 - 2026-12-17
