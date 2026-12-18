@@ -61,7 +61,8 @@ test('routes LM Studio text chat through the local backend', async (t) => {
         'Cache-Control': 'no-cache',
       })
       const chunks = [
-        'data: {"choices":[{"delta":{"reasoning_content":"hidden"}}]}\n\n',
+        'data: {"choices":[{"delta":{"reasoning_content":"先分析"}}]}\n\n',
+        'data: {"choices":[{"delta":{"reasoning":"，再检查"}}]}\n\n',
         'data: {"choices":[{"delta":{"content":"你"}}]}\n\n',
         'data: {"choices":[{"delta":{"content":"好"}}]}\n\n',
         'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
@@ -160,6 +161,8 @@ test('routes LM Studio text chat through the local backend', async (t) => {
   assert.match(chat.headers.get('content-type') ?? '', /text\/event-stream/)
   const events = readEvents(await chat.text())
   assert.deepEqual(events, [
+    { event: 'thinking', data: { type: 'thinking', text: '先分析' } },
+    { event: 'thinking', data: { type: 'thinking', text: '，再检查' } },
     { event: 'delta', data: { type: 'delta', text: '你' } },
     { event: 'delta', data: { type: 'delta', text: '好' } },
     {

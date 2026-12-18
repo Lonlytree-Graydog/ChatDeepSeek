@@ -102,6 +102,7 @@ export type LmStudioUsage = {
 
 export type LmStudioStreamEvent =
   | { type: 'delta'; text: string }
+  | { type: 'thinking'; text: string }
   | { type: 'finish'; reason: 'stop' | 'length' | 'content_filter' | 'unsupported_tool_call' }
   | ({ type: 'usage' } & LmStudioUsage)
 
@@ -131,6 +132,16 @@ const readEvent = (eventName: string, data: string): LmStudioStreamEvent | null 
     value.text
   ) {
     return { type: 'delta', text: value.text }
+  }
+  if (
+    eventName === 'thinking' &&
+    typeof value === 'object' &&
+    value !== null &&
+    'text' in value &&
+    typeof value.text === 'string' &&
+    value.text
+  ) {
+    return { type: 'thinking', text: value.text }
   }
   if (
     eventName === 'finish' &&

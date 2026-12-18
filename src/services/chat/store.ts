@@ -304,7 +304,7 @@ const createReply = (target: ChatTarget): AssistantMessage => {
     createdAt: Date.now(),
     model: target.model,
     target: { ...target },
-    thinking: isLmStudio ? false : thinking,
+    thinking: isLmStudio ? undefined : thinking,
     search: isLmStudio ? false : search,
     prefix: !isLmStudio,
     status: 'pending',
@@ -315,9 +315,36 @@ const createReply = (target: ChatTarget): AssistantMessage => {
 const getSessionTarget = (session: Session): ChatTarget =>
   isChatTarget(session.chatTarget) ? session.chatTarget : DEFAULT_DEEPSEEK_TARGET
 
-const appendLmStudioText = (reply: AssistantMessage, text: string): AssistantMessage => {
+const appendLmStudioThinking = (
+  reply: AssistantMessage,
+  text: string,
+  now: number
+): AssistantMessage => {
   const blocks = [...reply.blocks]
   const last = blocks.at(-1)
+  if (last?.type === 'thinking' && last.endedAt === undefined) {
+    blocks[blocks.length - 1] = { ...last, thinking: last.thinking + text }
+  } else {
+    blocks.push({ type: 'thinking', thinking: text, startedAt: now })
+  }
+  return {
+    ...reply,
+    status: 'streaming',
+    blocks,
+  }
+}
+
+const appendLmStudioText = (
+  reply: AssistantMessage,
+  text: string,
+  now: number
+): AssistantMessage => {
+  const blocks = [...reply.blocks]
+  let last = blocks.at(-1)
+  if (last?.type === 'thinking' && last.endedAt === undefined) {
+    blocks[blocks.length - 1] = { ...last, endedAt: now }
+    last = blocks.at(-1)
+  }
   if (last?.type === 'text') {
     blocks[blocks.length - 1] = { ...last, text: last.text + text }
   } else {
@@ -1503,8 +1530,11 @@ const streamLmStudioReply = async (
       { model: target.model, messages },
       controller.signal
     )) {
-      if (event.type === 'delta') {
-        reply = appendLmStudioText(reply, event.text)
+      const now = Date.now()
+      if (event.type === 'thinking') {
+        reply = appendLmStudioThinking(reply, event.text, now)
+      } else if (event.type === 'delta') {
+        reply = appendLmStudioText(reply, event.text, now)
       } else if (event.type === 'usage') {
         const cached = Math.max(0, event.cachedTokens)
         reply = {

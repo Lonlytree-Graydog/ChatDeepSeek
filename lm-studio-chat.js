@@ -277,7 +277,7 @@ const readStream = async function* (response, parentSignal) {
   const decoder = new TextDecoder()
   const events = new ServerSentEventDecoder()
   let pendingFinish = null
-  let receivedText = false
+  let receivedOutput = false
   const onAbort = () => {
     reader.cancel(parentSignal.reason).catch(() => {})
   }
@@ -312,8 +312,9 @@ const readStream = async function* (response, parentSignal) {
       if (result.done) {
         for (const event of [...events.push(decoder.decode()), ...events.end()]) {
           for (const output of consumeEvent(event)) {
-            if (output.type === 'delta') {
-              receivedText = true
+            if (output.type === 'delta' || output.type === 'thinking') {
+              receivedOutput = true
+              yield output
             } else if (output.type === 'usage') {
               yield output
             } else if (output.type === 'finish') {
@@ -325,18 +326,18 @@ const readStream = async function* (response, parentSignal) {
       }
       for (const event of events.push(decoder.decode(result.value, { stream: true }))) {
         for (const output of consumeEvent(event)) {
-          if (output.type === 'delta') {
-            receivedText = true
+          if (output.type === 'delta' || output.type === 'thinking') {
+            receivedOutput = true
             yield output
           } else if (output.type === 'usage') {
             yield output
           } else if (output.type === 'finish') {
             pendingFinish = output.reason
           } else if (output.type === 'done') {
-            if (!receivedText) {
+            if (!receivedOutput) {
               throw new LmStudioRequestError(
                 502,
-                'LM Studio returned no text content',
+                'LM Studio returned no output content',
                 'lm_studio_empty_response'
               )
             }
@@ -353,10 +354,10 @@ const readStream = async function* (response, parentSignal) {
         'lm_studio_interrupted'
       )
     }
-    if (!receivedText) {
+    if (!receivedOutput) {
       throw new LmStudioRequestError(
         502,
-        'LM Studio returned no text content',
+        'LM Studio returned no output content',
         'lm_studio_empty_response'
       )
     }
@@ -399,6 +400,13 @@ const consumeEvent = (event) => {
   }
   const output = []
   const choice = Array.isArray(payload?.choices) ? payload.choices[0] : undefined
+  const thinking =
+    [choice?.delta?.reasoning_content, choice?.delta?.reasoning, choice?.delta?.thinking].find(
+      (value) => typeof value === 'string' && value
+    ) ?? ''
+  if (thinking) {
+    output.push({ type: 'thinking', text: thinking })
+  }
   if (typeof choice?.delta?.content === 'string' && choice.delta.content) {
     output.push({ type: 'delta', text: choice.delta.content })
   }
