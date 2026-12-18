@@ -38,8 +38,8 @@ const GREETING_SYSTEM_PROMPT = `你是 ChatDeepSeek 的欢迎语生成器。
 结合用户给出的当前时间、日期、地区和可能的季节或节日；只有确定时才提及节日，不能编造。
 问候语必须为 10 至 20 个可见字符（含标点）。使用用户指定的语言。`
 
-const greetingIdentity = (locale: Locale, location: UserLocation | null, source: GreetingSource) =>
-  createGreetingIdentity({ locale, location, source })
+const greetingIdentity = (locale: Locale, location: UserLocation | null) =>
+  createGreetingIdentity({ locale, location })
 
 const currentGreetingContext = (now = new Date()): GreetingContext | null => {
   const { locale, location } = useSettings.getState()
@@ -49,7 +49,7 @@ const currentGreetingContext = (now = new Date()): GreetingContext | null => {
   }
   return {
     slot: getGreetingSlot(now),
-    identity: greetingIdentity(locale, location, source),
+    identity: greetingIdentity(locale, location),
     source,
   }
 }

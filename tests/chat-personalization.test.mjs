@@ -99,28 +99,13 @@ test('routes greetings through DeepSeek or the selected local LM Studio model', 
   assert.equal(getGreetingSource({ provider: 'lmStudio', model: '  ', contextWindow: 8192 }), null)
 })
 
-test('keeps legacy DeepSeek greeting caches while isolating local models', () => {
+test('shares one greeting identity across DeepSeek and every local model', () => {
   const location = { region: 'CN', province: '440000', city: '440300' }
-  const deepSeek = createGreetingIdentity({
+  const identity = createGreetingIdentity({
     locale: 'zh-CN',
     location,
-    source: { provider: 'deepseek', model: 'deepseek-flash' },
   })
-  assert.equal(deepSeek, 'zh-CN|CN/440000/440300')
-
-  const firstLocal = createGreetingIdentity({
-    locale: 'zh-CN',
-    location,
-    source: { provider: 'lmStudio', model: 'qwen3-8b' },
-  })
-  const secondLocal = createGreetingIdentity({
-    locale: 'zh-CN',
-    location,
-    source: { provider: 'lmStudio', model: 'llama-3.2-3b' },
-  })
-  assert.notEqual(firstLocal, deepSeek)
-  assert.notEqual(firstLocal, secondLocal)
-  assert.match(firstLocal, /lmStudio/)
+  assert.equal(identity, 'zh-CN|CN/440000/440300')
 })
 
 test('accepts only greeting caches for the current slot, identity, and text limit', () => {
@@ -134,6 +119,17 @@ test('accepts only greeting caches for the current slot, identity, and text limi
   assert.equal(
     parseStoredGreeting(raw, '2026-12-11T12:00:noon', 'zh-CN|CN/440000/440300')?.text,
     '中午好，记得先休息一下。'
+  )
+  const legacyLocal = JSON.stringify({
+    version: 1,
+    slotKey: '2026-12-11T12:00:noon',
+    identity: 'zh-CN|CN/440000/440300|["lmStudio","qwen3-8b"]',
+    text: '中午好，记得先休息一下。',
+    generatedAt: 1,
+  })
+  assert.equal(
+    parseStoredGreeting(legacyLocal, '2026-12-11T12:00:noon', 'zh-CN|CN/440000/440300')?.identity,
+    'zh-CN|CN/440000/440300'
   )
   assert.equal(parseStoredGreeting(raw, '2026-12-11T18:00:evening', 'zh-CN|CN/440000/440300'), null)
   assert.equal(parseStoredGreeting(raw, '2026-12-11T12:00:noon', 'en-US|'), null)

@@ -58,26 +58,19 @@ export const isGreetingSourceAvailable = (
 }
 
 /**
- * DeepSeek 沿用旧版 identity，升级后可直接复用已有缓存。
- * 本地模型按模型 ID 隔离，避免把其他供应商的文案当成当前模型生成结果。
+ * 问候语在同一时段、语言和位置内跨供应商互通。
+ * 该格式同时兼容旧版 DeepSeek 缓存，以及后来追加供应商与模型后缀的本地缓存。
  */
 export const createGreetingIdentity = ({
   locale,
   location,
-  source,
 }: {
   locale: string
   location: { region: string; province?: string; city?: string } | null
-  source: GreetingSource
 }) => {
-  const base = `${locale}|${[
-    location?.region ?? '',
-    location?.province ?? '',
-    location?.city ?? '',
-  ].join('/')}`
-  return source.provider === 'lmStudio'
-    ? `${base}|${JSON.stringify([source.provider, source.model])}`
-    : base
+  return `${locale}|${[location?.region ?? '', location?.province ?? '', location?.city ?? ''].join(
+    '/'
+  )}`
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -174,10 +167,12 @@ export const parseStoredGreeting = (
     }
     const stored = value as Partial<StoredGreeting>
     const text = typeof stored.text === 'string' ? sanitizeGreetingText(stored.text) : null
+    const storedIdentity = typeof stored.identity === 'string' ? stored.identity : ''
+    const identityMatches = storedIdentity === identity || storedIdentity.startsWith(`${identity}|`)
     if (
       stored.version !== 1 ||
       stored.slotKey !== slotKey ||
-      stored.identity !== identity ||
+      !identityMatches ||
       !text ||
       typeof stored.generatedAt !== 'number'
     ) {
