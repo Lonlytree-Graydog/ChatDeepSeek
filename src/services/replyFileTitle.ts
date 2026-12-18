@@ -1,14 +1,11 @@
 import { create } from 'zustand'
 import { streamMessage } from './api/client.js'
 import type { ChatModel } from './api/types.js'
-import { generateLmStudioReplyFileTitle } from './chat/lmStudioTitle.js'
-import type { ChatTarget } from './chat/targets.js'
 import { sanitizeGeneratedReplyFileTitle } from './replyFile.js'
 import { buildReplyFileTitleInput } from './replyFileTitleCore.js'
 
 const REPLY_TITLE_MODEL: ChatModel = 'deepseek-flash'
 const REPLY_TITLE_TIMEOUT = 15_000
-const LM_STUDIO_REPLY_TITLE_TIMEOUT = 35_000
 const MAX_CACHED_TITLES = 200
 const CACHE_KEY = 'chat-demo:reply-file-title-cache-v1'
 const SYSTEM_PROMPT = `你是 ChatDeepSeek 的回复文件名生成器。
@@ -92,6 +89,15 @@ const rememberTitle = (key: string, text: string) => {
   writeCache(cache)
 }
 
+export const rememberGeneratedReplyFileTitle = (key: string, value: string) => {
+  const title = sanitizeGeneratedReplyFileTitle(value)
+  if (!title) {
+    return false
+  }
+  rememberTitle(key, title)
+  return true
+}
+
 const readGeneratedTitle = async (input: string, signal: AbortSignal): Promise<string | null> => {
   let text = ''
   const events = streamMessage(
@@ -116,7 +122,7 @@ const readGeneratedTitle = async (input: string, signal: AbortSignal): Promise<s
   return sanitizeGeneratedReplyFileTitle(text)
 }
 
-/** 返回模型命名是否成功；按回答实际使用的模型请求，失败时继续使用本地名称。 */
+/** 返回模型命名是否成功；取消、超时、无 Key 或无效输出都由调用方继续使用本地名称。 */
 export const generateReplyFileTitle = async (
   key: string,
   context: {
@@ -124,7 +130,6 @@ export const generateReplyFileTitle = async (
     userPrompt: string
     markdown: string
   },
-  target: ChatTarget,
   parentSignal?: AbortSignal
 ): Promise<boolean> => {
   if (useReplyFileTitles.getState().entries[key]) {
@@ -136,20 +141,10 @@ export const generateReplyFileTitle = async (
     return false
   }
   parentSignal?.addEventListener('abort', abort, { once: true })
-  const timeout = setTimeout(
-    abort,
-    target.provider === 'lmStudio' ? LM_STUDIO_REPLY_TITLE_TIMEOUT : REPLY_TITLE_TIMEOUT
-  )
+  const timeout = setTimeout(abort, REPLY_TITLE_TIMEOUT)
 
   try {
-    const title =
-      target.provider === 'lmStudio'
-        ? await generateLmStudioReplyFileTitle({
-            model: target.model,
-            ...context,
-            signal: controller.signal,
-          })
-        : await readGeneratedTitle(buildReplyFileTitleInput(context), controller.signal)
+    const title = await readGeneratedTitle(buildReplyFileTitleInput(context), controller.signal)
     if (!title || controller.signal.aborted) {
       return false
     }

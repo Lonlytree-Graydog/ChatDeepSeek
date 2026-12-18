@@ -13,6 +13,8 @@ import {
 } from '../api/media.js'
 import { COMFYUI_PROVIDER_ID, generateComfyUIImage, useComfyUI } from '../api/comfyui.js'
 import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
+import { rememberGeneratedReplyFileTitle, useReplyFileTitles } from '../replyFileTitle.js'
+import { replyFileTitleCacheKey } from '../replyFileTitleCore.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
@@ -41,7 +43,11 @@ import {
 } from './context.js'
 import { summarizeContextPlan } from './compact.js'
 import { toLmStudioRequestMessages } from './lmStudio.js'
-import { generateLmStudioConversationTitle } from './lmStudioTitle.js'
+import {
+  generateLmStudioConversationTitle,
+  generateLmStudioReplyFileTitle,
+  generateLmStudioTitles,
+} from './lmStudioTitle.js'
 import { composeChatSystemPrompt, composeLmStudioSystemPrompt } from './systemPrompt.js'
 import {
   DEFAULT_DEEPSEEK_TARGET,
@@ -50,6 +56,7 @@ import {
   sameChatTarget,
   type ChatTarget,
 } from './targets.js'
+import { buildReplyView } from './view.js'
 import {
   toSessionSummary,
   type AssistantMessage,
@@ -370,7 +377,27 @@ const startLmStudioTitleTask = (
 ) => {
   const answer = getReplyText(reply).trim()
   const session = getSession(sessionId)
-  if (!answer || session?.title.trim()) {
+  if (!answer || !session) {
+    return
+  }
+  const replyMarkdown = buildReplyView(reply, false).answer?.markdown ?? ''
+  const settings = useSettings.getState()
+  const needsConversationTitle = !session.title.trim()
+  const replyFile = {
+    conversationTitle: session.title,
+    userPrompt: question.content,
+    markdown: replyMarkdown,
+  }
+  const wantsReplyFileTitle =
+    Boolean(replyMarkdown) && settings.replyAsMarkdownFile && settings.modelReplyFileName
+  const cachedReplyKey =
+    wantsReplyFileTitle && !needsConversationTitle
+      ? replyFileTitleCacheKey({ messageId: reply.id, ...replyFile })
+      : null
+  const needsReplyFileTitle =
+    wantsReplyFileTitle &&
+    (!cachedReplyKey || !useReplyFileTitles.getState().entries[cachedReplyKey])
+  if (!needsConversationTitle && !needsReplyFileTitle) {
     return
   }
   const turns = getContextRounds(history)
@@ -384,25 +411,65 @@ const startLmStudioTitleTask = (
   lmStudioTitleTasks.get(sessionId)?.abort()
   const controller = new AbortController()
   lmStudioTitleTasks.set(sessionId, controller)
-  void generateLmStudioConversationTitle({
-    model,
-    turns,
-    signal: controller.signal,
-  })
-    .then((title) => {
-      if (!title || controller.signal.aborted) {
+  const task =
+    needsConversationTitle && needsReplyFileTitle
+      ? generateLmStudioTitles({
+          model,
+          turns,
+          replyFile,
+          signal: controller.signal,
+        })
+      : needsConversationTitle
+        ? generateLmStudioConversationTitle({
+            model,
+            turns,
+            signal: controller.signal,
+          }).then((conversationTitle) => ({
+            conversationTitle,
+            replyFileTitle: null,
+          }))
+        : generateLmStudioReplyFileTitle({
+            model,
+            ...replyFile,
+            signal: controller.signal,
+          }).then((replyFileTitle) => ({
+            conversationTitle: null,
+            replyFileTitle,
+          }))
+
+  void task
+    .then(({ conversationTitle, replyFileTitle }) => {
+      if (controller.signal.aborted) {
         return
       }
       let changed = false
-      updateSession(sessionId, (current) => {
-        if (current.title.trim()) {
-          return current
-        }
-        changed = true
-        return { ...current, title }
-      })
+      if (conversationTitle) {
+        updateSession(sessionId, (current) => {
+          if (current.title.trim()) {
+            return current
+          }
+          changed = true
+          return { ...current, title: conversationTitle }
+        })
+      }
       if (changed) {
         persist(sessionId)
+      }
+      const currentSettings = useSettings.getState()
+      const current = getSession(sessionId)
+      if (
+        replyFileTitle &&
+        current &&
+        currentSettings.replyAsMarkdownFile &&
+        currentSettings.modelReplyFileName
+      ) {
+        const key = replyFileTitleCacheKey({
+          messageId: reply.id,
+          userPrompt: question.content,
+          markdown: replyMarkdown,
+          conversationTitle: current.title,
+        })
+        rememberGeneratedReplyFileTitle(key, replyFileTitle)
       }
     })
     .finally(() => {

@@ -114,7 +114,8 @@ export const AssistantMessage = memo(function AssistantMessage({
   const canGenerateReplyTitle =
     replyAsMarkdownFile &&
     modelReplyFileName &&
-    (replyTarget.provider === 'lmStudio' || apiKeyConfigured) &&
+    apiKeyConfigured &&
+    replyTarget.provider === 'deepseek' &&
     !streaming &&
     message.status === 'done' &&
     !!markdownText
@@ -134,7 +135,6 @@ export const AssistantMessage = memo(function AssistantMessage({
     void generateReplyFileTitle(
       replyTitleKey,
       { conversationTitle: sessionTitle, userPrompt, markdown: markdownText },
-      replyTarget,
       controller.signal
     )
     return () => controller.abort()

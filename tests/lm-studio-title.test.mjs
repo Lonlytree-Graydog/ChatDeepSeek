@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   buildLmStudioConversationTitleInput,
+  parseCombinedTitleResponse,
   sanitizeGeneratedConversationTitle,
 } from '../src/services/chat/lmStudioTitleCore.ts'
 
@@ -33,4 +34,20 @@ test('sanitizes model-generated conversation titles', () => {
   assert.equal(sanitizeGeneratedConversationTitle('Title: Budget review'), 'Budget review')
   assert.equal(sanitizeGeneratedConversationTitle('对话标题'), null)
   assert.equal(sanitizeGeneratedConversationTitle('   '), null)
+})
+
+test('parses the combined conversation and reply-file title response', () => {
+  assert.deepEqual(
+    parseCombinedTitleResponse(
+      '```json\n{"conversationTitle":"接口并发控制","replyFileTitle":"限制标题请求并发"}\n```'
+    ),
+    {
+      conversationTitle: '接口并发控制',
+      replyFileTitle: '限制标题请求并发',
+    }
+  )
+  assert.deepEqual(parseCombinedTitleResponse('not json'), {
+    conversationTitle: null,
+    replyFileTitle: null,
+  })
 })

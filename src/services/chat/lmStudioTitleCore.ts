@@ -94,3 +94,29 @@ export const sanitizeGeneratedConversationTitle = (value: string) => {
     ? title
     : null
 }
+
+export const parseCombinedTitleResponse = (text: string) => {
+  const cleaned = text
+    .replace(/```(?:json)?\s*/gi, '')
+    .replace(/```/g, '')
+    .trim()
+  const start = cleaned.indexOf('{')
+  const end = cleaned.lastIndexOf('}')
+  if (start === -1 || end <= start) {
+    return { conversationTitle: null, replyFileTitle: null }
+  }
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(cleaned.slice(start, end + 1))
+  } catch {
+    return { conversationTitle: null, replyFileTitle: null }
+  }
+  if (!parsed || typeof parsed !== 'object') {
+    return { conversationTitle: null, replyFileTitle: null }
+  }
+  const value = parsed as Record<string, unknown>
+  return {
+    conversationTitle: typeof value.conversationTitle === 'string' ? value.conversationTitle : null,
+    replyFileTitle: typeof value.replyFileTitle === 'string' ? value.replyFileTitle : null,
+  }
+}
