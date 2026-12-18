@@ -16,6 +16,7 @@ import { useIsMobile } from '../../app/viewport.js'
 import {
   sendMediaMessage,
   sendMessage,
+  selectChatTarget,
   stopReply,
   useChatStore,
 } from '../../services/chat/store.js'
@@ -53,14 +54,24 @@ import {
 } from '../media/mediaState.js'
 import { useMediaProviders } from '../../services/api/media.js'
 import { COMFYUI_PROVIDER_ID, useComfyUI } from '../../services/api/comfyui.js'
+import { useLmStudioConfig } from '../../services/api/lmStudio.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import {
   formatTokenCount,
   formatUsagePercent,
   getContextUsage,
 } from '../../services/chat/context.js'
-import { composeChatSystemPrompt } from '../../services/chat/systemPrompt.js'
+import {
+  composeChatSystemPrompt,
+  composeLmStudioSystemPrompt,
+} from '../../services/chat/systemPrompt.js'
+import {
+  DEFAULT_DEEPSEEK_TARGET,
+  isChatTarget,
+  type ChatTarget,
+} from '../../services/chat/targets.js'
 import { ContextUsageRing } from '../context/ContextUsageRing.js'
+import { Select } from '../base/Select.js'
 import styles from './ChatInput.module.css'
 
 /** 输入框：自适应高度的文本框 + 文件 + 深度思考与智能搜索开关 + 语音输入 + 发送 / 停止 */
@@ -117,11 +128,26 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const compacting = useChatStore((state) =>
     sessionId === null ? false : state.compacting[sessionId] === true
   )
+  const newChatTarget = useChatStore((state) => state.newChatTarget)
+  const lmStudioConfig = useLmStudioConfig((state) => state.config)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const togglesRef = useRef<HTMLDivElement>(null)
   const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
-  const systemPrompt = useMemo(() => composeChatSystemPrompt(globalChatPrompt), [globalChatPrompt])
+  const chatTarget: ChatTarget =
+    session && isChatTarget(session.chatTarget)
+      ? session.chatTarget
+      : session
+        ? DEFAULT_DEEPSEEK_TARGET
+        : newChatTarget
+  const isLmStudio = chatTarget.provider === 'lmStudio'
+  const systemPrompt = useMemo(
+    () =>
+      isLmStudio
+        ? composeLmStudioSystemPrompt(globalChatPrompt)
+        : composeChatSystemPrompt(globalChatPrompt),
+    [globalChatPrompt, isLmStudio]
+  )
   const draftFiles = useMemo(
     () =>
       draft.attachments.map(({ id, file, isImage }) => ({
@@ -142,9 +168,27 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         draftText: text,
         draftFiles,
         systemPrompt,
+        contextWindow: chatTarget.provider === 'lmStudio' ? chatTarget.contextWindow : undefined,
+        target: chatTarget,
       }),
-    [draftFiles, history, session, systemPrompt, text]
+    [chatTarget, draftFiles, history, session, systemPrompt, text]
   )
+
+  useEffect(() => {
+    if (
+      sessionId === null &&
+      chatTarget.provider === 'lmStudio' &&
+      lmStudioConfig.configured &&
+      (chatTarget.model !== lmStudioConfig.model ||
+        chatTarget.contextWindow !== lmStudioConfig.contextWindow)
+    ) {
+      selectChatTarget(null, {
+        provider: 'lmStudio',
+        model: lmStudioConfig.model,
+        contextWindow: lmStudioConfig.contextWindow,
+      })
+    }
+  }, [chatTarget, lmStudioConfig, sessionId])
 
   useLayoutEffect(() => {
     const toggles = togglesRef.current
@@ -163,9 +207,37 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     return () => observer.disconnect()
   }, [mediaMode, t])
 
+  const changeChatTarget = (provider: 'deepseek' | 'lmStudio') => {
+    if (streaming || importingHistory) {
+      return
+    }
+    if (provider === 'deepseek') {
+      selectChatTarget(sessionId, DEFAULT_DEEPSEEK_TARGET)
+      return
+    }
+    if (!lmStudioConfig.configured) {
+      showToast({ key: 'lmStudioNotConfigured', type: 'error' })
+      openSettings('chat', 'conversation')
+      return
+    }
+    if (attachments.length > 0) {
+      showToast({ key: 'lmStudioAttachmentsUnsupported', type: 'error' })
+      return
+    }
+    selectChatTarget(sessionId, {
+      provider: 'lmStudio',
+      model: lmStudioConfig.model,
+      contextWindow: lmStudioConfig.contextWindow,
+    })
+  }
+
   const acceptFiles = (files: File[]) => {
     if (mediaMode !== 'chat') {
       showToast({ key: 'mediaAttachmentsUnsupported' })
+      return
+    }
+    if (isLmStudio) {
+      showToast({ key: 'lmStudioAttachmentsUnsupported', type: 'error' })
       return
     }
     if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
@@ -178,11 +250,11 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   }
   const retryFile = useCallback(
     (id: string) => {
-      if (!useChatStore.getState().importingHistory && ensureApiKey()) {
+      if (!useChatStore.getState().importingHistory && !isLmStudio && ensureApiKey()) {
         retryDraftAttachment(sessionId, id)
       }
     },
-    [sessionId]
+    [isLmStudio, sessionId]
   )
   const removeFile = useCallback(
     (id: string) => {
@@ -272,7 +344,11 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         )
   const canSend =
     mediaMode === 'chat'
-      ? !importingHistory && !streaming && voice.status === 'idle' && draftReady
+      ? !importingHistory &&
+        !streaming &&
+        voice.status === 'idle' &&
+        draftReady &&
+        (!isLmStudio || (lmStudioConfig.configured && attachments.length === 0))
       : !importingHistory &&
         !streaming &&
         voice.status === 'idle' &&
@@ -352,7 +428,16 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
-    if (!ensureApiKey() || !sendMessage(sessionId)) {
+    if (isLmStudio && (!lmStudioConfig.configured || attachments.length > 0)) {
+      showToast({
+        key: !lmStudioConfig.configured
+          ? 'lmStudioNotConfigured'
+          : 'lmStudioAttachmentsUnsupported',
+        type: 'error',
+      })
+      return
+    }
+    if ((!isLmStudio && !ensureApiKey()) || !sendMessage(sessionId)) {
       return
     }
     stopReadAloud()
@@ -442,32 +527,56 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             </Tooltip>
           ) : null}
           {mediaMode === 'chat' ? (
-            <div ref={togglesRef} className={styles.toggles}>
-              <Tooltip content={t('deactivatedThinkTooltip')}>
-                <button
-                  type="button"
-                  className={clsx(styles.toggle, thinking && styles.selected)}
-                  aria-label={t('thinkingSwitch')}
-                  aria-pressed={thinking}
-                  onClick={() => setThinking(!thinking)}
+            <>
+              <Select
+                className={styles.modelSelect}
+                ariaLabel={t('chatModelSelector')}
+                value={chatTarget.provider}
+                disabled={streaming || importingHistory}
+                options={[
+                  { value: 'deepseek', label: 'DeepSeek' },
+                  {
+                    value: 'lmStudio',
+                    label: `LM Studio · ${chatTarget.provider === 'lmStudio' ? chatTarget.model : lmStudioConfig.model || t('chatModelLocal')}`,
+                  },
+                ]}
+                onChange={(provider) => changeChatTarget(provider as 'deepseek' | 'lmStudio')}
+              />
+              <div ref={togglesRef} className={styles.toggles}>
+                <Tooltip
+                  content={t(
+                    isLmStudio ? 'lmStudioThinkingUnsupported' : 'deactivatedThinkTooltip'
+                  )}
                 >
-                  <IconThinkOutline14 />
-                  <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
-                </button>
-              </Tooltip>
-              <Tooltip content={t('deactivatedSearchTooltip')}>
-                <button
-                  type="button"
-                  className={clsx(styles.toggle, search && styles.selected)}
-                  aria-label={t('search')}
-                  aria-pressed={search}
-                  onClick={() => setSearch(!search)}
+                  <button
+                    type="button"
+                    className={clsx(styles.toggle, !isLmStudio && thinking && styles.selected)}
+                    aria-label={t('thinkingSwitch')}
+                    aria-pressed={!isLmStudio && thinking}
+                    disabled={isLmStudio}
+                    onClick={() => setThinking(!thinking)}
+                  >
+                    <IconThinkOutline14 />
+                    <span className={styles.toggleLabel}>{t('thinkingSwitch')}</span>
+                  </button>
+                </Tooltip>
+                <Tooltip
+                  content={t(isLmStudio ? 'lmStudioToolsUnsupported' : 'deactivatedSearchTooltip')}
                 >
-                  <IconGlobeLanguageOutline14 />
-                  <span className={styles.toggleLabel}>{t('search')}</span>
-                </button>
-              </Tooltip>
-            </div>
+                  <button
+                    type="button"
+                    className={clsx(styles.toggle, !isLmStudio && search && styles.selected)}
+                    aria-label={t('search')}
+                    aria-pressed={!isLmStudio && search}
+                    disabled={isLmStudio}
+                    onClick={() => setSearch(!search)}
+                  >
+                    <IconGlobeLanguageOutline14 />
+                    <span className={styles.toggleLabel}>{t('search')}</span>
+                  </button>
+                </Tooltip>
+              </div>
+            </>
           ) : null}
         </div>
         <div className={styles.right}>
@@ -502,9 +611,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 size="m"
                 tone="primary"
                 icon={<IconPaperclipOutline16 />}
-                tooltip={t('uploadFile')}
-                disabled={importingHistory}
-                onClick={() => ensureApiKey() && fileInputRef.current?.click()}
+                tooltip={t(isLmStudio ? 'lmStudioAttachmentsUnsupported' : 'uploadFile')}
+                disabled={importingHistory || isLmStudio}
+                onClick={() => !isLmStudio && ensureApiKey() && fileInputRef.current?.click()}
               />
               <input
                 ref={fileInputRef}

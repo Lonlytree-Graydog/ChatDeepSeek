@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Added a manual text-chat option for a local LM Studio OpenAI-compatible server. Settings can connect to a loopback address, load and select a model, configure its context window, and keep each conversation’s selected provider and model. LM Studio conversations use plain text only, disable attachments, search, and DeepSeek thinking controls, and do not fall back automatically.
 
 ## 0.9.9 - 2026-12-17
 

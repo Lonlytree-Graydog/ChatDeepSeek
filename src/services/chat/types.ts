@@ -1,13 +1,13 @@
 import type { TranslationMessage } from '../../i18n/index.js'
 import type { ApiErrorKind } from '../api/client.js'
 import type {
-  ChatModel,
   MessageUsage,
   ServerToolBlock,
   StopDetails,
   StopReason,
   TextCitation,
 } from '../api/types.js'
+import type { ChatTarget } from './targets.js'
 
 /**
  * 消息附件。id 是本地标识（IndexedDB files 表的主键，原件按它存储，所有引用同一 id 的消息共用一份），
@@ -92,8 +92,10 @@ export type AssistantMessage = MessageBranch & {
   id: string
   role: 'assistant'
   createdAt: number
-  /** 未记录模型时为 null，续写使用当前默认模型。 */
-  model: ChatModel | null
+  /** 未记录模型时为 null；provider 另存为完整回答归属。 */
+  model: string | null
+  /** 请求实际使用的文本模型。旧消息缺省时按 DeepSeek 模型兼容。 */
+  target?: ChatTarget
   /** 请求时是否开启深度思考 */
   thinking?: boolean
   /** 请求时是否声明 deepseek_web_search；关闭时仍声明 deepseek_read_url */
@@ -156,6 +158,8 @@ export type Session = {
   rootMessageId?: string | null
   /** 较早轮次的自动压缩结果；切换分支后若检查点不匹配会被忽略。 */
   contextCompaction?: ContextCompaction
+  /** 下一次文本请求使用的模型；缺省时兼容旧会话，使用 DeepSeek。 */
+  chatTarget?: ChatTarget
 }
 
 /** 会话列表元数据；消息只在打开会话时加载。 */

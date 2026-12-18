@@ -56,9 +56,11 @@ import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
+import { LmStudioSettings } from './LmStudioSettings.js'
 import { SpeechRecognitionSettings } from './SpeechRecognitionSettings.js'
 import { useMediaProviders } from '../../services/api/media.js'
 import { useSpeechRecognitionConfig } from '../../services/api/speech.js'
+import { useLmStudioConfig } from '../../services/api/lmStudio.js'
 import { HelpSettings } from './HelpSettings.js'
 import { ShortcutSettings } from './ShortcutSettings.js'
 import { ContextSettings } from '../context/ContextSettings.js'
@@ -208,6 +210,7 @@ const ChatSettingsWorkspace = ({
   const t = useTranslate()
   const area = useSettingsDialog((state) => state.chatArea)
   const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
+  const lmStudioConfigured = useLmStudioConfig((state) => state.config.configured)
   const speechProvider = useSpeechRecognitionConfig((state) => state.config.provider)
   const mediaProviders = useMediaProviders((state) => state.providers)
   const mediaLoading = useMediaProviders((state) => state.loading)
@@ -224,12 +227,15 @@ const ChatSettingsWorkspace = ({
     {
       value: 'conversation',
       label: t('settingsChatTabConversation'),
-      status: t(
-        apiKeyConfigured
-          ? 'settingsChatTabConversationConfigured'
-          : 'settingsChatTabConversationNeedsKey'
-      ),
-      tone: apiKeyConfigured ? 'ready' : 'needs',
+      status:
+        apiKeyConfigured || lmStudioConfigured
+          ? t('settingsChatTabConversationReady', {
+              providers: [apiKeyConfigured ? 'DeepSeek' : '', lmStudioConfigured ? 'LM Studio' : '']
+                .filter(Boolean)
+                .join(' + '),
+            })
+          : t('settingsChatTabConversationNeedsProvider'),
+      tone: apiKeyConfigured || lmStudioConfigured ? 'ready' : 'needs',
       icon: <IconThinkOutline16 />,
     },
     {
@@ -342,6 +348,7 @@ const ChatSettingsWorkspace = ({
           <ApiKeyField editor={apiKeyEditor} />
           {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
         </section>
+        <LmStudioSettings />
         <section
           className={clsx(styles.settingsGroup, styles.modelWorkspaceSubsection)}
           aria-labelledby="settings-conversation-behavior-title"

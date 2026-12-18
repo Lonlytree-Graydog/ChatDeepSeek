@@ -3,7 +3,6 @@ import { useTranslate } from '../../i18n/index.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import {
   AUTO_COMPACT_THRESHOLD,
-  DEEPSEEK_CONTEXT_WINDOW,
   formatTokenCount,
   formatTokenExact,
   formatUsagePercent,
@@ -11,7 +10,11 @@ import {
   getContextUsageHistory,
   type ContextBreakdown,
 } from '../../services/chat/context.js'
-import { composeChatSystemPrompt } from '../../services/chat/systemPrompt.js'
+import {
+  composeChatSystemPrompt,
+  composeLmStudioSystemPrompt,
+} from '../../services/chat/systemPrompt.js'
+import { DEFAULT_DEEPSEEK_TARGET, isChatTarget } from '../../services/chat/targets.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { useSettings } from '../../services/settings.js'
 import { ContextUsageRing } from './ContextUsageRing.js'
@@ -51,18 +54,38 @@ export const ContextSettings = () => {
     state.activeId === null ? false : state.compacting[state.activeId] === true
   )
   const globalChatPrompt = useSettings((state) => state.globalChatPrompt)
+  const newChatTarget = useChatStore((state) => state.newChatTarget)
+  const target =
+    session && isChatTarget(session.chatTarget)
+      ? session.chatTarget
+      : session
+        ? DEFAULT_DEEPSEEK_TARGET
+        : newChatTarget
+  const isLmStudio = target.provider === 'lmStudio'
+  const contextWindow = target.provider === 'lmStudio' ? target.contextWindow : undefined
   const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
-  const systemPrompt = useMemo(() => composeChatSystemPrompt(globalChatPrompt), [globalChatPrompt])
+  const systemPrompt = useMemo(
+    () =>
+      isLmStudio
+        ? composeLmStudioSystemPrompt(globalChatPrompt)
+        : composeChatSystemPrompt(globalChatPrompt),
+    [globalChatPrompt, isLmStudio]
+  )
   const usage = useMemo(
     () =>
       getContextUsage({
         session,
         history,
         systemPrompt,
+        contextWindow,
+        target,
       }),
-    [history, session, systemPrompt]
+    [contextWindow, history, session, systemPrompt, target]
   )
-  const points = useMemo(() => getContextUsageHistory(history).slice(-10), [history])
+  const points = useMemo(
+    () => getContextUsageHistory(history, contextWindow, target).slice(-10),
+    [contextWindow, history, target]
+  )
   const percent = Math.min(100, usage.ratio * 100)
   const thresholdPercent = AUTO_COMPACT_THRESHOLD * 100
   const chartScale = Math.max(0.001, ...points.map((point) => point.ratio * 1.08))
@@ -123,7 +146,7 @@ export const ContextSettings = () => {
         </div>
         <div>
           <span>{t('contextWindow')}</span>
-          <strong>{formatTokenCount(DEEPSEEK_CONTEXT_WINDOW)}</strong>
+          <strong>{formatTokenCount(usage.contextWindow)}</strong>
         </div>
         <div>
           <span>{t('contextRequests')}</span>

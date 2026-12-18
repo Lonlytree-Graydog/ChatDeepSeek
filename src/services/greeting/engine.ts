@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { streamMessage } from '../api/client.js'
 import type { ChatModel } from '../api/types.js'
 import { createLatestReminder } from '../chat/latestReminder.js'
+import { useChatStore } from '../chat/store.js'
 import type { UserLocation } from '../location.js'
 import { useSettings, type Locale } from '../settings.js'
 import {
@@ -88,6 +89,12 @@ let activeRequest: { key: string; controller: AbortController } | null = null
 let attemptedKey: string | null = null
 let initialized = false
 let unsubscribeSettings: (() => void) | null = null
+let unsubscribeChat: (() => void) | null = null
+
+const cloudGreetingAllowed = () =>
+  useSettings.getState().aiGreetingEnabled &&
+  useSettings.getState().apiKeyConfigured &&
+  useChatStore.getState().newChatTarget.provider === 'deepseek'
 
 const requestKey = ({ slot, identity }: GreetingContext) => `${slot.key}|${identity}`
 
@@ -157,7 +164,7 @@ const generateGreeting = async (
   preserveOnFailure = false
 ): Promise<boolean> => {
   const key = requestKey(context)
-  if (attemptedKey === key || activeRequest?.key === key) {
+  if (!cloudGreetingAllowed() || attemptedKey === key || activeRequest?.key === key) {
     return false
   }
   attemptedKey = key
@@ -170,8 +177,7 @@ const generateGreeting = async (
     const current = currentGreetingContext()
     if (
       activeRequest?.controller !== controller ||
-      !useSettings.getState().aiGreetingEnabled ||
-      !useSettings.getState().apiKeyConfigured ||
+      !cloudGreetingAllowed() ||
       requestKey(current) !== key
     ) {
       return false
@@ -196,8 +202,7 @@ const generateGreeting = async (
     if (
       activeRequest?.controller === controller &&
       requestKey(current) === key &&
-      useSettings.getState().aiGreetingEnabled &&
-      useSettings.getState().apiKeyConfigured &&
+      cloudGreetingAllowed() &&
       !preserveOnFailure
     ) {
       adoptGreeting(null, context)
@@ -214,7 +219,7 @@ const generateGreeting = async (
 /** 忽略当前时段缓存并重新请求；失败时保留当前文案。 */
 export const regenerateGreeting = async (): Promise<boolean> => {
   const state = useSettings.getState()
-  if (!state.aiGreetingEnabled || !state.apiKeyConfigured) {
+  if (!state.aiGreetingEnabled || !state.apiKeyConfigured || !cloudGreetingAllowed()) {
     return false
   }
   const context = currentGreetingContext()
@@ -231,7 +236,7 @@ const scheduleBoundary = () => {
     boundaryTimer = null
   }
   const state = useSettings.getState()
-  if (!state.aiGreetingEnabled || !state.apiKeyConfigured) {
+  if (!state.aiGreetingEnabled || !state.apiKeyConfigured || !cloudGreetingAllowed()) {
     return
   }
   const delay = Math.max(50, getGreetingSlot().nextChangeAt - Date.now() + 50)
@@ -250,6 +255,12 @@ export const syncGreeting = () => {
     abortActiveRequest()
     attemptedKey = null
     useGreeting.setState({ text: null, slotKey: null, identity: null })
+    scheduleBoundary()
+    return
+  }
+  if (!cloudGreetingAllowed()) {
+    abortActiveRequest()
+    attemptedKey = null
     scheduleBoundary()
     return
   }
@@ -305,6 +316,13 @@ export const initGreeting = () => {
     }
   })
 
+  unsubscribeChat = useChatStore.subscribe((state, previous) => {
+    if (state.newChatTarget.provider !== previous.newChatTarget.provider) {
+      attemptedKey = null
+      syncGreeting()
+    }
+  })
+
   const refresh = () => syncGreeting()
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
@@ -318,6 +336,8 @@ export const initGreeting = () => {
     initialized = false
     unsubscribeSettings?.()
     unsubscribeSettings = null
+    unsubscribeChat?.()
+    unsubscribeChat = null
     abortActiveRequest()
     if (boundaryTimer !== null) {
       clearTimeout(boundaryTimer)

@@ -1,0 +1,367 @@
+import assert from 'node:assert/strict'
+import { mkdtemp, readFile, writeFile } from 'node:fs/promises'
+import http from 'node:http'
+import os from 'node:os'
+import path from 'node:path'
+import test from 'node:test'
+import { startServer } from '../server.js'
+
+const listen = async (server) => {
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  const address = server.address()
+  assert.equal(typeof address, 'object')
+  return address.port
+}
+
+const readBody = async (request) => {
+  const chunks = []
+  for await (const chunk of request) {
+    chunks.push(chunk)
+  }
+  return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+}
+
+const readEvents = (text) =>
+  text
+    .trim()
+    .split(/\n\n/)
+    .filter(Boolean)
+    .map((block) => {
+      const lines = block.split(/\n/)
+      const event = lines
+        .find((line) => line.startsWith('event:'))
+        ?.slice(6)
+        .trim()
+      const data = lines
+        .find((line) => line.startsWith('data:'))
+        ?.slice(5)
+        .trim()
+      return { event, data: JSON.parse(data ?? 'null') }
+    })
+
+test('routes LM Studio text chat through the local backend', async (t) => {
+  let chatBody = null
+  let modelsRequested = 0
+  const lmStudio = http.createServer(async (request, response) => {
+    if (request.method === 'GET' && request.url === '/v1/models') {
+      modelsRequested++
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          object: 'list',
+          data: [{ id: 'local-text-model' }, { id: 'another-local-model' }],
+        })
+      )
+      return
+    }
+    if (request.method === 'POST' && request.url === '/v1/chat/completions') {
+      chatBody = await readBody(request)
+      response.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+      })
+      const chunks = [
+        'data: {"choices":[{"delta":{"reasoning_content":"hidden"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"你"}}]}\n\n',
+        'data: {"choices":[{"delta":{"content":"好"}}]}\n\n',
+        'data: {"choices":[{"delta":{},"finish_reason":"stop"}]}\n\n',
+        'data: {"choices":[],"usage":{"prompt_tokens":20,"completion_tokens":2,"prompt_tokens_details":{"cached_tokens":5}}}\n\n',
+        'data: [DONE]\n\n',
+      ]
+      for (const chunk of chunks) {
+        response.write(chunk.slice(0, Math.max(1, Math.floor(chunk.length / 2))))
+        response.write(chunk.slice(Math.max(1, Math.floor(chunk.length / 2))))
+      }
+      response.end()
+      return
+    }
+    response.writeHead(404, { 'Content-Type': 'application/json' })
+    response.end(JSON.stringify({ error: { message: 'Not found' } }))
+  })
+  const lmStudioPort = await listen(lmStudio)
+  t.after(() => new Promise((resolve) => lmStudio.close(resolve)))
+
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'chatdeepseek-lm-studio-test-'))
+  await writeFile(
+    path.join(dataDir, 'settings.json'),
+    JSON.stringify({ apiKey: 'deepseek-key', documentParseMode: 'text_recognition' })
+  )
+  const backend = await startServer({
+    host: '127.0.0.1',
+    port: 0,
+    dataDir,
+    distDir: path.resolve('dist'),
+  })
+  t.after(() => new Promise((resolve) => backend.server.close(resolve)))
+  const origin = `http://${backend.host}:${backend.port}`
+
+  const initial = await fetch(`${origin}/api/chat/lm-studio/config`).then((response) =>
+    response.json()
+  )
+  assert.deepEqual(initial, {
+    baseUrl: 'http://127.0.0.1:1234/v1',
+    model: '',
+    contextWindow: 8192,
+    configured: false,
+  })
+
+  const invalid = await fetch(`${origin}/api/chat/lm-studio/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseUrl: 'http://192.168.1.20:1234/v1',
+      model: 'local-text-model',
+      contextWindow: 8192,
+    }),
+  })
+  assert.equal(invalid.status, 400)
+  assert.equal((await invalid.json()).error.code, 'invalid_lm_studio_url')
+
+  const saved = await fetch(`${origin}/api/chat/lm-studio/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseUrl: `http://127.0.0.1:${lmStudioPort}/v1/`,
+      model: 'local-text-model',
+      contextWindow: 16_384,
+    }),
+  })
+  assert.equal(saved.status, 200)
+  assert.deepEqual(await saved.json(), {
+    baseUrl: `http://127.0.0.1:${lmStudioPort}/v1`,
+    model: 'local-text-model',
+    contextWindow: 16_384,
+    configured: true,
+  })
+
+  const models = await fetch(`${origin}/api/chat/lm-studio/models`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ baseUrl: `http://127.0.0.1:${lmStudioPort}/v1` }),
+  })
+  assert.equal(models.status, 200)
+  assert.deepEqual(await models.json(), {
+    models: ['local-text-model', 'another-local-model'],
+  })
+  assert.equal(modelsRequested, 1)
+
+  const chat = await fetch(`${origin}/api/chat/lm-studio/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'local-text-model',
+      messages: [
+        { role: 'system', content: 'You are a helpful assistant.' },
+        { role: 'user', content: '你好' },
+      ],
+    }),
+  })
+  assert.equal(chat.status, 200)
+  assert.match(chat.headers.get('content-type') ?? '', /text\/event-stream/)
+  const events = readEvents(await chat.text())
+  assert.deepEqual(events, [
+    { event: 'delta', data: { type: 'delta', text: '你' } },
+    { event: 'delta', data: { type: 'delta', text: '好' } },
+    {
+      event: 'usage',
+      data: {
+        type: 'usage',
+        promptTokens: 20,
+        completionTokens: 2,
+        cachedTokens: 5,
+      },
+    },
+    { event: 'finish', data: { type: 'finish', reason: 'stop' } },
+  ])
+  assert.deepEqual(Object.keys(chatBody).sort(), ['messages', 'model', 'stream', 'stream_options'])
+  assert.equal(chatBody.stream, true)
+  assert.deepEqual(chatBody.stream_options, { include_usage: true })
+  assert.equal(
+    chatBody.messages.some((message) => message.role === 'latest_reminder'),
+    false
+  )
+  assert.equal('tools' in chatBody, false)
+  assert.equal('safety_check' in chatBody, false)
+
+  const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
+  assert.equal(stored.apiKey, 'deepseek-key')
+  assert.equal(stored.documentParseMode, 'text_recognition')
+  assert.deepEqual(stored.lmStudio, {
+    baseUrl: `http://127.0.0.1:${lmStudioPort}/v1`,
+    model: 'local-text-model',
+    contextWindow: 16_384,
+  })
+})
+
+test('reports an interrupted LM Studio stream as a stream error event', async (t) => {
+  const lmStudio = http.createServer(async (request, response) => {
+    if (request.method === 'GET' && request.url === '/v1/models') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ data: [] }))
+      return
+    }
+    if (request.method === 'POST' && request.url === '/v1/chat/completions') {
+      await readBody(request)
+      response.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      response.write('data: {"choices":[{"delta":{"content":"partial"}}]}\n\n')
+      response.end()
+      return
+    }
+    response.writeHead(404)
+    response.end()
+  })
+  const lmStudioPort = await listen(lmStudio)
+  t.after(() => new Promise((resolve) => lmStudio.close(resolve)))
+
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'chatdeepseek-lm-studio-error-test-'))
+  await writeFile(
+    path.join(dataDir, 'settings.json'),
+    JSON.stringify({
+      lmStudio: {
+        baseUrl: `http://127.0.0.1:${lmStudioPort}/v1`,
+        model: 'local-text-model',
+        contextWindow: 8192,
+      },
+    })
+  )
+  const backend = await startServer({
+    host: '127.0.0.1',
+    port: 0,
+    dataDir,
+    distDir: path.resolve('dist'),
+  })
+  t.after(() => new Promise((resolve) => backend.server.close(resolve)))
+  const origin = `http://${backend.host}:${backend.port}`
+
+  const response = await fetch(`${origin}/api/chat/lm-studio/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'local-text-model',
+      messages: [{ role: 'user', content: 'test' }],
+    }),
+  })
+  assert.equal(response.status, 200)
+  const events = readEvents(await response.text())
+  assert.equal(events[0].event, 'delta')
+  assert.equal(events[0].data.text, 'partial')
+  assert.equal(events[1].event, 'error')
+  assert.match(events[1].data.message, /before the response was complete/)
+})
+
+test('does not follow an LM Studio redirect away from the configured endpoint', async (t) => {
+  let redirectedRequests = 0
+  const redirectTarget = http.createServer((_request, response) => {
+    redirectedRequests++
+    response.writeHead(200, { 'Content-Type': 'text/event-stream' })
+    response.end('data: {"choices":[{"delta":{"content":"redirected"}}]}\n\ndata: [DONE]\n\n')
+  })
+  const targetPort = await listen(redirectTarget)
+  t.after(() => new Promise((resolve) => redirectTarget.close(resolve)))
+
+  const redirectingServer = http.createServer((_request, response) => {
+    response.writeHead(307, { Location: `http://127.0.0.1:${targetPort}/redirected` })
+    response.end()
+  })
+  const redirectPort = await listen(redirectingServer)
+  t.after(() => new Promise((resolve) => redirectingServer.close(resolve)))
+
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'chatdeepseek-lm-studio-redirect-test-'))
+  await writeFile(
+    path.join(dataDir, 'settings.json'),
+    JSON.stringify({
+      lmStudio: {
+        baseUrl: `http://127.0.0.1:${redirectPort}/v1`,
+        model: 'local-text-model',
+        contextWindow: 8192,
+      },
+    })
+  )
+  const backend = await startServer({
+    host: '127.0.0.1',
+    port: 0,
+    dataDir,
+    distDir: path.resolve('dist'),
+  })
+  t.after(() => new Promise((resolve) => backend.server.close(resolve)))
+  const origin = `http://${backend.host}:${backend.port}`
+
+  const response = await fetch(`${origin}/api/chat/lm-studio/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'local-text-model',
+      messages: [{ role: 'user', content: 'test' }],
+    }),
+  })
+  assert.equal(response.status, 502)
+  assert.equal((await response.json()).error.code, 'lm_studio_unavailable')
+  assert.equal(redirectedRequests, 0)
+})
+
+test('cancels the upstream LM Studio stream when the chat request is stopped', async (t) => {
+  let resolveUpstreamClosed
+  const upstreamClosed = new Promise((resolve) => {
+    resolveUpstreamClosed = resolve
+  })
+  const lmStudio = http.createServer(async (request, response) => {
+    if (request.method === 'POST' && request.url === '/v1/chat/completions') {
+      await readBody(request)
+      response.writeHead(200, { 'Content-Type': 'text/event-stream' })
+      response.write('data: {"choices":[{"delta":{"content":"partial"}}]}\n\n')
+      response.once('close', () => resolveUpstreamClosed())
+      return
+    }
+    response.writeHead(404)
+    response.end()
+  })
+  const lmStudioPort = await listen(lmStudio)
+  t.after(() => new Promise((resolve) => lmStudio.close(resolve)))
+
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'chatdeepseek-lm-studio-cancel-test-'))
+  await writeFile(
+    path.join(dataDir, 'settings.json'),
+    JSON.stringify({
+      lmStudio: {
+        baseUrl: `http://127.0.0.1:${lmStudioPort}/v1`,
+        model: 'local-text-model',
+        contextWindow: 8192,
+      },
+    })
+  )
+  const backend = await startServer({
+    host: '127.0.0.1',
+    port: 0,
+    dataDir,
+    distDir: path.resolve('dist'),
+  })
+  t.after(() => new Promise((resolve) => backend.server.close(resolve)))
+  const origin = `http://${backend.host}:${backend.port}`
+
+  const controller = new AbortController()
+  const response = await fetch(`${origin}/api/chat/lm-studio/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'local-text-model',
+      messages: [{ role: 'user', content: 'test' }],
+    }),
+    signal: controller.signal,
+  })
+  assert.equal(response.status, 200)
+  const reader = response.body?.getReader()
+  assert.ok(reader)
+  const first = await reader.read()
+  assert.match(new TextDecoder().decode(first.value), /"text":"partial"/)
+  controller.abort()
+  await reader.cancel().catch(() => {})
+  let timeout
+  const cancelled = await Promise.race([
+    upstreamClosed.then(() => true),
+    new Promise((resolve) => {
+      timeout = setTimeout(() => resolve(false), 2_000)
+    }),
+  ])
+  clearTimeout(timeout)
+  assert.equal(cancelled, true)
+})

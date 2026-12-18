@@ -3,8 +3,8 @@ import clsx from 'clsx'
 import { memo, useEffect, useRef } from 'react'
 import { IconRefreshOutline16, IconWarningOutline16 } from '../base/icons.js'
 import { describeReply } from '../../services/chat/describe.js'
-import { canContinueReply } from '../../services/chat/reply.js'
 import { continueReply, regenerateReply } from '../../services/chat/store.js'
+import { getReplyTarget } from '../../services/chat/targets.js'
 import {
   buildReplyFileName,
   formatReplyFileTimestamp,
@@ -52,6 +52,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   isLast,
   streaming,
   busy,
+  canContinue,
   versions,
   onSelectVersion,
 }: {
@@ -62,6 +63,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   isLast: boolean
   streaming: boolean
   busy: boolean
+  canContinue: boolean
   versions: MessageVersions
   onSelectVersion: SelectMessageVersion
 }) {
@@ -112,6 +114,7 @@ export const AssistantMessage = memo(function AssistantMessage({
     replyAsMarkdownFile &&
     modelReplyFileName &&
     apiKeyConfigured &&
+    getReplyTarget(message).provider === 'deepseek' &&
     !streaming &&
     message.status === 'done' &&
     !!markdownText
@@ -280,7 +283,7 @@ export const AssistantMessage = memo(function AssistantMessage({
               />
             </div>
           )}
-          {!generatedMedia && isLast && canContinueReply(message) ? (
+          {!generatedMedia && isLast && canContinue ? (
             <Button
               variant="outlined"
               size="s"

@@ -1,0 +1,56 @@
+import type { ChatModel } from '../api/types.js'
+
+export type DeepSeekChatTarget = {
+  provider: 'deepseek'
+  model: ChatModel
+}
+
+export type LmStudioChatTarget = {
+  provider: 'lmStudio'
+  model: string
+  contextWindow: number
+}
+
+export type ChatTarget = DeepSeekChatTarget | LmStudioChatTarget
+
+export const DEFAULT_DEEPSEEK_TARGET: DeepSeekChatTarget = {
+  provider: 'deepseek',
+  model: 'deepseek-flash',
+}
+
+export const isChatTarget = (value: unknown): value is ChatTarget => {
+  if (!value || typeof value !== 'object') {
+    return false
+  }
+  const target = value as Partial<ChatTarget>
+  if (target.provider === 'deepseek') {
+    return target.model === 'deepseek-flash' || target.model === 'deepseek-v4-pro'
+  }
+  return (
+    target.provider === 'lmStudio' &&
+    typeof target.model === 'string' &&
+    target.model.trim().length > 0 &&
+    typeof target.contextWindow === 'number' &&
+    Number.isSafeInteger(target.contextWindow) &&
+    target.contextWindow >= 1024 &&
+    target.contextWindow <= 2_000_000
+  )
+}
+
+export const sameChatTarget = (left: ChatTarget, right: ChatTarget) =>
+  left.provider === right.provider &&
+  left.model === right.model &&
+  (left.provider === 'deepseek' ||
+    (right.provider === 'lmStudio' && left.contextWindow === right.contextWindow))
+
+export const getReplyTarget = (reply: {
+  target?: ChatTarget
+  model: string | null
+}): ChatTarget => {
+  if (isChatTarget(reply.target)) {
+    return reply.target
+  }
+  return reply.model === 'deepseek-v4-pro'
+    ? { provider: 'deepseek', model: 'deepseek-v4-pro' }
+    : DEFAULT_DEEPSEEK_TARGET
+}

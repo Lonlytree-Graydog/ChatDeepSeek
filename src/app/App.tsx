@@ -17,6 +17,7 @@ import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
 import { initApiKey } from '../components/settings/settingsDialogState.js'
 import { loadSpeechRecognitionConfig } from '../services/api/speech.js'
+import { loadLmStudioConfig } from '../services/api/lmStudio.js'
 import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { Toast } from '../components/base/Toast.js'
 import { showToast } from '../components/base/toastState.js'
@@ -150,6 +151,7 @@ export const App = () => {
     // 每次打开都停在新对话页；同时从本地后端确认 API Key 是否已配置
     void initApiKey()
     void loadSpeechRecognitionConfig().catch(() => {})
+    void loadLmStudioConfig().catch(() => {})
     return initGreeting()
   }, [])
 

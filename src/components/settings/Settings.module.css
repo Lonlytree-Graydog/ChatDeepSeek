@@ -190,6 +190,80 @@
   padding: 0 0 6px;
 }
 
+.lmStudioForm {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 10px;
+
+  label {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--dsw-alias-border-l2);
+    border-radius: 12px;
+    outline: none;
+    background-color: var(--dsw-specific-input-major);
+    color: var(--dsw-alias-label-primary);
+    font: inherit;
+    font-size: 14px;
+
+    &:focus {
+      border-color: var(--dsw-alias-brand-primary);
+      box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+    }
+
+    &::placeholder {
+      color: var(--dsw-alias-label-caption);
+    }
+  }
+
+  small {
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 11px;
+    line-height: 17px;
+  }
+}
+
+.lmStudioModelRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+
+  button {
+    flex-shrink: 0;
+  }
+}
+
+.lmStudioFooter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 2px 0 12px;
+
+  > span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
+}
+
 .cell {
   box-sizing: border-box;
   flex-shrink: 0;
@@ -1961,6 +2035,23 @@
   .settingsGroupHeader {
     flex-wrap: wrap;
     gap: 10px;
+  }
+
+  .lmStudioModelRow {
+    grid-template-columns: minmax(0, 1fr);
+
+    button {
+      width: 100%;
+    }
+  }
+
+  .lmStudioFooter {
+    align-items: stretch;
+    flex-direction: column;
+
+    > button {
+      width: 100%;
+    }
   }
 
   .mediaProviderActions > button {

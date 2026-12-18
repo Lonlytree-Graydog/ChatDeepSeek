@@ -232,7 +232,35 @@ export const en = {
   settingsTextChatTitle: 'Text chat',
   settingsTextChatDescription:
     'Connect the DeepSeek API used for text chat. The API Key stays in the local backend.',
+  chatModelSelector: 'Chat model',
+  chatModelLocal: 'Local model',
+  lmStudioThinkingUnsupported: 'Deep thinking is not available in LM Studio text-only mode',
+  lmStudioToolsUnsupported: 'Search and link reading are not available in LM Studio text-only mode',
+  lmStudioAttachmentsUnsupported: 'Attachments are not available in LM Studio text-only mode',
+  lmStudioNotConfigured: 'Connect LM Studio in Settings first',
+  lmStudioSettingsTitle: 'LM Studio local model',
+  lmStudioSettingsDescription:
+    'Connect to the OpenAI-compatible service on this computer. This first version sends plain text only and does not pass DeepSeek thinking, tools, or attachments to the local model.',
+  lmStudioServerAddress: 'Server address',
+  lmStudioServerAddressHint:
+    'Only localhost, 127.0.0.1, or ::1 is supported, for example http://127.0.0.1:1234/v1.',
+  lmStudioModel: 'Model',
+  lmStudioModelPlaceholder: 'Enter a model ID, or load the LM Studio model list first',
+  lmStudioContextWindow: 'Context window',
+  lmStudioContextWindowHint:
+    'Enter the model’s actual context capacity for usage indicators and local history compaction.',
+  lmStudioReadModels: 'Load models',
+  lmStudioReadingModels: 'Loading...',
+  lmStudioModelsFound: '{count} models loaded',
+  lmStudioNoModels: 'LM Studio currently has no available models',
+  lmStudioSettingsLoadFailed: 'Could not load the LM Studio settings',
+  lmStudioSettingsRequestFailed: 'LM Studio connection failed: {message}',
+  lmStudioSettingsSaved: 'LM Studio connection saved',
+  lmStudioTextOnlyHint:
+    'Text only. Attachments are not uploaded, and DeepSeek search tools are not called.',
   settingsChatTabConversation: 'Chat & model',
+  settingsChatTabConversationReady: '{providers} · configured',
+  settingsChatTabConversationNeedsProvider: 'No text model connected',
   settingsChatTabConversationConfigured: 'DeepSeek · configured',
   settingsChatTabConversationNeedsKey: 'DeepSeek · Key needed',
   settingsChatTabSpeechCapsWriter: 'CapsWriter · local',
@@ -290,7 +318,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
+    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Text chat can be switched manually between DeepSeek and a local LM Studio server. The first LM Studio version supports plain text only and does not receive attachments, search tools, or DeepSeek thinking data. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
     'All three are under Models & chat → Chat & model → Conversation behavior. AI greetings are cached by time period; reply titles are off by default. Manual refreshes or enabling the title use extra API capacity. The global prompt applies to later text requests and counts toward context.',
@@ -331,7 +359,7 @@ export const en = {
   settingsAboutPlatform: 'Platform',
   settingsAboutDataLocation: 'Data location',
   settingsAboutDescription:
-    'ChatDeepSeek is a desktop chat app powered by the DeepSeek API, with cloud document parsing, streaming replies, web search, and local history.',
+    'ChatDeepSeek is a desktop chat app built around the DeepSeek API. It can also connect manually to a local LM Studio server for plain-text chat, with cloud document parsing, streaming replies, and local history.',
   mediaProviders: 'Media providers',
   mediaProvidersDescription:
     'Configure providers compatible with OpenAI Images, Audio Speech, or Videos APIs. Keys stay in the local backend.',

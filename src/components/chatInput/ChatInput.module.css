@@ -254,6 +254,19 @@
   .mirror {
     min-height: calc(var(--line-height) * 1.25 + var(--input-padding-top));
   }
+
+  .functionRow:has(.modelSelect) {
+    flex-wrap: wrap;
+  }
+
+  .functionRow:has(.modelSelect) .leftControls {
+    flex-basis: 100%;
+  }
+
+  .leftControls .modelSelect {
+    min-width: 84px;
+    max-width: 118px;
+  }
 }
 
 .mirror {
@@ -309,6 +322,11 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
+}
+
+.modelSelect {
+  min-width: 96px;
+  max-width: 170px;
 }
 
 .compactModeButton {
