@@ -234,8 +234,6 @@ export const en = {
     'Connect the DeepSeek API and manage greetings, generated reply titles, and attachment parsing that are used only with DeepSeek. The API Key stays in the local backend.',
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
-  lmStudioThinkingUnsupported: 'Deep thinking is not available in LM Studio text-only mode',
-  lmStudioToolsUnsupported: 'Search and link reading are not available in LM Studio text-only mode',
   lmStudioAttachmentsUnsupported: 'Attachments are not available in LM Studio text-only mode',
   lmStudioNotConfigured: 'Connect LM Studio in Settings first',
   lmStudioSettingsTitle: 'LM Studio local model',

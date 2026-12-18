@@ -220,8 +220,6 @@ export const zh = {
     '连接 DeepSeek API，并管理仅由 DeepSeek 使用的问候语、回复标题和附件解析。API Key 仅保存在本地后端。',
   chatModelSelector: '对话模型',
   chatModelLocal: '本地模型',
-  lmStudioThinkingUnsupported: 'LM Studio 纯文本模式暂不支持深度思考',
-  lmStudioToolsUnsupported: 'LM Studio 纯文本模式暂不支持搜索和网页读取',
   lmStudioAttachmentsUnsupported: 'LM Studio 纯文本模式暂不支持附件',
   lmStudioNotConfigured: '请先在设置中连接 LM Studio',
   lmStudioSettingsTitle: 'LM Studio 本地模型',
