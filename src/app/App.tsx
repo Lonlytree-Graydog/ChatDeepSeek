@@ -18,7 +18,7 @@ import { Welcome } from '../components/session/Welcome.js'
 import { initApiKey, openSettings } from '../components/settings/settingsDialogState.js'
 import { hasConfiguredTextChatProvider } from '../services/chat/providers.js'
 import { loadSpeechRecognitionConfig } from '../services/api/speech.js'
-import { loadLmStudioConfig } from '../services/api/lmStudio.js'
+import { checkLmStudioConnection, loadLmStudioConfig } from '../services/api/lmStudio.js'
 import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { Toast } from '../components/base/Toast.js'
 import { showToast } from '../components/base/toastState.js'
@@ -150,18 +150,24 @@ export const App = () => {
   useEffect(() => {
     void initChat()
     // 每次打开都停在新对话页；两个文本供应商都不可用时才自动打开配置。
-    void Promise.all([initApiKey(), loadLmStudioConfig().catch(() => null)]).then(
-      ([apiKeyConfigured, lmStudioConfig]) => {
-        if (
-          !hasConfiguredTextChatProvider({
-            apiKeyConfigured,
-            lmStudioConfigured: lmStudioConfig?.configured === true,
-          })
-        ) {
-          openSettings('chat')
-        }
+    void Promise.all([
+      initApiKey(),
+      loadLmStudioConfig()
+        .then((config) => {
+          void checkLmStudioConnection(config)
+          return config
+        })
+        .catch(() => null),
+    ]).then(([apiKeyConfigured, lmStudioConfig]) => {
+      if (
+        !hasConfiguredTextChatProvider({
+          apiKeyConfigured,
+          lmStudioConfigured: lmStudioConfig?.configured === true,
+        })
+      ) {
+        openSettings('chat')
       }
-    )
+    })
     void loadSpeechRecognitionConfig().catch(() => {})
     return initGreeting()
   }, [])

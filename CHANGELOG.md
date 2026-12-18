@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- LM Studio settings now support up to 32 configured models, each with its own context window and image capability. The composer menu switches directly between DeepSeek and every configured local model while preserving the selected model for new chats.
+- Added a live status dot beside the LM Studio settings title: green when the configured service is reachable and red when it is disconnected.
 - Fixed startup opening the Settings dialog when no DeepSeek API Key was configured, even though a local LM Studio text model was ready to use.
 - DeepSeek's DeepThink and smart-search controls now use compact icon-only buttons at every viewport width while retaining their tooltips and accessible labels.
 - AI greetings now support both text-chat providers: the selected DeepSeek provider uses API-backed flash, while LM Studio uses the selected local model without requiring a DeepSeek API Key. The setting now lives under Shared chat behavior, and local greetings are cached separately by model.

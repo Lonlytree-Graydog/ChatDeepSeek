@@ -258,6 +258,26 @@
   min-width: 0;
 }
 
+.lmStudioTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lmStudioConnectionDot {
+  flex-shrink: 0;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--dsw-alias-state-error-primary);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-alias-state-error-primary) 14%, transparent);
+}
+
+.lmStudioConnectionDotConnected {
+  background-color: var(--dsw-static-green-500);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--dsw-static-green-500) 18%, transparent);
+}
+
 .lmStudioCurrent {
   display: flex;
   align-items: center;
@@ -295,6 +315,62 @@
   }
 }
 
+.lmStudioModelsHeader {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+
+  > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
+}
+
+.lmStudioProfiles {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.lmStudioProfile {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 14px;
+  background-color: var(--dsw-alias-bg-layer-2);
+}
+
+.lmStudioProfileHeader {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+
+.lmStudioProfileSettings {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.75fr) minmax(220px, 1.25fr);
+  align-items: stretch;
+  gap: 12px;
+
+  .lmStudioImageSupport {
+    padding: 0;
+    box-shadow: none;
+  }
+}
+
 .lmStudioImageSupport {
   display: flex;
   align-items: center;
@@ -322,21 +398,6 @@
   > button {
     flex-shrink: 0;
   }
-}
-
-.lmStudioModelRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: end;
-  gap: 8px;
-
-  button {
-    flex-shrink: 0;
-  }
-}
-
-.lmStudioModelButton {
-  width: 124px;
 }
 
 .lmStudioSaveButton {
@@ -2140,12 +2201,17 @@
     grid-column: 2;
   }
 
-  .lmStudioModelRow {
-    grid-template-columns: minmax(0, 1fr);
+  .lmStudioModelsHeader {
+    align-items: stretch;
+    flex-direction: column;
 
-    button {
+    > button {
       width: 100%;
     }
+  }
+
+  .lmStudioProfileSettings {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .lmStudioEmpty {

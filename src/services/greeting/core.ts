@@ -12,7 +12,7 @@ export type GreetingSource =
 export type GreetingSourceAvailability = {
   apiKeyConfigured: boolean
   lmStudioConfigured: boolean
-  lmStudioModel: string
+  lmStudioModels: readonly string[]
 }
 
 export type GreetingPeriod = 'morning' | 'noon' | 'evening' | 'late'
@@ -51,7 +51,10 @@ export const isGreetingSourceAvailable = (
   if (source.provider === 'deepseek') {
     return availability.apiKeyConfigured
   }
-  return availability.lmStudioConfigured && availability.lmStudioModel.trim() === source.model
+  return (
+    availability.lmStudioConfigured &&
+    availability.lmStudioModels.some((model) => model.trim() === source.model)
+  )
 }
 
 /**

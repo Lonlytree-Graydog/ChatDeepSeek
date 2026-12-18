@@ -722,7 +722,7 @@ const AiGreetingSetting = () => {
   const sourceAvailable = isGreetingSourceAvailable(source, {
     apiKeyConfigured,
     lmStudioConfigured: lmStudioConfig.configured,
-    lmStudioModel: lmStudioConfig.model,
+    lmStudioModels: lmStudioConfig.models.map((profile) => profile.model),
   })
   const [confirming, setConfirming] = useState(false)
   const [refreshing, setRefreshing] = useState(false)

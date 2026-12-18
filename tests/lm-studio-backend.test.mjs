@@ -116,6 +116,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     model: '',
     contextWindow: 8192,
     supportsImages: false,
+    models: [],
     configured: false,
   })
 
@@ -139,6 +140,18 @@ test('routes LM Studio text chat through the local backend', async (t) => {
       model: 'local-text-model',
       contextWindow: 16_384,
       supportsImages: true,
+      models: [
+        {
+          model: 'local-text-model',
+          contextWindow: 16_384,
+          supportsImages: true,
+        },
+        {
+          model: 'another-local-model',
+          contextWindow: 8192,
+          supportsImages: false,
+        },
+      ],
     }),
   })
   assert.equal(saved.status, 200)
@@ -147,8 +160,45 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     model: 'local-text-model',
     contextWindow: 16_384,
     supportsImages: true,
+    models: [
+      {
+        model: 'local-text-model',
+        contextWindow: 16_384,
+        supportsImages: true,
+      },
+      {
+        model: 'another-local-model',
+        contextWindow: 8192,
+        supportsImages: false,
+      },
+    ],
     configured: true,
   })
+
+  const duplicate = await fetch(`${origin}/api/chat/lm-studio/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseUrl: `http://127.0.0.1:${lmStudioPort}/v1`,
+      model: 'local-text-model',
+      contextWindow: 16_384,
+      supportsImages: true,
+      models: [
+        {
+          model: 'local-text-model',
+          contextWindow: 16_384,
+          supportsImages: true,
+        },
+        {
+          model: 'local-text-model',
+          contextWindow: 8192,
+          supportsImages: false,
+        },
+      ],
+    }),
+  })
+  assert.equal(duplicate.status, 400)
+  assert.equal((await duplicate.json()).error.code, 'duplicate_lm_studio_model')
 
   const models = await fetch(`${origin}/api/chat/lm-studio/models`, {
     method: 'POST',
@@ -161,6 +211,42 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     visionModels: ['local-text-model'],
   })
   assert.equal(modelsRequested, 1)
+
+  const textOnlyWithImage = await fetch(`${origin}/api/chat/lm-studio/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'another-local-model',
+      messages: [
+        {
+          role: 'user',
+          content: 'describe',
+          images: [
+            {
+              name: 'pixel.png',
+              mimeType: 'image/png',
+              dataBase64: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString(
+                'base64'
+              ),
+            },
+          ],
+        },
+      ],
+    }),
+  })
+  assert.equal(textOnlyWithImage.status, 400)
+  assert.equal((await textOnlyWithImage.json()).error.code, 'lm_studio_images_not_enabled')
+
+  const unconfiguredModel = await fetch(`${origin}/api/chat/lm-studio/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'not-configured',
+      messages: [{ role: 'user', content: 'test' }],
+    }),
+  })
+  assert.equal(unconfiguredModel.status, 400)
+  assert.equal((await unconfiguredModel.json()).error.code, 'lm_studio_model_not_configured')
 
   const chat = await fetch(`${origin}/api/chat/lm-studio/chat`, {
     method: 'POST',
@@ -217,6 +303,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
   assert.equal(chatBody.max_tokens, 64)
   assert.equal(chatBody.reasoning_effort, 'none')
   assert.equal(chatBody.stream, true)
+  assert.equal(chatBody.model, 'local-text-model')
   assert.deepEqual(chatBody.stream_options, { include_usage: true })
   assert.equal(
     chatBody.messages.some((message) => message.role === 'latest_reminder'),
@@ -228,6 +315,18 @@ test('routes LM Studio text chat through the local backend', async (t) => {
   assert.deepEqual(chatBody.messages[1].content[0], { type: 'text', text: '你好' })
   assert.match(chatBody.messages[1].content[1].image_url.url, /^data:image\/png;base64,/)
 
+  const secondChat = await fetch(`${origin}/api/chat/lm-studio/chat`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      model: 'another-local-model',
+      messages: [{ role: 'user', content: 'test the second model' }],
+    }),
+  })
+  assert.equal(secondChat.status, 200)
+  await secondChat.text()
+  assert.equal(chatBody.model, 'another-local-model')
+
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
   assert.equal(stored.documentParseMode, 'text_recognition')
@@ -236,6 +335,86 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     model: 'local-text-model',
     contextWindow: 16_384,
     supportsImages: true,
+    models: [
+      {
+        model: 'local-text-model',
+        contextWindow: 16_384,
+        supportsImages: true,
+      },
+      {
+        model: 'another-local-model',
+        contextWindow: 8192,
+        supportsImages: false,
+      },
+    ],
+  })
+})
+
+test('migrates single-model settings and keeps the legacy save format compatible', async (t) => {
+  const baseUrl = 'http://127.0.0.1:24680/v1'
+  const dataDir = await mkdtemp(path.join(os.tmpdir(), 'chatdeepseek-lm-studio-migration-test-'))
+  await writeFile(
+    path.join(dataDir, 'settings.json'),
+    JSON.stringify({
+      lmStudio: {
+        baseUrl,
+        model: 'legacy-model',
+        contextWindow: 16_384,
+        supportsImages: true,
+      },
+    })
+  )
+  const backend = await startServer({
+    host: '127.0.0.1',
+    port: 0,
+    dataDir,
+    distDir: path.resolve('dist'),
+  })
+  t.after(() => new Promise((resolve) => backend.server.close(resolve)))
+  const origin = `http://${backend.host}:${backend.port}`
+
+  const migrated = await fetch(`${origin}/api/chat/lm-studio/config`).then((response) =>
+    response.json()
+  )
+  assert.deepEqual(migrated, {
+    baseUrl,
+    model: 'legacy-model',
+    contextWindow: 16_384,
+    supportsImages: true,
+    models: [
+      {
+        model: 'legacy-model',
+        contextWindow: 16_384,
+        supportsImages: true,
+      },
+    ],
+    configured: true,
+  })
+
+  const saved = await fetch(`${origin}/api/chat/lm-studio/config`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      baseUrl,
+      model: 'legacy-model',
+      contextWindow: 8192,
+      supportsImages: false,
+    }),
+  })
+  assert.equal(saved.status, 200)
+  assert.deepEqual(await saved.json(), {
+    baseUrl,
+    model: 'legacy-model',
+    contextWindow: 8192,
+    supportsImages: false,
+    models: [
+      {
+        model: 'legacy-model',
+        contextWindow: 8192,
+        supportsImages: false,
+      },
+    ],
+    configured: true,
   })
 })
 

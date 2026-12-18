@@ -61,7 +61,7 @@ test('routes greetings through DeepSeek or the selected local LM Studio model', 
     isGreetingSourceAvailable(deepSeek, {
       apiKeyConfigured: true,
       lmStudioConfigured: false,
-      lmStudioModel: '',
+      lmStudioModels: [],
     }),
     true
   )
@@ -69,7 +69,7 @@ test('routes greetings through DeepSeek or the selected local LM Studio model', 
     isGreetingSourceAvailable(deepSeek, {
       apiKeyConfigured: false,
       lmStudioConfigured: true,
-      lmStudioModel: 'qwen3-8b',
+      lmStudioModels: ['qwen3-8b'],
     }),
     false
   )
@@ -84,7 +84,7 @@ test('routes greetings through DeepSeek or the selected local LM Studio model', 
     isGreetingSourceAvailable(local, {
       apiKeyConfigured: false,
       lmStudioConfigured: true,
-      lmStudioModel: 'qwen3-8b',
+      lmStudioModels: ['qwen3-8b', 'llama-3.2-3b'],
     }),
     true
   )
@@ -92,7 +92,7 @@ test('routes greetings through DeepSeek or the selected local LM Studio model', 
     isGreetingSourceAvailable(local, {
       apiKeyConfigured: true,
       lmStudioConfigured: true,
-      lmStudioModel: 'another-model',
+      lmStudioModels: ['another-model'],
     }),
     false
   )

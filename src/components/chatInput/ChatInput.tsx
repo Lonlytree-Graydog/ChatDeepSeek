@@ -59,7 +59,7 @@ import {
 } from '../media/mediaState.js'
 import { useMediaProviders } from '../../services/api/media.js'
 import { COMFYUI_PROVIDER_ID, useComfyUI } from '../../services/api/comfyui.js'
-import { useLmStudioConfig } from '../../services/api/lmStudio.js'
+import { getLmStudioModelProfile, useLmStudioConfig } from '../../services/api/lmStudio.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import {
   formatTokenCount,
@@ -145,8 +145,47 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         ? DEFAULT_DEEPSEEK_TARGET
         : newChatTarget
   const isLmStudio = chatTarget.provider === 'lmStudio'
+  const lmStudioProfile = isLmStudio
+    ? getLmStudioModelProfile(lmStudioConfig, chatTarget.model)
+    : undefined
   const lmStudioSupportsImages =
-    chatTarget.provider === 'lmStudio' && Boolean(chatTarget.supportsImages)
+    chatTarget.provider === 'lmStudio' && Boolean(lmStudioProfile?.supportsImages)
+  const modelChoices: { value: string; label: string; target: ChatTarget }[] = [
+    { value: 'deepseek', label: 'DeepSeek', target: DEFAULT_DEEPSEEK_TARGET },
+    ...lmStudioConfig.models.map((profile) => ({
+      value: `lmStudio:${profile.model}`,
+      label: `LM Studio · ${profile.model}`,
+      target: {
+        provider: 'lmStudio' as const,
+        model: profile.model,
+        contextWindow: profile.contextWindow,
+        supportsImages: profile.supportsImages,
+      },
+    })),
+  ]
+  if (!isLmStudio && lmStudioConfig.models.length === 0) {
+    modelChoices.push({
+      value: 'lmStudio:configure',
+      label: `LM Studio · ${t('chatModelLocal')}`,
+      target: {
+        provider: 'lmStudio',
+        model: '',
+        contextWindow: lmStudioConfig.contextWindow,
+        supportsImages: false,
+      },
+    })
+  }
+  if (
+    isLmStudio &&
+    !modelChoices.some((choice) => choice.value === `lmStudio:${chatTarget.model}`)
+  ) {
+    modelChoices.push({
+      value: `lmStudio:${chatTarget.model}`,
+      label: `LM Studio · ${chatTarget.model}`,
+      target: chatTarget,
+    })
+  }
+  const modelChoiceValue = isLmStudio ? `lmStudio:${chatTarget.model}` : 'deepseek'
   const systemPrompt = useMemo(
     () =>
       isLmStudio
@@ -181,48 +220,50 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   )
 
   useEffect(() => {
-    if (chatTarget.provider !== 'lmStudio' || !lmStudioConfig.configured || streaming) {
+    if (chatTarget.provider !== 'lmStudio' || streaming) {
       return
     }
+    const profile =
+      getLmStudioModelProfile(lmStudioConfig, chatTarget.model) ??
+      (sessionId === null
+        ? (getLmStudioModelProfile(lmStudioConfig, lmStudioConfig.model) ??
+          lmStudioConfig.models[0])
+        : undefined)
     if (
-      sessionId === null &&
-      (chatTarget.model !== lmStudioConfig.model ||
-        chatTarget.contextWindow !== lmStudioConfig.contextWindow ||
-        Boolean(chatTarget.supportsImages) !== lmStudioConfig.supportsImages)
-    ) {
-      selectChatTarget(null, {
-        provider: 'lmStudio',
-        model: lmStudioConfig.model,
-        contextWindow: lmStudioConfig.contextWindow,
-        supportsImages: lmStudioConfig.supportsImages,
-      })
-    } else if (
-      sessionId !== null &&
-      chatTarget.model === lmStudioConfig.model &&
-      Boolean(chatTarget.supportsImages) !== lmStudioConfig.supportsImages
+      profile &&
+      (chatTarget.model !== profile.model ||
+        chatTarget.contextWindow !== profile.contextWindow ||
+        Boolean(chatTarget.supportsImages) !== profile.supportsImages)
     ) {
       selectChatTarget(sessionId, {
-        ...chatTarget,
-        supportsImages: lmStudioConfig.supportsImages,
+        provider: 'lmStudio',
+        model: profile.model,
+        contextWindow: profile.contextWindow,
+        supportsImages: profile.supportsImages,
       })
     }
   }, [chatTarget, lmStudioConfig, sessionId, streaming])
 
-  const changeChatTarget = (provider: 'deepseek' | 'lmStudio') => {
-    if (streaming || importingHistory) {
-      return
-    }
-    if (provider === 'deepseek') {
-      selectChatTarget(sessionId, DEFAULT_DEEPSEEK_TARGET)
-      return
-    }
-    if (!lmStudioConfig.configured) {
+  const changeChatTarget = (value: string) => {
+    if (value === 'lmStudio:configure') {
       showToast({ key: 'lmStudioNotConfigured', type: 'error' })
       openSettings('chat', 'conversation')
       return
     }
-    if (attachments.length > 0) {
-      if (!lmStudioConfig.supportsImages) {
+    const choice = modelChoices.find((item) => item.value === value)
+    if (!choice || streaming || importingHistory) {
+      return
+    }
+    if (
+      choice.target.provider === 'lmStudio' &&
+      !getLmStudioModelProfile(lmStudioConfig, choice.target.model)
+    ) {
+      showToast({ key: 'lmStudioModelNotConfigured', type: 'error' })
+      openSettings('chat', 'conversation')
+      return
+    }
+    if (choice.target.provider === 'lmStudio' && attachments.length > 0) {
+      if (!choice.target.supportsImages) {
         showToast({ key: 'lmStudioImagesUnsupported', type: 'error' })
         return
       }
@@ -232,12 +273,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         return
       }
     }
-    selectChatTarget(sessionId, {
-      provider: 'lmStudio',
-      model: lmStudioConfig.model,
-      contextWindow: lmStudioConfig.contextWindow,
-      supportsImages: lmStudioConfig.supportsImages,
-    })
+    selectChatTarget(sessionId, choice.target)
   }
 
   const acceptFiles = (files: File[]) => {
@@ -361,7 +397,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         voice.status === 'idle' &&
         draftReady &&
         (!isLmStudio ||
-          (lmStudioConfig.configured && (attachments.length === 0 || lmStudioSupportsImages)))
+          (Boolean(lmStudioProfile) && (attachments.length === 0 || lmStudioSupportsImages)))
       : !importingHistory &&
         !streaming &&
         voice.status === 'idle' &&
@@ -441,12 +477,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
-    if (
-      isLmStudio &&
-      (!lmStudioConfig.configured || (attachments.length > 0 && !lmStudioSupportsImages))
-    ) {
+    if (isLmStudio && (!lmStudioProfile || (attachments.length > 0 && !lmStudioSupportsImages))) {
       showToast({
-        key: !lmStudioConfig.configured ? 'lmStudioNotConfigured' : 'lmStudioImagesUnsupported',
+        key: !lmStudioProfile ? 'lmStudioModelNotConfigured' : 'lmStudioImagesUnsupported',
         type: 'error',
       })
       return
@@ -545,16 +578,10 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
               <Select
                 className={styles.modelSelect}
                 ariaLabel={t('chatModelSelector')}
-                value={chatTarget.provider}
+                value={modelChoiceValue}
                 disabled={streaming || importingHistory}
-                options={[
-                  { value: 'deepseek', label: 'DeepSeek' },
-                  {
-                    value: 'lmStudio',
-                    label: `LM Studio · ${chatTarget.provider === 'lmStudio' ? chatTarget.model : lmStudioConfig.model || t('chatModelLocal')}`,
-                  },
-                ]}
-                onChange={(provider) => changeChatTarget(provider as 'deepseek' | 'lmStudio')}
+                options={modelChoices.map(({ value, label }) => ({ value, label }))}
+                onChange={changeChatTarget}
               />
               {!isLmStudio ? (
                 <div className={styles.toggles}>

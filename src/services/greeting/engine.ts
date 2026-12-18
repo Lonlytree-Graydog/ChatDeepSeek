@@ -106,7 +106,7 @@ const greetingSourceAvailable = (context: GreetingContext) => {
   return isGreetingSourceAvailable(context.source, {
     apiKeyConfigured: useSettings.getState().apiKeyConfigured,
     lmStudioConfigured: config.configured,
-    lmStudioModel: config.model,
+    lmStudioModels: config.models.map((profile) => profile.model),
   })
 }
 
@@ -377,7 +377,7 @@ export const initGreeting = () => {
   unsubscribeLmStudio = useLmStudioConfig.subscribe((state, previous) => {
     if (
       state.config.configured !== previous.config.configured ||
-      state.config.model !== previous.config.model
+      state.config.models !== previous.config.models
     ) {
       syncGreeting()
     }

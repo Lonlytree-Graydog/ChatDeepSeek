@@ -184,7 +184,9 @@ const DEFAULT_LM_STUDIO_CONFIG = {
   model: '',
   contextWindow: 8192,
   supportsImages: false,
+  models: [],
 }
+const MAX_LM_STUDIO_MODELS = 32
 
 const normalizeLmStudioContextWindow = (value) => {
   const contextWindow = Number(value)
@@ -222,6 +224,42 @@ const normalizeLmStudioModel = (value) => {
     throw new LmStudioRequestError(400, 'Select a valid LM Studio model', 'invalid_lm_studio_model')
   }
   return model
+}
+
+const normalizeLmStudioModelProfiles = (value) => {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_LM_STUDIO_MODELS) {
+    throw new LmStudioRequestError(
+      400,
+      `Configure between 1 and ${MAX_LM_STUDIO_MODELS} LM Studio models`,
+      'invalid_lm_studio_models'
+    )
+  }
+  const models = []
+  const seen = new Set()
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new LmStudioRequestError(
+        400,
+        'Each LM Studio model must be configured separately',
+        'invalid_lm_studio_models'
+      )
+    }
+    const profile = {
+      model: normalizeLmStudioModel(item.model),
+      contextWindow: normalizeLmStudioContextWindow(item.contextWindow),
+      supportsImages: normalizeLmStudioImageSupport(item.supportsImages),
+    }
+    if (seen.has(profile.model)) {
+      throw new LmStudioRequestError(
+        400,
+        'Each LM Studio model can be configured only once',
+        'duplicate_lm_studio_model'
+      )
+    }
+    seen.add(profile.model)
+    models.push(profile)
+  }
+  return models
 }
 
 const normalizeLmStudioMaxTokens = (value) => {
@@ -265,21 +303,67 @@ const readLmStudioConfig = async () => {
   } catch {
     // 损坏的地址配置回退到默认本机地址。
   }
-  const model =
+  const models = []
+  const seen = new Set()
+  const storedModels = Array.isArray(stored.models) ? stored.models : []
+  for (const item of storedModels.slice(0, MAX_LM_STUDIO_MODELS)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      continue
+    }
+    try {
+      const contextWindow = Number(item.contextWindow)
+      const profile = {
+        model: normalizeLmStudioModel(item.model),
+        contextWindow:
+          Number.isSafeInteger(contextWindow) && contextWindow >= 1024 && contextWindow <= 2_000_000
+            ? contextWindow
+            : DEFAULT_LM_STUDIO_CONFIG.contextWindow,
+        supportsImages: item.supportsImages === true,
+      }
+      if (!seen.has(profile.model)) {
+        seen.add(profile.model)
+        models.push(profile)
+      }
+    } catch {
+      // 忽略单条损坏的模型配置，其余模型仍可继续使用。
+    }
+  }
+  if (models.length === 0) {
+    try {
+      const contextWindow = Number(stored.contextWindow)
+      const model = normalizeLmStudioModel(stored.model)
+      models.push({
+        model,
+        contextWindow:
+          Number.isSafeInteger(contextWindow) && contextWindow >= 1024 && contextWindow <= 2_000_000
+            ? contextWindow
+            : DEFAULT_LM_STUDIO_CONFIG.contextWindow,
+        supportsImages: stored.supportsImages === true,
+      })
+    } catch {
+      // 尚未配置模型或旧配置损坏时保持未配置状态。
+    }
+  }
+  const storedModel =
     typeof stored.model === 'string' && stored.model.trim().length <= 300 ? stored.model.trim() : ''
-  const contextWindow =
-    Number.isSafeInteger(Number(stored.contextWindow)) &&
-    Number(stored.contextWindow) >= 1024 &&
-    Number(stored.contextWindow) <= 2_000_000
-      ? Number(stored.contextWindow)
-      : DEFAULT_LM_STUDIO_CONFIG.contextWindow
-  const supportsImages = stored.supportsImages === true
-  return { baseUrl, model, contextWindow, supportsImages }
+  const defaultProfile = models.find((profile) => profile.model === storedModel) ??
+    models[0] ?? {
+      model: DEFAULT_LM_STUDIO_CONFIG.model,
+      contextWindow: DEFAULT_LM_STUDIO_CONFIG.contextWindow,
+      supportsImages: DEFAULT_LM_STUDIO_CONFIG.supportsImages,
+    }
+  return {
+    baseUrl,
+    model: defaultProfile.model,
+    contextWindow: defaultProfile.contextWindow,
+    supportsImages: defaultProfile.supportsImages,
+    models,
+  }
 }
 
 const publicLmStudioConfig = (config) => ({
   ...config,
-  configured: Boolean(config.model),
+  configured: config.models.length > 0,
 })
 
 const saveLmStudioConfig = async (config) => {
@@ -340,11 +424,33 @@ const handleLmStudioConfig = async (request, response, url) => {
       let body
       try {
         body = await readLmStudioJsonBody(request, MAX_JSON_BODY)
+        const baseUrl = normalizeLmStudioBaseUrl(body.baseUrl)
+        const models =
+          body.models === undefined
+            ? [
+                {
+                  model: normalizeLmStudioModel(body.model),
+                  contextWindow: normalizeLmStudioContextWindow(body.contextWindow),
+                  supportsImages: normalizeLmStudioImageSupport(body.supportsImages),
+                },
+              ]
+            : normalizeLmStudioModelProfiles(body.models)
+        const requestedDefault =
+          body.models === undefined ? models[0].model : normalizeLmStudioModel(body.model)
+        const defaultProfile = models.find((profile) => profile.model === requestedDefault) ?? null
+        if (!defaultProfile) {
+          throw new LmStudioRequestError(
+            400,
+            'The default LM Studio model must be included in the configured models',
+            'invalid_lm_studio_default_model'
+          )
+        }
         const config = {
-          baseUrl: normalizeLmStudioBaseUrl(body.baseUrl),
-          model: normalizeLmStudioModel(body.model),
-          contextWindow: normalizeLmStudioContextWindow(body.contextWindow),
-          supportsImages: normalizeLmStudioImageSupport(body.supportsImages),
+          baseUrl,
+          model: defaultProfile.model,
+          contextWindow: defaultProfile.contextWindow,
+          supportsImages: defaultProfile.supportsImages,
+          models,
         }
         await saveLmStudioConfig(config)
         sendJson(response, 200, publicLmStudioConfig(config))
@@ -519,15 +625,24 @@ const handleLmStudioChat = async (request, response) => {
   try {
     body = await readLmStudioJsonBody(request, MAX_CHAT_JSON_BODY)
     const config = await readLmStudioConfig()
-    if (!config.model) {
+    if (config.models.length === 0) {
       throw new LmStudioRequestError(
         400,
         'Configure LM Studio before starting a local chat',
         'lm_studio_not_configured'
       )
     }
+    const requestedModel = normalizeLmStudioModel(body.model)
+    const modelProfile = config.models.find((profile) => profile.model === requestedModel)
+    if (!modelProfile) {
+      throw new LmStudioRequestError(
+        400,
+        'Select a configured LM Studio model',
+        'lm_studio_model_not_configured'
+      )
+    }
     const messages = parseLmStudioMessages(body.messages)
-    if (!config.supportsImages && messages.some((message) => message.images?.length)) {
+    if (!modelProfile.supportsImages && messages.some((message) => message.images?.length)) {
       throw new LmStudioRequestError(
         400,
         'Image input is not enabled for the selected LM Studio model',
@@ -536,7 +651,7 @@ const handleLmStudioChat = async (request, response) => {
     }
     stream = await openLmStudioChat({
       baseUrl: config.baseUrl,
-      model: normalizeLmStudioModel(body.model),
+      model: requestedModel,
       messages,
       maxTokens: normalizeLmStudioMaxTokens(body.maxTokens),
       reasoningEffort: normalizeLmStudioReasoningEffort(body.reasoningEffort),

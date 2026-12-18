@@ -2,7 +2,12 @@ import { create } from 'zustand'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { CreateMessageRequest } from '../api/types.js'
-import { streamLmStudioChat, useLmStudioConfig, type LmStudioImageInput } from '../api/lmStudio.js'
+import {
+  getLmStudioModelProfile,
+  streamLmStudioChat,
+  useLmStudioConfig,
+  type LmStudioImageInput,
+} from '../api/lmStudio.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
   generateMedia,
@@ -361,6 +366,10 @@ const createReply = (target: ChatTarget): AssistantMessage => {
 
 const getSessionTarget = (session: Session): ChatTarget =>
   isChatTarget(session.chatTarget) ? session.chatTarget : DEFAULT_DEEPSEEK_TARGET
+
+const isConfiguredChatTarget = (target: ChatTarget) =>
+  target.provider !== 'lmStudio' ||
+  getLmStudioModelProfile(useLmStudioConfig.getState().config, target.model) !== undefined
 
 const rememberCurrentChatTarget = (target: ChatTarget) => {
   set({ newChatTarget: { ...target } })
@@ -750,7 +759,7 @@ export const selectChatTarget = (sessionId: string | null, target: ChatTarget): 
   if (
     get().importingHistory ||
     !isChatTarget(target) ||
-    (target.provider === 'lmStudio' && !useLmStudioConfig.getState().config.configured) ||
+    !isConfiguredChatTarget(target) ||
     (sessionId !== null && getStreamController(sessionId))
   ) {
     return false
@@ -938,8 +947,7 @@ export const sendMessage = (targetSessionId: string | null) => {
   if (
     !isChatTarget(target) ||
     (target.provider === 'lmStudio' &&
-      (!useLmStudioConfig.getState().config.configured ||
-        (files.length > 0 && !target.supportsImages)))
+      (!isConfiguredChatTarget(target) || (files.length > 0 && !target.supportsImages)))
   ) {
     return false
   }

@@ -8,18 +8,23 @@ const CHAT_URL = `${API_ORIGIN}/chat/lm-studio/chat`
 
 export const DEFAULT_LM_STUDIO_BASE_URL = 'http://127.0.0.1:1234/v1'
 export const DEFAULT_LM_STUDIO_CONTEXT_WINDOW = 8192
+export const MAX_LM_STUDIO_MODELS = 32
 
-export type LmStudioConfig = {
-  baseUrl: string
+export type LmStudioModelProfile = {
   model: string
   contextWindow: number
   supportsImages: boolean
+}
+
+export type LmStudioConfig = LmStudioModelProfile & {
+  baseUrl: string
+  models: LmStudioModelProfile[]
   configured: boolean
 }
 
 export type LmStudioConfigInput = Pick<
   LmStudioConfig,
-  'baseUrl' | 'model' | 'contextWindow' | 'supportsImages'
+  'baseUrl' | 'model' | 'contextWindow' | 'supportsImages' | 'models'
 >
 
 const DEFAULT_CONFIG: LmStudioConfig = {
@@ -27,7 +32,28 @@ const DEFAULT_CONFIG: LmStudioConfig = {
   model: '',
   contextWindow: DEFAULT_LM_STUDIO_CONTEXT_WINDOW,
   supportsImages: false,
+  models: [],
   configured: false,
+}
+
+const readModelProfile = (value: unknown): LmStudioModelProfile | null => {
+  if (
+    typeof value !== 'object' ||
+    value === null ||
+    !('model' in value) ||
+    typeof value.model !== 'string' ||
+    !('contextWindow' in value) ||
+    !Number.isSafeInteger(value.contextWindow) ||
+    !('supportsImages' in value) ||
+    typeof value.supportsImages !== 'boolean'
+  ) {
+    return null
+  }
+  return {
+    model: value.model,
+    contextWindow: value.contextWindow as number,
+    supportsImages: value.supportsImages,
+  }
 }
 
 const readConfig = (value: unknown): LmStudioConfig => {
@@ -42,19 +68,43 @@ const readConfig = (value: unknown): LmStudioConfig => {
     !Number.isSafeInteger(value.contextWindow) ||
     !('supportsImages' in value) ||
     typeof value.supportsImages !== 'boolean' ||
+    !('models' in value) ||
+    !Array.isArray(value.models) ||
     !('configured' in value) ||
     typeof value.configured !== 'boolean'
   ) {
     throw new ApiError('protocol', 'Invalid LM Studio settings')
+  }
+  const models: LmStudioModelProfile[] = []
+  const seenModels = new Set<string>()
+  for (const item of value.models) {
+    const profile = readModelProfile(item)
+    if (
+      !profile ||
+      !profile.model.trim() ||
+      profile.model.length > 300 ||
+      profile.contextWindow < 1024 ||
+      profile.contextWindow > 2_000_000 ||
+      seenModels.has(profile.model) ||
+      models.length >= MAX_LM_STUDIO_MODELS
+    ) {
+      throw new ApiError('protocol', 'Invalid LM Studio settings')
+    }
+    seenModels.add(profile.model)
+    models.push(profile)
   }
   return {
     baseUrl: value.baseUrl,
     model: value.model,
     contextWindow: value.contextWindow as number,
     supportsImages: value.supportsImages,
+    models,
     configured: value.configured,
   }
 }
+
+export const getLmStudioModelProfile = (config: LmStudioConfig, model: string) =>
+  config.models.find((profile) => profile.model === model)
 
 export const getLmStudioConfig = async (signal?: AbortSignal): Promise<LmStudioConfig> => {
   const response = await request(CONFIG_URL, { signal })
@@ -235,15 +285,22 @@ type LmStudioConfigState = {
   config: LmStudioConfig
   loaded: boolean
   loading: boolean
+  connection: 'checking' | 'connected' | 'disconnected'
 }
 
 export const useLmStudioConfig = create<LmStudioConfigState>(() => ({
   config: DEFAULT_CONFIG,
   loaded: false,
   loading: false,
+  connection: 'disconnected',
 }))
 
 let configRequest: Promise<LmStudioConfig> | null = null
+let connectionRequest: {
+  key: string
+  controller: AbortController
+  promise: Promise<boolean>
+} | null = null
 
 export const loadLmStudioConfig = async () => {
   if (configRequest) {
@@ -252,7 +309,12 @@ export const loadLmStudioConfig = async () => {
   useLmStudioConfig.setState({ loading: true })
   configRequest = getLmStudioConfig()
     .then((config) => {
-      useLmStudioConfig.setState({ config, loaded: true, loading: false })
+      useLmStudioConfig.setState({
+        config,
+        loaded: true,
+        loading: false,
+        connection: config.configured ? 'checking' : 'disconnected',
+      })
       return config
     })
     .catch((error) => {
@@ -267,6 +329,56 @@ export const loadLmStudioConfig = async () => {
 
 export const storeLmStudioConfig = async (input: LmStudioConfigInput) => {
   const config = await saveLmStudioConfig(input)
-  useLmStudioConfig.setState({ config, loaded: true, loading: false })
+  useLmStudioConfig.setState({
+    config,
+    loaded: true,
+    loading: false,
+    connection: config.configured ? 'checking' : 'disconnected',
+  })
   return config
+}
+
+export const checkLmStudioConnection = async (
+  config = useLmStudioConfig.getState().config
+): Promise<boolean> => {
+  if (!config.configured) {
+    connectionRequest?.controller.abort()
+    connectionRequest = null
+    useLmStudioConfig.setState({ connection: 'disconnected' })
+    return false
+  }
+  const key = config.baseUrl
+  if (connectionRequest?.key === key) {
+    return connectionRequest.promise
+  }
+  connectionRequest?.controller.abort()
+  const controller = new AbortController()
+  useLmStudioConfig.setState({ connection: 'checking' })
+  const request = {
+    key,
+    controller,
+    promise: Promise.resolve(false),
+  }
+  request.promise = listLmStudioModels(config.baseUrl, controller.signal)
+    .then(() => {
+      if (connectionRequest !== request) {
+        return false
+      }
+      useLmStudioConfig.setState({ connection: 'connected' })
+      return true
+    })
+    .catch(() => {
+      if (connectionRequest !== request) {
+        return false
+      }
+      useLmStudioConfig.setState({ connection: 'disconnected' })
+      return false
+    })
+    .finally(() => {
+      if (connectionRequest === request) {
+        connectionRequest = null
+      }
+    })
+  connectionRequest = request
+  return request.promise
 }

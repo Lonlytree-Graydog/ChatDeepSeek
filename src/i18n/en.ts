@@ -237,14 +237,25 @@ export const en = {
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
   lmStudioNotConfigured: 'Connect LM Studio in Settings first',
-  lmStudioSettingsTitle: 'LM Studio local model',
+  lmStudioModelNotConfigured:
+    'The selected local model is no longer configured. Choose another model.',
+  lmStudioSettingsTitle: 'LM Studio local models',
   lmStudioSettingsDescription:
-    'Connect to the OpenAI-compatible service on this computer. Send plain text, or enable PNG/JPEG input for a model with working vision support. DeepSeek thinking, tools, and attachment IDs are never sent to LM Studio.',
+    'Connect to the OpenAI-compatible service on this computer, then configure and switch between multiple local models. Send plain text, or enable PNG/JPEG input for models with working vision support. DeepSeek thinking, tools, and attachment IDs are never sent to LM Studio.',
   lmStudioServerAddress: 'Server address',
   lmStudioServerAddressHint:
     'Only localhost, 127.0.0.1, or ::1 is supported, for example http://127.0.0.1:1234/v1.',
   lmStudioModel: 'Model',
   lmStudioModelPlaceholder: 'Enter a model ID, or load the LM Studio model list first',
+  lmStudioModels: 'Local models',
+  lmStudioModelsHint: 'Configure 1–{max} models, with separate context windows and image support',
+  lmStudioModelIndex: 'Model {index}',
+  lmStudioRemoveModel: 'Remove this model',
+  lmStudioSupportsImagesForModel: 'Model {model} accepts image input',
+  lmStudioAddModel: 'Add model',
+  lmStudioConfiguredModelCount: '{count} models configured',
+  lmStudioModelsInvalid:
+    'Each model ID must be unique and non-empty, with a whole-number context window from 1024 to 2000000.',
   lmStudioContextWindow: 'Context window',
   lmStudioContextWindowHint:
     'Enter the model’s actual context capacity for usage indicators and local history compaction.',
@@ -265,11 +276,12 @@ export const en = {
   lmStudioSettingsLoadFailed: 'Could not load the LM Studio settings',
   lmStudioSettingsRequestFailed: 'LM Studio connection failed: {message}',
   lmStudioSummaryContext: 'LM Studio · {context} context',
-  lmStudioEditConnection: 'Edit LM Studio connection',
+  lmStudioConnected: 'Connected',
+  lmStudioEditConnection: 'Edit LM Studio connection and models',
   lmStudioNotConnected: 'LM Studio is not connected',
   lmStudioOpeningSettings: 'Loading...',
   lmStudioConfigureConnection: 'Configure connection',
-  lmStudioConfigureTitle: 'LM Studio connection',
+  lmStudioConfigureTitle: 'LM Studio connection and models',
   lmStudioTextOnlyHint:
     'Images go only from this computer to LM Studio: at most 4 images, 8 MB each, and 10 MB total per request. DeepSeek search and file services are not called.',
   settingsChatTabConversation: 'Chat & model',
@@ -332,7 +344,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Text chat can be switched manually between DeepSeek and a local LM Studio server. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG images. It does not receive general documents, search tools, or DeepSeek attachment IDs. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
+    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. LM Studio can hold multiple configured models with separate context windows and image support, and the composer menu switches directly between DeepSeek and each local model. The dot beside the LM Studio title is green when the service is reachable and red when disconnected. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG images. It does not receive general documents, search tools, or DeepSeek attachment IDs. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
     'AI greetings, model-generated reply titles, and the global prompt are under Shared chat behavior: greetings follow the provider selected for new chats, using DeepSeek flash or the selected local LM Studio model, and are cached by time period; reply titles use the model that produced each answer; and the global prompt applies to later requests from both providers and counts toward context.',
