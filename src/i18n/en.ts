@@ -255,7 +255,12 @@ export const en = {
   lmStudioNoModels: 'LM Studio currently has no available models',
   lmStudioSettingsLoadFailed: 'Could not load the LM Studio settings',
   lmStudioSettingsRequestFailed: 'LM Studio connection failed: {message}',
-  lmStudioSettingsSaved: 'LM Studio connection saved',
+  lmStudioSummaryContext: 'LM Studio · {context} context',
+  lmStudioEditConnection: 'Edit LM Studio connection',
+  lmStudioNotConnected: 'LM Studio is not connected',
+  lmStudioOpeningSettings: 'Loading...',
+  lmStudioConfigureConnection: 'Configure connection',
+  lmStudioConfigureTitle: 'LM Studio connection',
   lmStudioTextOnlyHint:
     'Text only. Attachments are not uploaded, and DeepSeek search tools are not called.',
   settingsChatTabConversation: 'Chat & model',
