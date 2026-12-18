@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Widened the LM Studio connection and model configuration dialog so model settings and image-input guidance no longer overlap.
-- LM Studio settings now support up to 32 configured models, each with its own context window and image capability. The composer menu switches directly between DeepSeek and every configured local model while preserving the selected model for new chats.
+- LM Studio settings now support up to 32 configured models, each with its own context window and image capability. Loading the model list automatically adds every discovered model; the composer menu switches directly between DeepSeek and each local model while preserving the selected model for new chats.
 - Added a live status dot beside the LM Studio settings title: green when the configured service is reachable and red when it is disconnected.
 - Fixed startup opening the Settings dialog when no DeepSeek API Key was configured, even though a local LM Studio text model was ready to use.
 - DeepSeek's DeepThink and smart-search controls now use compact icon-only buttons at every viewport width while retaining their tooltips and accessible labels.

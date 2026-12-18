@@ -14,6 +14,10 @@ import {
   type LmStudioModelProfile,
 } from '../../services/api/lmStudio.js'
 import { formatTokenCount } from '../../services/chat/context.js'
+import {
+  mergeDiscoveredLmStudioModels,
+  type LmStudioProfileDraft,
+} from '../../services/chat/lmStudioProfiles.js'
 import { Button } from '../base/Button.js'
 import { IconChevronDownOutline14, IconEditOutline16, IconTrashOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
@@ -28,25 +32,19 @@ type Status = {
   params?: Record<string, string | number>
 } | null
 
-type ModelProfileDraft = {
-  model: string
-  contextWindow: string
-  supportsImages: boolean
-}
-
-const blankProfile = (): ModelProfileDraft => ({
+const blankProfile = (): LmStudioProfileDraft => ({
   model: '',
   contextWindow: String(DEFAULT_LM_STUDIO_CONTEXT_WINDOW),
   supportsImages: false,
 })
 
-const toDraft = (profile: LmStudioModelProfile): ModelProfileDraft => ({
+const toDraft = (profile: LmStudioModelProfile): LmStudioProfileDraft => ({
   model: profile.model,
   contextWindow: String(profile.contextWindow),
   supportsImages: profile.supportsImages,
 })
 
-const getDraftProfiles = (config: LmStudioConfig): ModelProfileDraft[] => {
+const getDraftProfiles = (config: LmStudioConfig): LmStudioProfileDraft[] => {
   if (config.models.length > 0) {
     return config.models.map(toDraft)
   }
@@ -62,7 +60,7 @@ const getDraftProfiles = (config: LmStudioConfig): ModelProfileDraft[] => {
   return [blankProfile()]
 }
 
-const normalizeDrafts = (profiles: ModelProfileDraft[]): LmStudioModelProfile[] =>
+const normalizeDrafts = (profiles: LmStudioProfileDraft[]): LmStudioModelProfile[] =>
   profiles.map((profile) => ({
     model: profile.model.trim(),
     contextWindow: Number(profile.contextWindow),
@@ -83,7 +81,7 @@ export const LmStudioSettings = ({
   const [editing, setEditing] = useState(false)
   const [opening, setOpening] = useState(false)
   const [baseUrl, setBaseUrl] = useState(config.baseUrl)
-  const [profiles, setProfiles] = useState<ModelProfileDraft[]>(getDraftProfiles(config))
+  const [profiles, setProfiles] = useState<LmStudioProfileDraft[]>(getDraftProfiles(config))
   const [availableModels, setAvailableModels] = useState<string[]>([])
   const [visionModels, setVisionModels] = useState<string[]>([])
   const [busy, setBusy] = useState<'models' | 'save' | null>(null)
@@ -160,23 +158,15 @@ export const LmStudioSettings = ({
       )
       setAvailableModels(available)
       setVisionModels(availableVision)
-      setProfiles((current) => {
-        const next = current.map((profile) => {
-          const model = profile.model.trim()
-          return available.includes(model)
-            ? { ...profile, supportsImages: availableVision.includes(model) }
-            : profile
+      setProfiles((current) =>
+        mergeDiscoveredLmStudioModels({
+          profiles: current,
+          availableModels: available,
+          visionModels: availableVision,
+          defaultContextWindow: DEFAULT_LM_STUDIO_CONTEXT_WINDOW,
+          maxModels: MAX_LM_STUDIO_MODELS,
         })
-        if (next.every((profile) => !profile.model.trim()) && available.length > 0) {
-          const first = available[0]
-          next[0] = {
-            ...next[0],
-            model: first,
-            supportsImages: availableVision.includes(first),
-          }
-        }
-        return next
-      })
+      )
       setStatus({
         tone: available.length > 0 ? 'ready' : 'error',
         key: available.length > 0 ? 'lmStudioModelsFound' : 'lmStudioNoModels',
@@ -189,7 +179,7 @@ export const LmStudioSettings = ({
     }
   }
 
-  const updateProfile = (index: number, patch: Partial<ModelProfileDraft>) => {
+  const updateProfile = (index: number, patch: Partial<LmStudioProfileDraft>) => {
     setProfiles((current) =>
       current.map((profile, profileIndex) =>
         profileIndex === index ? { ...profile, ...patch } : profile
