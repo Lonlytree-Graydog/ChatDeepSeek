@@ -344,9 +344,15 @@ export const en = {
   helpQuickStartTitle: 'Getting started',
   helpQuickStartBody:
     'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
-  helpApiTitle: 'API and model settings',
-  helpApiBody:
-    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. LM Studio can hold multiple configured models with separate context windows and image support, and the composer menu switches directly between DeepSeek and each local model. The dot beside the LM Studio title is green when the service is reachable and red when disconnected. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG images. It does not receive general documents, search tools, or DeepSeek attachment IDs. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
+  helpTextModelsTitle: 'Choosing a text model',
+  helpTextModelsBody:
+    'Configure DeepSeek and LM Studio under Models & chat → Chat & model. The model menu below the composer decides which model handles the next message: DeepSeek requires an API Key, while LM Studio uses the local service on this computer. Each conversation remembers its own selection, new conversations keep the last selection, and a failed request never switches providers automatically.',
+  helpLmStudioTitle: 'Local models with LM Studio',
+  helpLmStudioBody:
+    'Enter the local address in LM Studio settings and load the model list. Discovered models are added automatically. Each model has its own context window and image-input setting, and the composer menu lists every configured model. The dot beside the title shows actual reachability: green means the service is reachable, while red means it is disconnected or the check failed. LM Studio never receives general documents, search tools, or DeepSeek attachment IDs; images stay with the local service.',
+  helpModelServicesTitle: 'Speech and media models',
+  helpModelServicesBody:
+    'Speech recognition and media generation use their own providers. The text-model choice controls conversational answers and does not change the model used for speech or image, audio, and video generation. Speech recognition can use DeepSeek, an OpenAI-compatible cloud API, or local CapsWriter; media generation uses the providers configured under Media generation. API Keys stay only in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
     'AI greetings, model-generated reply titles, and the global prompt are under Shared chat behavior: greetings follow the provider selected for new chats, using DeepSeek flash or the selected local LM Studio model, and are cached by time period; reply titles use the model that produced each answer; and the global prompt applies to later requests from both providers and counts toward context.',

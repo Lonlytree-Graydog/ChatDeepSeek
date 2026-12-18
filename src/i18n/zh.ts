@@ -322,9 +322,15 @@ export const zh = {
   helpQuickStartTitle: '快速开始',
   helpQuickStartBody:
     '输入框底部可切换对话、生成图片、音频和视频，语音按钮在四种模式下可用；语音识别和媒体厂商位于“模型与对话”的不同分类。上下文圆环达到 80% 时自动压缩较早对话。',
-  helpApiTitle: 'API 与模型配置',
-  helpApiBody:
-    '“模型与对话”分为对话与模型、语音识别和媒体生成。LM Studio 可配置多个模型，并分别设置上下文窗口和图片能力；输入框菜单可直接在 DeepSeek 和各本地模型之间切换。LM Studio 标题旁的圆点会在服务可访问时显示绿色，未连接时显示红色。LM Studio 支持纯文本，并可在模型支持视觉输入时发送 PNG/JPEG 图片，不接收通用文档、搜索工具或 DeepSeek 附件 ID。语音识别支持 DeepSeek、OpenAI 兼容云端 API 和 CapsWriter 本机；API Key 仅保存在本地后端。',
+  helpTextModelsTitle: '文本模型怎么选',
+  helpTextModelsBody:
+    '在“模型与对话 → 对话与模型”中配置 DeepSeek 和 LM Studio。输入框底部的模型菜单决定下一条消息使用哪个模型：DeepSeek 需要 API Key，LM Studio 使用本机服务。每个会话会记住自己的选择，新对话沿用上次选择；请求失败时不会自动切换供应商。',
+  helpLmStudioTitle: 'LM Studio 本地模型',
+  helpLmStudioBody:
+    '在 LM Studio 设置中填写本机地址并读取模型，读取到的模型会自动加入配置列表。每个模型可单独设置上下文窗口和图片输入能力，输入框菜单会列出全部已配置模型。标题旁的圆点显示实际连接状态：绿色表示服务可访问，红色表示未连接或探测失败。LM Studio 不接收通用文档、搜索工具或 DeepSeek 附件 ID，图片只通过本机服务处理。',
+  helpModelServicesTitle: '语音与媒体模型',
+  helpModelServicesBody:
+    '语音识别和媒体生成使用各自的提供商，由文本模型选择决定的是对话回答，不会改变语音或图片、音频、视频生成所用的模型。语音识别可使用 DeepSeek、OpenAI 兼容云端 API 或本机 CapsWriter；媒体生成使用“媒体生成”中配置的提供商。API Key 只保存在本地后端。',
   helpPersonalizationTitle: '模型辅助与全局提示词',
   helpPersonalizationBody:
     'AI 问候语、模型生成回复标题和全局提示词都位于“通用对话行为”：问候语按当前新对话选择的供应商生成，DeepSeek 使用 flash、LM Studio 使用所选本地模型，并按四个时段缓存；回复标题使用产生该回答的模型；全局提示词同时作用于两边的后续文本请求并计入上下文。',
