@@ -177,7 +177,12 @@ const readEvent = (eventName: string, data: string): LmStudioStreamEvent | null 
 }
 
 export async function* streamLmStudioChat(
-  input: { model: string; messages: LmStudioChatMessage[]; maxTokens?: number },
+  input: {
+    model: string
+    messages: LmStudioChatMessage[]
+    maxTokens?: number
+    reasoningEffort?: 'none' | 'minimal' | 'low' | 'medium' | 'high'
+  },
   signal: AbortSignal
 ): AsyncGenerator<LmStudioStreamEvent> {
   const response = await request(CHAT_URL, {

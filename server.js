@@ -221,6 +221,20 @@ const normalizeLmStudioMaxTokens = (value) => {
   return maxTokens
 }
 
+const normalizeLmStudioReasoningEffort = (value) => {
+  if (value === undefined) {
+    return undefined
+  }
+  if (!['none', 'minimal', 'low', 'medium', 'high'].includes(value)) {
+    throw new LmStudioRequestError(
+      400,
+      'Invalid LM Studio reasoning effort',
+      'invalid_lm_studio_reasoning_effort'
+    )
+  }
+  return value
+}
+
 const readLmStudioConfig = async () => {
   const config = await readStoredConfig()
   const stored =
@@ -416,6 +430,7 @@ const handleLmStudioChat = async (request, response) => {
       model: normalizeLmStudioModel(body.model),
       messages: parseLmStudioMessages(body.messages),
       maxTokens: normalizeLmStudioMaxTokens(body.maxTokens),
+      reasoningEffort: normalizeLmStudioReasoningEffort(body.reasoningEffort),
       signal: controller.signal,
     })
   } catch (error) {

@@ -9,7 +9,7 @@ import {
 } from './lmStudioTitleCore.js'
 
 const TITLE_TIMEOUT = 30_000
-const TITLE_MAX_TOKENS = 256
+const TITLE_MAX_TOKENS = 128
 const CONVERSATION_SYSTEM_PROMPT = `You name conversations from the supplied JSON.
 Return only one concise title based on the conversation content.
 Use the main language of the user. Prefer 2 to 24 Chinese characters or 2 to 8 English words.
@@ -62,6 +62,7 @@ const requestShortTitle = async ({
       {
         model,
         maxTokens: TITLE_MAX_TOKENS,
+        reasoningEffort: 'none',
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: input },

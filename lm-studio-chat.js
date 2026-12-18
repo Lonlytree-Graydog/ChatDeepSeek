@@ -430,7 +430,14 @@ const consumeEvent = (event) => {
   return output
 }
 
-export const openLmStudioChat = async ({ baseUrl, model, messages, maxTokens, signal }) => {
+export const openLmStudioChat = async ({
+  baseUrl,
+  model,
+  messages,
+  maxTokens,
+  reasoningEffort,
+  signal,
+}) => {
   const normalized = normalizeLmStudioBaseUrl(baseUrl)
   if (typeof model !== 'string' || !model.trim()) {
     throw new LmStudioRequestError(
@@ -453,6 +460,7 @@ export const openLmStudioChat = async ({ baseUrl, model, messages, maxTokens, si
         stream: true,
         stream_options: { include_usage: true },
         ...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),
+        ...(reasoningEffort === undefined ? {} : { reasoning_effort: reasoningEffort }),
       }),
     },
     signal,

@@ -152,6 +152,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     body: JSON.stringify({
       model: 'local-text-model',
       maxTokens: 64,
+      reasoningEffort: 'none',
       messages: [
         { role: 'system', content: 'You are a helpful assistant.' },
         { role: 'user', content: '你好' },
@@ -181,10 +182,12 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     'max_tokens',
     'messages',
     'model',
+    'reasoning_effort',
     'stream',
     'stream_options',
   ])
   assert.equal(chatBody.max_tokens, 64)
+  assert.equal(chatBody.reasoning_effort, 'none')
   assert.equal(chatBody.stream, true)
   assert.deepEqual(chatBody.stream_options, { include_usage: true })
   assert.equal(
