@@ -347,6 +347,9 @@ const ChatSettingsWorkspace = ({
           </div>
           <ApiKeyField editor={apiKeyEditor} />
           {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+          <AiGreetingSetting />
+          <ModelReplyFileNameSetting />
+          <DocumentParseModeSetting />
         </section>
         <LmStudioSettings />
         <section
@@ -361,10 +364,7 @@ const ChatSettingsWorkspace = ({
               {t('settingsConversationBehaviorDescription')}
             </p>
           </div>
-          <AiGreetingSetting />
-          <ModelReplyFileNameSetting />
           <GlobalChatPromptSetting />
-          <DocumentParseModeSetting />
           <LocationSetting />
         </section>
       </div>

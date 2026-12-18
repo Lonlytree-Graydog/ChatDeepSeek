@@ -215,8 +215,9 @@ export const zh = {
   settingsShortcutNewLine: '在输入框中换行',
   settingsShortcutDismiss: '关闭图片预览或允许 Esc 退出的弹窗',
   shortcutModeSwitched: '已切换到{mode}',
-  settingsTextChatTitle: '文本对话',
-  settingsTextChatDescription: '连接文本对话使用的 DeepSeek API。API Key 仅保存在本地后端。',
+  settingsTextChatTitle: 'DeepSeek 文本对话',
+  settingsTextChatDescription:
+    '连接 DeepSeek API，并管理仅由 DeepSeek 使用的问候语、回复标题和附件解析。API Key 仅保存在本地后端。',
   chatModelSelector: '对话模型',
   chatModelLocal: '本地模型',
   lmStudioThinkingUnsupported: 'LM Studio 纯文本模式暂不支持深度思考',
@@ -257,9 +258,9 @@ export const zh = {
   settingsChatTabMediaLoading: '正在读取…',
   settingsChatTabMediaCount: '{count} 个提供方',
   settingsChatTabMediaEmpty: '尚未配置',
-  settingsConversationBehaviorTitle: '对话行为',
+  settingsConversationBehaviorTitle: '通用对话行为',
   settingsConversationBehaviorDescription:
-    '控制问候语、回复文件、全局提示词、文档解析和位置上下文。',
+    '控制适用于 DeepSeek 和 LM Studio 的全局提示词与位置上下文。',
   contextUsageTitle: '上下文用量',
   contextUsageTooltip: '上下文 {percent}% · 约 {used} / {total} token。点击查看详情',
   contextUsageCompacting: '正在压缩较早对话 · 当前约 {percent}%',
@@ -305,7 +306,7 @@ export const zh = {
     '“模型与对话”分为对话与模型、语音识别和媒体生成。文本对话可手动选择 DeepSeek 或 LM Studio 本机；LM Studio 首版仅支持纯文本，不接收附件、搜索工具或 DeepSeek 思考信息。语音识别支持 DeepSeek、OpenAI 兼容云端 API 和 CapsWriter 本机；API Key 仅保存在本地后端。',
   helpPersonalizationTitle: '模型辅助与全局提示词',
   helpPersonalizationBody:
-    '三项都位于“模型与对话 → 对话与模型 → 对话行为”。AI 问候语按时段缓存；回复标题默认关闭，二者手动刷新或启用会产生额外用量；全局提示词作用于后续文本请求并计入上下文。',
+    'AI 问候语和模型生成回复标题位于“DeepSeek 文本对话”，只用于 DeepSeek；问候语按时段缓存，回复标题默认关闭，手动刷新或启用会产生额外用量。全局提示词位于“通用对话行为”，同时作用于 DeepSeek 和 LM Studio 的后续文本请求并计入上下文。',
   helpComfyUITitle: 'ComfyUI 配置',
   helpComfyUIBody:
     'ComfyUI 位于“模型与对话 → 媒体生成 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',

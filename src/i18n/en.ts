@@ -229,9 +229,9 @@ export const en = {
   settingsShortcutNewLine: 'Insert a line break in the composer',
   settingsShortcutDismiss: 'Close image previews or dialogs that allow Esc',
   shortcutModeSwitched: 'Switched to {mode}',
-  settingsTextChatTitle: 'Text chat',
+  settingsTextChatTitle: 'DeepSeek text chat',
   settingsTextChatDescription:
-    'Connect the DeepSeek API used for text chat. The API Key stays in the local backend.',
+    'Connect the DeepSeek API and manage greetings, generated reply titles, and attachment parsing that are used only with DeepSeek. The API Key stays in the local backend.',
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
   lmStudioThinkingUnsupported: 'Deep thinking is not available in LM Studio text-only mode',
@@ -275,9 +275,9 @@ export const en = {
   settingsChatTabMediaLoading: 'Loading…',
   settingsChatTabMediaCount: '{count} providers',
   settingsChatTabMediaEmpty: 'Not configured',
-  settingsConversationBehaviorTitle: 'Conversation behavior',
+  settingsConversationBehaviorTitle: 'Shared chat behavior',
   settingsConversationBehaviorDescription:
-    'Control the greeting, reply files, global prompt, document parsing, and location context.',
+    'Control the global prompt and location context used by both DeepSeek and LM Studio.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',
@@ -326,7 +326,7 @@ export const en = {
     'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Text chat can be switched manually between DeepSeek and a local LM Studio server. The first LM Studio version supports plain text only and does not receive attachments, search tools, or DeepSeek thinking data. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'All three are under Models & chat → Chat & model → Conversation behavior. AI greetings are cached by time period; reply titles are off by default. Manual refreshes or enabling the title use extra API capacity. The global prompt applies to later text requests and counts toward context.',
+    'AI greetings and model-generated reply titles are under DeepSeek text chat and apply only to DeepSeek. Greetings are cached by time period, reply titles are off by default, and manual refreshes or enabling the title use extra API capacity. The global prompt is under Shared chat behavior and applies to later DeepSeek and LM Studio requests while counting toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
     'ComfyUI is under Models & chat → Media generation → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
