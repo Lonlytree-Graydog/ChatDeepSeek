@@ -37,6 +37,20 @@ export const isChatTarget = (value: unknown): value is ChatTarget => {
   )
 }
 
+export const decodeStoredChatTarget = (value: string | null): ChatTarget => {
+  if (!value) {
+    return { ...DEFAULT_DEEPSEEK_TARGET }
+  }
+  try {
+    const parsed: unknown = JSON.parse(value)
+    return isChatTarget(parsed) ? { ...parsed } : { ...DEFAULT_DEEPSEEK_TARGET }
+  } catch {
+    return { ...DEFAULT_DEEPSEEK_TARGET }
+  }
+}
+
+export const encodeChatTarget = (target: ChatTarget) => JSON.stringify(target)
+
 export const sameChatTarget = (left: ChatTarget, right: ChatTarget) =>
   left.provider === right.provider &&
   left.model === right.model &&

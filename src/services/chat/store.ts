@@ -51,6 +51,8 @@ import {
 import { composeChatSystemPrompt, composeLmStudioSystemPrompt } from './systemPrompt.js'
 import {
   DEFAULT_DEEPSEEK_TARGET,
+  decodeStoredChatTarget,
+  encodeChatTarget,
   getReplyTarget,
   isChatTarget,
   sameChatTarget,
@@ -75,6 +77,29 @@ const SAFETY_CHECK = { level: 'high' } as const
 const FILE_RETRY_LIMIT = 2
 /** 退避基数，第 n 次重试等待 2^n 倍；连续失败达到上限就放弃，把原始报错展示出来 */
 const FILE_RETRY_BASE_DELAY = 1000
+const CHAT_TARGET_PREFERENCE_KEY = 'chat-demo:chat-target'
+
+const readChatTargetPreference = () => {
+  if (typeof localStorage === 'undefined') {
+    return { ...DEFAULT_DEEPSEEK_TARGET }
+  }
+  try {
+    return decodeStoredChatTarget(localStorage.getItem(CHAT_TARGET_PREFERENCE_KEY))
+  } catch {
+    return { ...DEFAULT_DEEPSEEK_TARGET }
+  }
+}
+
+const rememberChatTarget = (target: ChatTarget) => {
+  if (typeof localStorage === 'undefined') {
+    return
+  }
+  try {
+    localStorage.setItem(CHAT_TARGET_PREFERENCE_KEY, encodeChatTarget(target))
+  } catch {
+    // 浏览器存储不可用时仍保留本次页面生命周期的选择。
+  }
+}
 
 /** 阅读链接始终开启，智能搜索开关控制是否另行声明搜索工具（含边想边搜）。 */
 const serverTools = (search: boolean): CreateMessageRequest['tools'] => {
@@ -121,7 +146,7 @@ export const useChatStore = create<ChatState>(() => ({
   sessionLoadErrors: {},
   sessionSaveErrors: {},
   activeId: null,
-  newChatTarget: DEFAULT_DEEPSEEK_TARGET,
+  newChatTarget: readChatTargetPreference(),
   streaming: {},
   compacting: {},
 }))
@@ -325,6 +350,11 @@ const createReply = (target: ChatTarget): AssistantMessage => {
 
 const getSessionTarget = (session: Session): ChatTarget =>
   isChatTarget(session.chatTarget) ? session.chatTarget : DEFAULT_DEEPSEEK_TARGET
+
+const rememberCurrentChatTarget = (target: ChatTarget) => {
+  set({ newChatTarget: { ...target } })
+  rememberChatTarget(target)
+}
 
 const appendLmStudioThinking = (
   reply: AssistantMessage,
@@ -565,7 +595,11 @@ export const initChat = (): Promise<void> => {
 
 /** 同一会话合并并发读取；切换只改变 activeId，旧请求不会把界面切回去。 */
 const ensureSessionLoaded = (id: string): Promise<void> => {
-  if (getSession(id)) {
+  const cached = getSession(id)
+  if (cached) {
+    if (get().activeId === id) {
+      rememberCurrentChatTarget(getSessionTarget(cached))
+    }
     return Promise.resolve()
   }
   const pending = sessionLoads.get(id)
@@ -594,6 +628,9 @@ const ensureSessionLoaded = (id: string): Promise<void> => {
       const session = sameSummary(settled, summary) ? settled : { ...settled, ...summary }
       touchSession(id)
       set((state) => ({ sessionCache: { ...state.sessionCache, [id]: session } }))
+      if (get().activeId === id) {
+        rememberCurrentChatTarget(getSessionTarget(session))
+      }
       if (session !== stored) {
         persist(id)
       }
@@ -675,7 +712,6 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
       sessionLoadErrors: {},
       sessionSaveErrors: {},
       activeId: null,
-      newChatTarget: DEFAULT_DEEPSEEK_TARGET,
     })
     return summaries.length
   } finally {
@@ -693,7 +729,7 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
 
 export const newChat = () => {
   if (!get().importingHistory) {
-    set({ activeId: null, newChatTarget: DEFAULT_DEEPSEEK_TARGET })
+    set({ activeId: null })
     trimSessionCache()
   }
 }
@@ -709,13 +745,14 @@ export const selectChatTarget = (sessionId: string | null, target: ChatTarget): 
     return false
   }
   if (sessionId === null) {
-    set({ newChatTarget: { ...target } })
+    rememberCurrentChatTarget(target)
     return true
   }
   const session = getSession(sessionId)
   if (!session) {
     return false
   }
+  rememberCurrentChatTarget(target)
   if (sameChatTarget(getSessionTarget(session), target)) {
     return true
   }
@@ -844,7 +881,6 @@ const removeSessionData = async (id: string): Promise<boolean> => {
         Object.entries(state.sessionSaveErrors).filter(([key]) => key !== id)
       ),
       activeId: state.activeId === id ? null : state.activeId,
-      newChatTarget: state.activeId === id ? DEFAULT_DEEPSEEK_TARGET : state.newChatTarget,
     }))
     return true
   } catch (error) {
