@@ -9,7 +9,7 @@ import {
 } from '../../services/api/lmStudio.js'
 import { formatTokenCount } from '../../services/chat/context.js'
 import { Button } from '../base/Button.js'
-import { IconEditOutline16 } from '../base/icons.js'
+import { IconChevronDownOutline14, IconEditOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
 import styles from './Settings.module.css'
@@ -20,7 +20,13 @@ type Status = {
   params?: Record<string, string | number>
 } | null
 
-export const LmStudioSettings = () => {
+export const LmStudioSettings = ({
+  expanded,
+  onToggle,
+}: {
+  expanded: boolean
+  onToggle: () => void
+}) => {
   const t = useTranslate()
   const config = useLmStudioConfig((state) => state.config)
   const loaded = useLmStudioConfig((state) => state.loaded)
@@ -129,56 +135,76 @@ export const LmStudioSettings = () => {
         className={`${styles.settingsGroup} ${styles.modelWorkspaceSubsection}`}
         aria-labelledby="settings-lm-studio-title"
       >
-        <div className={styles.settingsGroupHeader}>
-          <div className={styles.settingsGroupText}>
-            <h3 id="settings-lm-studio-title" className={styles.settingsGroupTitle}>
+        <button
+          type="button"
+          className={styles.settingsGroupToggle}
+          aria-expanded={expanded}
+          aria-controls="settings-lm-studio-content"
+          onClick={onToggle}
+        >
+          <span className={styles.settingsGroupText}>
+            <span id="settings-lm-studio-title" className={styles.settingsGroupTitle}>
               {t('lmStudioSettingsTitle')}
-            </h3>
-            <p className={styles.settingsGroupDescription}>{t('lmStudioSettingsDescription')}</p>
-          </div>
-          <div className={styles.settingsProviderBadge}>
+            </span>
+            <span className={styles.settingsGroupDescription}>
+              {t('lmStudioSettingsDescription')}
+            </span>
+          </span>
+          <span className={styles.settingsProviderBadge}>
             <span>{t('mediaProviderLabel')}</span>
             <strong>LM Studio</strong>
-          </div>
-        </div>
-        {loadError ? (
-          <div className={styles.error} role="alert">
-            {t(loadError)}
+          </span>
+          <span
+            className={`${styles.settingsCollapseIcon} ${
+              expanded ? styles.settingsCollapseIconOpen : ''
+            }`}
+            aria-hidden="true"
+          >
+            <IconChevronDownOutline14 />
+          </span>
+        </button>
+        {expanded ? (
+          <div id="settings-lm-studio-content" className={styles.settingsCollapsibleContent}>
+            {loadError ? (
+              <div className={styles.error} role="alert">
+                {t(loadError)}
+              </div>
+            ) : null}
+            {config.configured ? (
+              <div className={styles.lmStudioCurrent}>
+                <div className={styles.mediaProviderInfo}>
+                  <div className={styles.mediaProviderName}>{config.model}</div>
+                  <div className={styles.mediaProviderMeta}>
+                    {t('lmStudioSummaryContext', {
+                      context: formatTokenCount(config.contextWindow),
+                    })}
+                  </div>
+                  <div className={styles.mediaProviderUrl} title={config.baseUrl}>
+                    {config.baseUrl}
+                  </div>
+                </div>
+                <IconButton
+                  icon={<IconEditOutline16 />}
+                  tooltip={t('lmStudioEditConnection')}
+                  disabled={opening}
+                  onClick={() => void openEditor()}
+                />
+              </div>
+            ) : (
+              <div className={styles.lmStudioEmpty}>
+                <span>{t('lmStudioNotConnected')}</span>
+                <Button
+                  variant="outlined"
+                  size="m"
+                  disabled={opening}
+                  onClick={() => void openEditor()}
+                >
+                  {t(opening ? 'lmStudioOpeningSettings' : 'lmStudioConfigureConnection')}
+                </Button>
+              </div>
+            )}
           </div>
         ) : null}
-        {config.configured ? (
-          <div className={styles.lmStudioCurrent}>
-            <div className={styles.mediaProviderInfo}>
-              <div className={styles.mediaProviderName}>{config.model}</div>
-              <div className={styles.mediaProviderMeta}>
-                {t('lmStudioSummaryContext', {
-                  context: formatTokenCount(config.contextWindow),
-                })}
-              </div>
-              <div className={styles.mediaProviderUrl} title={config.baseUrl}>
-                {config.baseUrl}
-              </div>
-            </div>
-            <IconButton
-              icon={<IconEditOutline16 />}
-              tooltip={t('lmStudioEditConnection')}
-              disabled={opening}
-              onClick={() => void openEditor()}
-            />
-          </div>
-        ) : (
-          <div className={styles.lmStudioEmpty}>
-            <span>{t('lmStudioNotConnected')}</span>
-            <Button
-              variant="outlined"
-              size="m"
-              disabled={opening}
-              onClick={() => void openEditor()}
-            >
-              {t(opening ? 'lmStudioOpeningSettings' : 'lmStudioConfigureConnection')}
-            </Button>
-          </div>
-        )}
       </section>
 
       {editing ? (

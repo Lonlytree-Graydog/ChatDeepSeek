@@ -190,6 +190,54 @@
   padding: 0 0 6px;
 }
 
+.settingsGroupToggle {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: start;
+  gap: 12px;
+  padding: 4px 0 8px;
+  border: none;
+  border-radius: 12px;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover .settingsCollapseIcon {
+    background-color: var(--dsw-alias-interactive-bg-hover);
+    color: var(--dsw-alias-label-primary);
+  }
+
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--dsw-alias-button-primary-fill);
+  }
+}
+
+.settingsCollapseIcon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  margin-top: -3px;
+  border-radius: 50%;
+  color: var(--dsw-alias-label-tertiary);
+  transition:
+    color var(--ds-transition-duration) var(--ds-ease-in-out),
+    background-color var(--ds-transition-duration) var(--ds-ease-in-out),
+    transform var(--ds-transition-duration) var(--ds-ease-in-out);
+}
+
+.settingsCollapseIconOpen {
+  transform: rotate(180deg);
+}
+
+.settingsCollapsibleContent {
+  min-width: 0;
+}
+
 .lmStudioCurrent {
   display: flex;
   align-items: center;
@@ -2027,6 +2075,22 @@
     gap: 10px;
   }
 
+  .settingsGroupToggle {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .settingsGroupToggle > .settingsProviderBadge {
+    grid-row: 2;
+    grid-column: 1;
+    justify-self: start;
+  }
+
+  .settingsGroupToggle > .settingsCollapseIcon {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+
   .lmStudioModelRow {
     grid-template-columns: minmax(0, 1fr);
 
@@ -2091,6 +2155,10 @@
 @media (prefers-reduced-motion: reduce) {
   .greetingRefreshSpinning svg {
     animation: none;
+  }
+
+  .settingsCollapseIcon {
+    transition: none;
   }
 }
 

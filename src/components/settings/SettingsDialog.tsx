@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   IconContextOutline16,
+  IconChevronDownOutline14,
   IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
@@ -216,6 +217,15 @@ const ChatSettingsWorkspace = ({
   const mediaLoading = useMediaProviders((state) => state.loading)
   const workspaceRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([])
+  const [openGroups, setOpenGroups] = useState({
+    deepseek: false,
+    lmStudio: false,
+    shared: false,
+  })
+
+  const toggleGroup = (group: keyof typeof openGroups) => {
+    setOpenGroups((current) => ({ ...current, [group]: !current[group] }))
+  }
 
   const tabs: {
     value: ChatSettingsArea
@@ -333,39 +343,81 @@ const ChatSettingsWorkspace = ({
         className={styles.modelWorkspacePane}
       >
         <section className={styles.settingsGroup} aria-labelledby="settings-text-chat-title">
-          <div className={styles.settingsGroupHeader}>
-            <div className={styles.settingsGroupText}>
-              <h3 id="settings-text-chat-title" className={styles.settingsGroupTitle}>
+          <button
+            type="button"
+            className={styles.settingsGroupToggle}
+            aria-expanded={openGroups.deepseek}
+            aria-controls="settings-deepseek-content"
+            onClick={() => toggleGroup('deepseek')}
+          >
+            <span className={styles.settingsGroupText}>
+              <span id="settings-text-chat-title" className={styles.settingsGroupTitle}>
                 {t('settingsTextChatTitle')}
-              </h3>
-              <p className={styles.settingsGroupDescription}>{t('settingsTextChatDescription')}</p>
-            </div>
-            <div className={styles.settingsProviderBadge}>
+              </span>
+              <span className={styles.settingsGroupDescription}>
+                {t('settingsTextChatDescription')}
+              </span>
+            </span>
+            <span className={styles.settingsProviderBadge}>
               <span>{t('mediaProviderLabel')}</span>
               <strong>DeepSeek</strong>
+            </span>
+            <span
+              className={clsx(
+                styles.settingsCollapseIcon,
+                openGroups.deepseek && styles.settingsCollapseIconOpen
+              )}
+              aria-hidden="true"
+            >
+              <IconChevronDownOutline14 />
+            </span>
+          </button>
+          {openGroups.deepseek ? (
+            <div id="settings-deepseek-content" className={styles.settingsCollapsibleContent}>
+              <ApiKeyField editor={apiKeyEditor} />
+              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+              <AiGreetingSetting />
+              <ModelReplyFileNameSetting />
+              <DocumentParseModeSetting />
             </div>
-          </div>
-          <ApiKeyField editor={apiKeyEditor} />
-          {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
-          <AiGreetingSetting />
-          <ModelReplyFileNameSetting />
-          <DocumentParseModeSetting />
+          ) : null}
         </section>
-        <LmStudioSettings />
+        <LmStudioSettings expanded={openGroups.lmStudio} onToggle={() => toggleGroup('lmStudio')} />
         <section
           className={clsx(styles.settingsGroup, styles.modelWorkspaceSubsection)}
           aria-labelledby="settings-conversation-behavior-title"
         >
-          <div className={styles.modelWorkspaceSubsectionHeader}>
-            <h3 id="settings-conversation-behavior-title" className={styles.settingsGroupTitle}>
-              {t('settingsConversationBehaviorTitle')}
-            </h3>
-            <p className={styles.settingsGroupDescription}>
-              {t('settingsConversationBehaviorDescription')}
-            </p>
-          </div>
-          <GlobalChatPromptSetting />
-          <LocationSetting />
+          <button
+            type="button"
+            className={styles.settingsGroupToggle}
+            aria-expanded={openGroups.shared}
+            aria-controls="settings-shared-content"
+            onClick={() => toggleGroup('shared')}
+          >
+            <span className={styles.settingsGroupText}>
+              <span id="settings-conversation-behavior-title" className={styles.settingsGroupTitle}>
+                {t('settingsConversationBehaviorTitle')}
+              </span>
+              <span className={styles.settingsGroupDescription}>
+                {t('settingsConversationBehaviorDescription')}
+              </span>
+            </span>
+            <span
+              className={clsx(
+                styles.settingsCollapseIcon,
+                openGroups.shared && styles.settingsCollapseIconOpen
+              )}
+              aria-hidden="true"
+            >
+              <IconChevronDownOutline14 />
+            </span>
+          </button>
+          {openGroups.shared ? (
+            <div id="settings-shared-content" className={styles.settingsCollapsibleContent}>
+              <GlobalChatPromptSetting />
+              <LocationSetting />
+            </div>
+          ) : null}
         </section>
       </div>
       <div
