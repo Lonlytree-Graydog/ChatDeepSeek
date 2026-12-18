@@ -6,7 +6,10 @@
 
 ## 0.9.10 - 2026-12-18
 
-- Added a manual text-chat option for a local LM Studio OpenAI-compatible server. Settings can connect to a loopback address, load and select a model, configure its context window, keep each conversation’s selected provider and model, and optionally enable PNG/JPEG image input for vision models. The current provider/model selection is stored locally, carried into new conversations, and restored after restarting the app. LM Studio accepts bounded local images and recent image history without general documents, search tools, DeepSeek attachment IDs, or DeepSeek thinking fields, while responses stream final text plus any model-emitted reasoning and omit thinking when none is returned. An untitled LM Studio conversation receives a short local-model-generated title after its first completed answer without replacing a manual rename. Optional model-generated reply file titles now use the same provider and model that produced each answer, so LM Studio reply naming stays local; when both titles are needed, LM Studio receives one combined title request with reasoning disabled so the title output cannot be consumed by the model’s thinking budget. Provider fallback remains manual.
+- Added a manual text-chat connection to a local LM Studio OpenAI-compatible server, with configurable model and context window, streaming final text and optional model-emitted reasoning, and no automatic provider fallback. The currently selected provider and model are remembered across new conversations and app restarts.
+- Added opt-in PNG/JPEG input for LM Studio vision models. Images stay local, use per-image and per-request limits, can include a bounded recent-image history, and never use DeepSeek Files API or attachment IDs.
+- Added automatic titles for untitled LM Studio conversations and generalized model-generated Markdown reply titles so each title uses the provider that produced its answer. LM Studio combines both title requests when needed and disables reasoning for the short title request to support single-concurrency servers.
+- Reorganized model settings into independently collapsible DeepSeek, LM Studio, and shared conversation sections. LM Studio setup uses a dedicated configuration dialog, and unsupported DeepSeek-only controls are hidden instead of shown as disabled.
 
 ## 0.9.9 - 2026-12-17
 

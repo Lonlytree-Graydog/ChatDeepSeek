@@ -12,22 +12,6 @@ ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows �
 
 项目最初基于 [DeepSeek 官方聊天示例](https://deepseek-ai.github.io/chat-demo/)扩展，目前已经维护独立的桌面产品代码与发布历史。
 
-## 版本摘要
-
-### 0.9.9：快速修复
-
-- 按住说话快捷键支持任意单键和组合键，录制提示不会撑出设置界面。
-- 移除快捷键旁的恢复默认按钮，说明文字改为随当前绑定动态显示。
-- 移除模型分类和麦克风测试卡片的蓝色装饰边框。
-
-### 0.9.8：语音与设置更新
-
-- “模型与对话”重组为对话与模型、语音识别和媒体生成，减少长页面滚动。
-- 语音识别支持 DeepSeek、OpenAI 兼容云端 API 和 CapsWriter 本机服务；配置集中在独立弹窗，并可在设置中用麦克风测试。
-- 语音输入可用于对话、图片、音频和视频生成；新增可自定义的按住说话快捷键，默认使用空格，输入框中短按仍正常输入空格。
-- 设置与语音配置弹窗只能通过右上角关闭，避免点击遮罩或按 Esc 导致误关闭。
-- 快捷键说明移至“快捷键”页，帮助正文保持简洁并新增实时搜索。
-
 ## 快速开始
 
 无需从源码构建时，请打开 [GitHub 最新版本](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest)，下载 Windows 安装器。
@@ -50,7 +34,7 @@ pnpm build
 pnpm start
 ```
 
-产物位于 `dist/`，打开 http://127.0.0.1:3000 。`server.js` 负责托管构建产物、代理 `/api/*` 到 `api.deepseek.com`，并把 API Key 保存到 `.data/settings.json`。如果没有本地配置，可改用 `DEEPSEEK_API_KEY` 环境变量。
+产物位于 `dist/`，打开 http://127.0.0.1:3000 。`server.js` 负责托管构建产物、在本地处理 LM Studio 路由、把其余 DeepSeek `/api/*` 请求代理到 `api.deepseek.com`，并把 API Key 保存到 `.data/settings.json`。如果没有本地配置，可改用 `DEEPSEEK_API_KEY` 环境变量。
 
 ## Windows 桌面版
 
@@ -133,7 +117,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 
 ## 数据
 
-DeepSeek、语音兼容云端 API 和媒体厂商的密钥只由本地后端保存，不写入浏览器存储；DeepSeek Key 也可通过 `DEEPSEEK_API_KEY` 提供。其他设置保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。发送对话和上传附件会调用对应云服务；语音识别按所选方案发送到 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。
+DeepSeek、语音兼容云端 API 和媒体厂商的密钥只由本地后端保存，不写入浏览器存储；DeepSeek Key 也可通过 `DEEPSEEK_API_KEY` 提供。其他设置（包括当前 DeepSeek / LM Studio 模型选择）保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。只有发送 DeepSeek 请求时才上传附件；LM Studio 图片只会从本地后端发送到所配置的回环 LM Studio 服务，不使用 DeepSeek Files API。语音识别按所选方案发送到 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。
 
 已保存的 DeepSeek API Key 可在“模型与对话”中编辑或直接删除。删除只会移除本地后端保存的 Key，不会移除对话、媒体厂商密钥或其他设置，也不会修改 `DEEPSEEK_API_KEY` 环境变量回退。
 
@@ -168,7 +152,7 @@ DeepSeek、语音兼容云端 API 和媒体厂商的密钥只由本地后端保�
 
 [rspack.config.ts](rspack.config.ts) 默认使用同源 `/api` 前缀，并在开发时代理到 `http://127.0.0.1:3000`。
 
-聊天默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；语音识别按所选方案调用 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。请求使用搜索、链接阅读、标题和 `latest_reminder` 等扩展，接入服务需支持相应能力。附件实际支持的格式以服务端校验为准。
+DeepSeek 对话默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；LM Studio 对话使用其 OpenAI 兼容 `/v1/chat/completions` 流和可选图片内容，不接收 DeepSeek 工具、附件 ID 或思考签名。语音识别按所选方案调用 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。DeepSeek 请求使用搜索、链接阅读、标题和 `latest_reminder` 等扩展，接入服务需支持相应能力；DeepSeek 附件格式由服务端校验，LM Studio 首期只允许 PNG/JPEG 图片。
 
 ```text
 src/

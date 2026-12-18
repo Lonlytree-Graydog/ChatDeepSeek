@@ -12,22 +12,6 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
-## Release highlights
-
-### 0.9.9: quick fix
-
-- Hold-to-talk shortcuts accept any single key or modifier chord, and recorder feedback stays within the settings column.
-- The shortcut reset buttons were removed, and explanations now follow the current binding instead of naming a default.
-- Blue decorative outlines were removed from model categories and the microphone test card.
-
-### 0.9.8: speech and settings update
-
-- Models & chat is organized into Chat & model, Speech recognition, and Media generation areas to reduce long-page scrolling.
-- Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; configuration is grouped in a dedicated dialog with a built-in microphone test.
-- Voice input is available in chat, image, audio, and video generation. A customizable hold-to-talk shortcut defaults to Space while a short tap in the composer still inserts a normal space.
-- Settings and the speech configuration dialog close only from their top-right close button, preventing accidental dismissal through a backdrop or Escape.
-- Shortcut guidance now lives under Shortcuts, while Help keeps concise topics and adds live search.
-
 ## Quick start
 
 To install without building from source, open the [latest GitHub release](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest) and download the Windows installer.
@@ -50,7 +34,7 @@ pnpm build
 pnpm start
 ```
 
-The output is written to `dist/`. Open http://127.0.0.1:3000. `server.js` serves the built files, proxies `/api/*` to `api.deepseek.com`, and saves the API key in `.data/settings.json`. If no saved key exists, `DEEPSEEK_API_KEY` is used as a fallback environment variable.
+The output is written to `dist/`. Open http://127.0.0.1:3000. `server.js` serves the built files, handles LM Studio routes locally, proxies the remaining DeepSeek `/api/*` routes to `api.deepseek.com`, and saves the API key in `.data/settings.json`. If no saved key exists, `DEEPSEEK_API_KEY` is used as a fallback environment variable.
 
 ## Windows desktop app
 
@@ -133,7 +117,7 @@ Rendering libraries shipped into the app (KaTeX, Mermaid, DOMPurify, and lodash-
 
 ## Data and storage
 
-DeepSeek, speech-compatible cloud, and media-provider credentials are stored only by the local backend, not in browser storage; a DeepSeek key may also come from `DEEPSEEK_API_KEY`. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB, isolated by browser profile and site origin. Messages and uploads call their configured services; speech recognition routes to DeepSeek, the compatible API, or local CapsWriter according to the selected provider, while read-aloud uses DeepSeek TTS.
+DeepSeek, speech-compatible cloud, and media-provider credentials are stored only by the local backend, not in browser storage; a DeepSeek key may also come from `DEEPSEEK_API_KEY`. Other settings, including the current DeepSeek/LM Studio model choice, are stored in localStorage. Conversations and original attachments are stored in IndexedDB, isolated by browser profile and site origin. DeepSeek attachments upload only when a DeepSeek request is sent. LM Studio images travel only from the local backend to the configured loopback LM Studio service and never use DeepSeek Files API. Speech recognition routes to DeepSeek, the compatible API, or local CapsWriter according to the selected provider, while read-aloud uses DeepSeek TTS.
 
 The saved DeepSeek API Key can be edited or deleted from Models & chat. Deleting it removes only the stored key from the local backend and does not remove conversations, media-provider credentials, or other settings; a `DEEPSEEK_API_KEY` environment fallback is not modified.
 
@@ -168,7 +152,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. The [version and G
 
 [rspack.config.ts](rspack.config.ts) uses the same-origin `/api` prefix by default and proxies it to `http://127.0.0.1:3000` during development.
 
-Chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. Speech recognition uses DeepSeek, a compatible API, or local CapsWriter according to the selected provider; read-aloud uses DeepSeek TTS. Requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. Supported attachment formats are determined by server-side validation.
+DeepSeek chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. LM Studio chat uses its OpenAI-compatible `/v1/chat/completions` stream and optionally image content; it receives no DeepSeek tools, attachment IDs, or thinking signatures. Speech recognition uses DeepSeek, a compatible API, or local CapsWriter according to the selected provider; read-aloud uses DeepSeek TTS. DeepSeek requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. DeepSeek attachment types are determined by server-side validation; LM Studio image input is restricted to PNG/JPEG.
 
 ```text
 src/
