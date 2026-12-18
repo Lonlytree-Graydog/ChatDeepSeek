@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import {
   IconContextOutline16,
+  IconChevronDownOutline14,
   IconDarkOutline16,
   IconDataOutline16,
   IconDownloadOutline16,
@@ -47,6 +48,7 @@ import {
 } from '../../services/settings.js'
 import { MAX_GLOBAL_CHAT_PROMPT_LENGTH } from '../../services/chat/systemPrompt.js'
 import { regenerateGreeting } from '../../services/greeting/engine.js'
+import { getGreetingSource, isGreetingSourceAvailable } from '../../services/greeting/core.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
@@ -56,9 +58,12 @@ import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
+import { LmStudioSettings } from './LmStudioSettings.js'
+import { SettingsCollapsibleRegion } from './SettingsCollapsibleRegion.js'
 import { SpeechRecognitionSettings } from './SpeechRecognitionSettings.js'
 import { useMediaProviders } from '../../services/api/media.js'
 import { useSpeechRecognitionConfig } from '../../services/api/speech.js'
+import { useLmStudioConfig } from '../../services/api/lmStudio.js'
 import { HelpSettings } from './HelpSettings.js'
 import { ShortcutSettings } from './ShortcutSettings.js'
 import { ContextSettings } from '../context/ContextSettings.js'
@@ -208,11 +213,21 @@ const ChatSettingsWorkspace = ({
   const t = useTranslate()
   const area = useSettingsDialog((state) => state.chatArea)
   const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
+  const lmStudioConfigured = useLmStudioConfig((state) => state.config.configured)
   const speechProvider = useSpeechRecognitionConfig((state) => state.config.provider)
   const mediaProviders = useMediaProviders((state) => state.providers)
   const mediaLoading = useMediaProviders((state) => state.loading)
   const workspaceRef = useRef<HTMLDivElement>(null)
   const tabsRef = useRef<(HTMLButtonElement | null)[]>([])
+  const [openGroups, setOpenGroups] = useState({
+    deepseek: false,
+    lmStudio: false,
+    shared: false,
+  })
+
+  const toggleGroup = (group: keyof typeof openGroups) => {
+    setOpenGroups((current) => ({ ...current, [group]: !current[group] }))
+  }
 
   const tabs: {
     value: ChatSettingsArea
@@ -224,12 +239,15 @@ const ChatSettingsWorkspace = ({
     {
       value: 'conversation',
       label: t('settingsChatTabConversation'),
-      status: t(
-        apiKeyConfigured
-          ? 'settingsChatTabConversationConfigured'
-          : 'settingsChatTabConversationNeedsKey'
-      ),
-      tone: apiKeyConfigured ? 'ready' : 'needs',
+      status:
+        apiKeyConfigured || lmStudioConfigured
+          ? t('settingsChatTabConversationReady', {
+              providers: [apiKeyConfigured ? 'DeepSeek' : '', lmStudioConfigured ? 'LM Studio' : '']
+                .filter(Boolean)
+                .join(' + '),
+            })
+          : t('settingsChatTabConversationNeedsProvider'),
+      tone: apiKeyConfigured || lmStudioConfigured ? 'ready' : 'needs',
       icon: <IconThinkOutline16 />,
     },
     {
@@ -327,38 +345,77 @@ const ChatSettingsWorkspace = ({
         className={styles.modelWorkspacePane}
       >
         <section className={styles.settingsGroup} aria-labelledby="settings-text-chat-title">
-          <div className={styles.settingsGroupHeader}>
-            <div className={styles.settingsGroupText}>
-              <h3 id="settings-text-chat-title" className={styles.settingsGroupTitle}>
+          <button
+            type="button"
+            className={styles.settingsGroupToggle}
+            aria-expanded={openGroups.deepseek}
+            aria-controls="settings-deepseek-content"
+            onClick={() => toggleGroup('deepseek')}
+          >
+            <span className={styles.settingsGroupText}>
+              <span id="settings-text-chat-title" className={styles.settingsGroupTitle}>
                 {t('settingsTextChatTitle')}
-              </h3>
-              <p className={styles.settingsGroupDescription}>{t('settingsTextChatDescription')}</p>
-            </div>
-            <div className={styles.settingsProviderBadge}>
+              </span>
+              <span className={styles.settingsGroupDescription}>
+                {t('settingsTextChatDescription')}
+              </span>
+            </span>
+            <span className={styles.settingsProviderBadge}>
               <span>{t('mediaProviderLabel')}</span>
               <strong>DeepSeek</strong>
-            </div>
-          </div>
-          <ApiKeyField editor={apiKeyEditor} />
-          {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+            </span>
+            <span
+              className={clsx(
+                styles.settingsCollapseIcon,
+                openGroups.deepseek && styles.settingsCollapseIconOpen
+              )}
+              aria-hidden="true"
+            >
+              <IconChevronDownOutline14 />
+            </span>
+          </button>
+          <SettingsCollapsibleRegion id="settings-deepseek-content" expanded={openGroups.deepseek}>
+            <ApiKeyField editor={apiKeyEditor} />
+            {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+            <DocumentParseModeSetting />
+          </SettingsCollapsibleRegion>
         </section>
+        <LmStudioSettings expanded={openGroups.lmStudio} onToggle={() => toggleGroup('lmStudio')} />
         <section
           className={clsx(styles.settingsGroup, styles.modelWorkspaceSubsection)}
           aria-labelledby="settings-conversation-behavior-title"
         >
-          <div className={styles.modelWorkspaceSubsectionHeader}>
-            <h3 id="settings-conversation-behavior-title" className={styles.settingsGroupTitle}>
-              {t('settingsConversationBehaviorTitle')}
-            </h3>
-            <p className={styles.settingsGroupDescription}>
-              {t('settingsConversationBehaviorDescription')}
-            </p>
-          </div>
-          <AiGreetingSetting />
-          <ModelReplyFileNameSetting />
-          <GlobalChatPromptSetting />
-          <DocumentParseModeSetting />
-          <LocationSetting />
+          <button
+            type="button"
+            className={styles.settingsGroupToggle}
+            aria-expanded={openGroups.shared}
+            aria-controls="settings-shared-content"
+            onClick={() => toggleGroup('shared')}
+          >
+            <span className={styles.settingsGroupText}>
+              <span id="settings-conversation-behavior-title" className={styles.settingsGroupTitle}>
+                {t('settingsConversationBehaviorTitle')}
+              </span>
+              <span className={styles.settingsGroupDescription}>
+                {t('settingsConversationBehaviorDescription')}
+              </span>
+            </span>
+            <span
+              className={clsx(
+                styles.settingsCollapseIcon,
+                openGroups.shared && styles.settingsCollapseIconOpen
+              )}
+              aria-hidden="true"
+            >
+              <IconChevronDownOutline14 />
+            </span>
+          </button>
+          <SettingsCollapsibleRegion id="settings-shared-content" expanded={openGroups.shared}>
+            <AiGreetingSetting />
+            <GlobalChatPromptSetting />
+            <ModelReplyFileNameSetting />
+            <LocationSetting />
+          </SettingsCollapsibleRegion>
         </section>
       </div>
       <div
@@ -659,18 +716,30 @@ const AiGreetingSetting = () => {
   const t = useTranslate()
   const enabled = useSettings((state) => state.aiGreetingEnabled)
   const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
+  const chatTarget = useChatStore((state) => state.newChatTarget)
+  const lmStudioConfig = useLmStudioConfig((state) => state.config)
+  const source = getGreetingSource(chatTarget)
+  const sourceAvailable = isGreetingSourceAvailable(source, {
+    apiKeyConfigured,
+    lmStudioConfigured: lmStudioConfig.configured,
+    lmStudioModels: lmStudioConfig.models.map((profile) => profile.model),
+  })
   const [confirming, setConfirming] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const refreshTooltip = refreshing
     ? t('settingsAiGreetingRefreshing')
     : !enabled
       ? t('settingsAiGreetingRefreshEnable')
-      : !apiKeyConfigured
-        ? t('settingsAiGreetingRefreshNeedsKey')
+      : !sourceAvailable
+        ? t(
+            chatTarget.provider === 'lmStudio'
+              ? 'settingsAiGreetingRefreshNeedsLocalModel'
+              : 'settingsAiGreetingRefreshNeedsKey'
+          )
         : t('settingsAiGreetingRefresh')
 
   const refresh = async () => {
-    if (refreshing || !enabled || !apiKeyConfigured) {
+    if (refreshing || !enabled || !sourceAvailable) {
       return
     }
     setRefreshing(true)
@@ -693,7 +762,7 @@ const AiGreetingSetting = () => {
             className={clsx(styles.greetingRefresh, refreshing && styles.greetingRefreshSpinning)}
             icon={<IconRefreshOutline16 />}
             tooltip={refreshTooltip}
-            disabled={!enabled || !apiKeyConfigured || refreshing}
+            disabled={!enabled || !sourceAvailable || refreshing}
             onClick={() => void refresh()}
           />
         }

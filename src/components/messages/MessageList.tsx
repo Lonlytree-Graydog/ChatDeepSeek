@@ -6,6 +6,13 @@ import {
   type MessageVersions,
 } from '../../services/chat/branches.js'
 import { selectMessageVersion } from '../../services/chat/store.js'
+import { canContinueReply } from '../../services/chat/reply.js'
+import {
+  DEFAULT_DEEPSEEK_TARGET,
+  getReplyTarget,
+  isChatTarget,
+  sameChatTarget,
+} from '../../services/chat/targets.js'
 import type { Session } from '../../services/chat/types.js'
 import { closeSearchPanel } from '../search/searchPanelState.js'
 import { useHtmlPreview } from '../markdown/htmlPreviewState.js'
@@ -50,6 +57,7 @@ export const MessageList = ({
   const htmlPreviewOpen = useHtmlPreview((state) => state.preview !== null)
   const filePreviewOpen = useFilePreview((state) => state.target !== null)
   const isMobile = useIsMobile()
+  const chatTarget = isChatTarget(session.chatTarget) ? session.chatTarget : DEFAULT_DEEPSEEK_TARGET
   const scrollRef = useRef<HTMLDivElement>(null)
   const contentRef = useRef<HTMLDivElement>(null)
   const stickyRef = useRef(true)
@@ -217,7 +225,8 @@ export const MessageList = ({
   }, [])
 
   const lastIndex = messages.length - 1
-  const uploadRetryId = getUploadRetryId(messages, streaming)
+  const uploadRetryId =
+    chatTarget.provider === 'deepseek' ? getUploadRetryId(messages, streaming) : null
   const assistantUserPrompts = new Map<string, string>()
   let latestUserPrompt = ''
   for (const message of messages) {
@@ -255,6 +264,11 @@ export const MessageList = ({
                   isLast={index === lastIndex}
                   streaming={streaming && index === lastIndex}
                   busy={streaming}
+                  canContinue={
+                    canContinueReply(message) &&
+                    chatTarget.provider === 'deepseek' &&
+                    sameChatTarget(getReplyTarget(message), chatTarget)
+                  }
                   versions={versions.get(message.id) ?? EMPTY_VERSIONS}
                   onSelectVersion={selectVersion}
                 />

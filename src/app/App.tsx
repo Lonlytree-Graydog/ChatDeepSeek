@@ -15,8 +15,10 @@ import { closeSearchPanel, useSearchPanel } from '../components/search/searchPan
 import { SessionView } from '../components/session/SessionView.js'
 import { MobileHeader } from '../components/session/MobileHeader.js'
 import { Welcome } from '../components/session/Welcome.js'
-import { initApiKey } from '../components/settings/settingsDialogState.js'
+import { initApiKey, openSettings } from '../components/settings/settingsDialogState.js'
+import { hasConfiguredTextChatProvider } from '../services/chat/providers.js'
 import { loadSpeechRecognitionConfig } from '../services/api/speech.js'
+import { checkLmStudioConnection, loadLmStudioConfig } from '../services/api/lmStudio.js'
 import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { Toast } from '../components/base/Toast.js'
 import { showToast } from '../components/base/toastState.js'
@@ -147,8 +149,25 @@ export const App = () => {
 
   useEffect(() => {
     void initChat()
-    // 每次打开都停在新对话页；同时从本地后端确认 API Key 是否已配置
-    void initApiKey()
+    // 每次打开都停在新对话页；两个文本供应商都不可用时才自动打开配置。
+    void Promise.all([
+      initApiKey(),
+      loadLmStudioConfig()
+        .then((config) => {
+          void checkLmStudioConnection(config)
+          return config
+        })
+        .catch(() => null),
+    ]).then(([apiKeyConfigured, lmStudioConfig]) => {
+      if (
+        !hasConfiguredTextChatProvider({
+          apiKeyConfigured,
+          lmStudioConfigured: lmStudioConfig?.configured === true,
+        })
+      ) {
+        openSettings('chat')
+      }
+    })
     void loadSpeechRecognitionConfig().catch(() => {})
     return initGreeting()
   }, [])

@@ -1,7 +1,7 @@
 {
   "name": "chatdeepseek",
   "productName": "ChatDeepSeek",
-  "version": "0.9.9",
+  "version": "0.9.11",
   "description": "ChatDeepSeek 桌面聊天应用。",
   "author": "ChatDeepSeek",
   "main": "electron/main.js",
@@ -26,7 +26,7 @@
     "desktop:installer": "pnpm build && electron-builder --win nsis",
     "test": "node --test tests/*.test.mjs",
     "type": "tsc -p tsconfig.json",
-    "lint": "oxlint src scripts tests rspack.config.ts electron server.js caps-writer-speech.js comfyui-media.js",
+    "lint": "oxlint src scripts tests rspack.config.ts electron server.js caps-writer-speech.js comfyui-media.js lm-studio-chat.js",
     "format": "oxfmt --write .",
     "format:check": "oxfmt --check .",
     "version:check": "node scripts/versioning.mjs check",
@@ -87,6 +87,7 @@
       "server.js",
       "caps-writer-speech.js",
       "comfyui-media.js",
+      "lm-studio-chat.js",
       "package.json",
       "LICENSE"
     ],

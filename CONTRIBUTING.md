@@ -122,10 +122,10 @@ pnpm version:bump patch
 pnpm verify
 pnpm build
 git add package.json CHANGELOG.md README.md README.zh-CN.md
-git commit -m "chore(release): prepare v0.8.12"
-git tag -a v0.8.12 -m "ChatDeepSeek v0.8.12"
+git commit -m "chore(release): prepare vX.Y.Z"
+git tag -a vX.Y.Z -m "ChatDeepSeek vX.Y.Z"
 git push <your-remote> main
-git push <your-remote> v0.8.12
+git push <your-remote> vX.Y.Z
 ```
 
 完整规则、当前历史缺口和一次性治理步骤见[版本管理方案](docs/version-management.md)。

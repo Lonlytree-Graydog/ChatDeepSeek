@@ -2,16 +2,16 @@
 
 本方案针对 ChatDeepSeek 当前仓库状态制定。它同时约束日常开发、自动化检查和桌面版发布，避免代码、Changelog、标签和 EXE 文件名再次分叉。
 
-## 当前基线（2026-12-10）
+## 当前基线（2026-12-18）
 
-| 项目     | 当前状态                                        | 约束                               |
-| -------- | ----------------------------------------------- | ---------------------------------- |
-| 版本     | `package.json`、Changelog、README 均为 `0.9.1`  | 日常 PR 只更新 `Unreleased`        |
-| Git 标签 | `v0.9.0`、`v0.9.1` 为 annotated tag             | 不移动已发布标签                   |
-| CI       | PR、`main` 推送和 `v*` 标签运行 verify 与 build | 合并前必须通过 `CI / verify`       |
-| Release  | 0.9.1 已发布安装器和 SHA-256 说明               | 发布资产与说明必须和实际产物一致   |
-| 换行     | `.gitattributes` 统一 LF，Windows 脚本保留 CRLF | 避免 Windows 与 Linux 格式结果分叉 |
-| 本地产物 | `dist/`、`release*/`、`.data/` 已忽略           | 不提交构建产物或用户数据           |
+| 项目     | 当前状态                                                | 约束                                |
+| -------- | ------------------------------------------------------- | ----------------------------------- |
+| 版本     | `package.json`、Changelog、README 均为 `0.9.10`         | 日常 PR 只更新 `Unreleased`         |
+| Git 标签 | 最新现有标签为 `v0.9.9`；`v0.9.10` 待合入 `main` 后创建 | 不移动已发布标签                    |
+| CI       | PR、`main` 推送和 `v*` 标签运行 verify 与 build         | 合并前必须通过 `CI / verify`        |
+| Release  | `0.9.10` 安装器已构建并完成本机覆盖安装验证             | tag、推送和 GitHub Release 尚未完成 |
+| 换行     | `.gitattributes` 统一 LF，Windows 脚本保留 CRLF         | 避免 Windows 与 Linux 格式结果分叉  |
+| 本地产物 | `dist/`、`release*/`、`.data/` 已忽略                   | 不提交构建产物或用户数据            |
 
 `v0.7.3` 至 `v0.8.7` 缺少可证明的独立发布提交的旧版标签仍不补造；从已验证的版本开始执行完整流程。
 
@@ -103,7 +103,7 @@ git push <release-remote> main vX.Y.Z
 pnpm hooks:install
 pnpm verify
 pnpm version:check
-pnpm version:check --tag v0.9.1
+pnpm version:check --tag vX.Y.Z
 pnpm version:bump patch
 ```
 

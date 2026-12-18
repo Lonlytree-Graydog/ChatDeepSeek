@@ -13,6 +13,7 @@ import type {
   Session,
   UserMessage,
 } from './types.js'
+import { getReplyTarget, sameChatTarget, type ChatTarget } from './targets.js'
 
 export { DEEPSEEK_SYSTEM_PROMPT } from './systemPrompt.js'
 
@@ -137,10 +138,17 @@ export const estimateAssistantMessageTokens = (message: AssistantMessage): numbe
 const promptTokensFromUsage = (usage: MessageUsage | undefined): number =>
   usage ? usage.input_tokens + usage.cache_creation_input_tokens + usage.cache_read_input_tokens : 0
 
-const latestPromptUsage = (history: Message[]): { usage: MessageUsage; index: number } | null => {
+const latestPromptUsage = (
+  history: Message[],
+  target?: ChatTarget
+): { usage: MessageUsage; index: number } | null => {
   for (let index = history.length - 1; index >= 0; index -= 1) {
     const message = history[index]
-    if (message.role === 'assistant' && message.usage) {
+    if (
+      message.role === 'assistant' &&
+      message.usage &&
+      (!target || sameChatTarget(getReplyTarget(message), target))
+    ) {
       return { usage: message.usage, index }
     }
   }
@@ -200,6 +208,7 @@ export const getContextUsage = ({
   systemPrompt,
   latestReminder,
   contextWindow = DEEPSEEK_CONTEXT_WINDOW,
+  target,
 }: {
   session?: Session
   history: Message[]
@@ -208,6 +217,8 @@ export const getContextUsage = ({
   systemPrompt: string
   latestReminder?: string
   contextWindow?: number
+  /** 只采用同一供应商与模型的真实用量，避免切换后沿用上一模型的上下文比例。 */
+  target?: ChatTarget
 }): ContextUsageSnapshot => {
   const compaction = session?.contextCompaction
   const question = draftQuestion(session?.id ?? null, draftText, draftFiles)
@@ -245,7 +256,7 @@ export const getContextUsage = ({
     TOOL_ENVELOPE_TOKENS
 
   const estimated = estimateRequestTokens(messages, systemPrompt, latestReminder)
-  const sample = latestPromptUsage(history)
+  const sample = latestPromptUsage(history, target)
   const actual = sample ? promptTokensFromUsage(sample.usage) : 0
   // 有有效检查点时，旧请求的用量不再代表压缩后的提示词规模。
   const promptTokens = boundary === null ? Math.max(estimated, actual) : estimated
@@ -284,10 +295,14 @@ export const getContextUsage = ({
 
 export const getContextUsageHistory = (
   history: Message[],
-  contextWindow = DEEPSEEK_CONTEXT_WINDOW
+  contextWindow = DEEPSEEK_CONTEXT_WINDOW,
+  target?: ChatTarget
 ): ContextUsagePoint[] =>
   history.flatMap((message) => {
-    if (message.role !== 'assistant') {
+    if (
+      message.role !== 'assistant' ||
+      (target && !sameChatTarget(getReplyTarget(message), target))
+    ) {
       return []
     }
     const promptTokens = promptTokensFromUsage(message.usage)

@@ -89,6 +89,15 @@ const rememberTitle = (key: string, text: string) => {
   writeCache(cache)
 }
 
+export const rememberGeneratedReplyFileTitle = (key: string, value: string) => {
+  const title = sanitizeGeneratedReplyFileTitle(value)
+  if (!title) {
+    return false
+  }
+  rememberTitle(key, title)
+  return true
+}
+
 const readGeneratedTitle = async (input: string, signal: AbortSignal): Promise<string | null> => {
   let text = ''
   const events = streamMessage(

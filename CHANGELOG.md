@@ -4,6 +4,25 @@
 
 - No unreleased changes.
 
+## 0.9.11 - 2026-12-18
+
+- Greetings are now shared across DeepSeek and every configured LM Studio model within the same time period, language, and location. Switching models no longer regenerates an existing greeting, and legacy local-model cache entries remain reusable.
+- Reorganized the Help documentation for models into separate, searchable sections for text-model selection, LM Studio local models, and speech/media providers.
+- Redesigned the configured LM Studio summary as a scrollable model list that shows every model name, context window, and image/text capability independently.
+- Widened the LM Studio connection and model configuration dialog so model settings and image-input guidance no longer overlap.
+- LM Studio settings now support up to 32 configured models, each with its own context window and image capability. Loading the model list automatically adds every discovered model; the composer menu switches directly between DeepSeek and each local model while preserving the selected model for new chats.
+- Added a live status dot beside the LM Studio settings title: green when the configured service is reachable and red when it is disconnected.
+- Fixed startup opening the Settings dialog when no DeepSeek API Key was configured, even though a local LM Studio text model was ready to use.
+- DeepSeek's DeepThink and smart-search controls now use compact icon-only buttons at every viewport width while retaining their tooltips and accessible labels.
+- AI greetings now support both text-chat providers: the selected DeepSeek provider uses API-backed flash, while LM Studio uses the selected local model without requiring a DeepSeek API Key. The setting now lives under Shared chat behavior, and local greetings are cached separately by model.
+
+## 0.9.10 - 2026-12-18
+
+- Added a manual text-chat connection to a local LM Studio OpenAI-compatible server, with configurable model and context window, streaming final text and optional model-emitted reasoning, and no automatic provider fallback. The currently selected provider and model are remembered across new conversations and app restarts.
+- Added opt-in PNG/JPEG input for LM Studio vision models. Images stay local, use per-image and per-request limits, can include a bounded recent-image history, and never use DeepSeek Files API or attachment IDs.
+- Added automatic titles for untitled LM Studio conversations and generalized model-generated Markdown reply titles so each title uses the provider that produced its answer. LM Studio combines both title requests when needed and disables reasoning for the short title request to support single-concurrency servers.
+- Reorganized model settings into independently collapsible DeepSeek, LM Studio, and shared conversation sections. LM Studio setup uses a dedicated configuration dialog, and unsupported DeepSeek-only controls are hidden instead of shown as disabled.
+
 ## 0.9.9 - 2026-12-17
 
 - Fixed hold-to-talk shortcut customization to accept single-key bindings, constrained recorder feedback to the settings column, removed per-row reset buttons, and removed blue outlines from selected model categories and the microphone test card.

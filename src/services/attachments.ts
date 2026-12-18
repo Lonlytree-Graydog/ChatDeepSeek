@@ -15,6 +15,11 @@ export const MAX_SIZE_MB = 64
 /** 按 user_data 上传的文件（纯文本、代码、表格、电子书）原文件上限更小 */
 export const MAX_USER_DATA_SIZE_MB = 32
 export const MAX_COUNT = 50
+export const LM_STUDIO_IMAGE_EXTS = ['png', 'jpg', 'jpeg'] as const
+export const LM_STUDIO_IMAGE_ACCEPT = 'image/png,image/jpeg,.png,.jpg,.jpeg'
+export const MAX_LM_STUDIO_IMAGES = 4
+export const MAX_LM_STUDIO_IMAGE_MB = 8
+export const MAX_LM_STUDIO_IMAGES_TOTAL_MB = 10
 /** 同时上传的文件数 */
 const MAX_CONCURRENT = 3
 
@@ -227,10 +232,38 @@ const MIME_BY_EXT: Record<string, string> = {
   webp: 'image/webp',
 }
 
-/** 取文件的 MIME：优先用浏览器给出的类型，缺失时按扩展名推断 */
-export const resolveMimeType = (file: File) => file.type || MIME_BY_EXT[getFileExt(file.name)] || ''
+/** 取文件的 MIME：已知图片扩展名使用标准 MIME，其余采用浏览器给出的类型。 */
+export const resolveMimeType = (file: File) => MIME_BY_EXT[getFileExt(file.name)] || file.type || ''
 
 export const isImage = (mimeType: string) => mimeType.startsWith('image/')
+
+export const isLmStudioImage = (name: string, mimeType: string) =>
+  LM_STUDIO_IMAGE_EXTS.includes(getFileExt(name) as (typeof LM_STUDIO_IMAGE_EXTS)[number]) &&
+  (mimeType === 'image/png' || mimeType === 'image/jpeg')
+
+export const validateLmStudioImages = (
+  files: File[],
+  currentCount = 0,
+  currentBytes = 0
+): TranslationMessage | null => {
+  if (files.some((file) => !isLmStudioImage(file.name, resolveMimeType(file)))) {
+    return { key: 'lmStudioImageFormat' }
+  }
+  if (files.some((file) => file.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024)) {
+    return { key: 'lmStudioImageMaxSize', params: { size: MAX_LM_STUDIO_IMAGE_MB } }
+  }
+  if (currentCount + files.length > MAX_LM_STUDIO_IMAGES) {
+    return { key: 'lmStudioImageMaxCount', params: { count: MAX_LM_STUDIO_IMAGES } }
+  }
+  const totalBytes = currentBytes + files.reduce((total, file) => total + file.size, 0)
+  if (totalBytes > MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024) {
+    return {
+      key: 'lmStudioImagesTotalSize',
+      params: { size: MAX_LM_STUDIO_IMAGES_TOTAL_MB },
+    }
+  }
+  return null
+}
 
 /** 文件扩展名（大写），用于卡片元信息 */
 export const getExtension = (name: string) => {

@@ -1,7 +1,13 @@
 import { create } from 'zustand'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
-import type { ChatModel, CreateMessageRequest } from '../api/types.js'
+import type { CreateMessageRequest } from '../api/types.js'
+import {
+  getLmStudioModelProfile,
+  streamLmStudioChat,
+  useLmStudioConfig,
+  type LmStudioImageInput,
+} from '../api/lmStudio.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
   generateMedia,
@@ -11,7 +17,18 @@ import {
   type MediaKind,
 } from '../api/media.js'
 import { COMFYUI_PROVIDER_ID, generateComfyUIImage, useComfyUI } from '../api/comfyui.js'
-import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
+import {
+  cancelUpload,
+  describeUploadError,
+  isLmStudioImage,
+  MAX_LM_STUDIO_IMAGES,
+  MAX_LM_STUDIO_IMAGE_MB,
+  MAX_LM_STUDIO_IMAGES_TOTAL_MB,
+  uploadAttachment,
+  useUploads,
+} from '../attachments.js'
+import { rememberGeneratedReplyFileTitle, useReplyFileTitles } from '../replyFileTitle.js'
+import { replyFileTitleCacheKey } from '../replyFileTitleCore.js'
 import { useSettings } from '../settings.js'
 import { appendBranch, getVisibleMessages, normalizeSession, selectVersion } from './branches.js'
 import * as db from './db.js'
@@ -26,7 +43,9 @@ import { createLatestReminder } from './latestReminder.js'
 import {
   applyEvent,
   canContinueReply,
+  getCompactionBoundary,
   getContextRounds,
+  getReplyText,
   settleReply,
   toRequestMessages,
 } from './reply.js'
@@ -38,10 +57,27 @@ import {
   planContextCompaction,
 } from './context.js'
 import { summarizeContextPlan } from './compact.js'
-import { composeChatSystemPrompt } from './systemPrompt.js'
+import { toLmStudioRequestMessages } from './lmStudio.js'
+import {
+  generateLmStudioConversationTitle,
+  generateLmStudioReplyFileTitle,
+  generateLmStudioTitles,
+} from './lmStudioTitle.js'
+import { composeChatSystemPrompt, composeLmStudioSystemPrompt } from './systemPrompt.js'
+import {
+  DEFAULT_DEEPSEEK_TARGET,
+  decodeStoredChatTarget,
+  encodeChatTarget,
+  getReplyTarget,
+  isChatTarget,
+  sameChatTarget,
+  type ChatTarget,
+} from './targets.js'
+import { buildReplyView } from './view.js'
 import {
   toSessionSummary,
   type AssistantMessage,
+  type ContextCompaction,
   type FileAttachment,
   type Message,
   type Session,
@@ -49,8 +85,6 @@ import {
   type UserMessage,
 } from './types.js'
 
-/** deepseek-flash 同时支持深度思考与图片输入 */
-const MODEL: ChatModel = 'deepseek-flash'
 /** 保留最近打开的详情；当前会话、生成中及尚未成功保存的会话不淘汰。 */
 const SESSION_CACHE_LIMIT = 5
 /** 安全审核固定开启，所有请求都走扩展模式 */
@@ -59,6 +93,29 @@ const SAFETY_CHECK = { level: 'high' } as const
 const FILE_RETRY_LIMIT = 2
 /** 退避基数，第 n 次重试等待 2^n 倍；连续失败达到上限就放弃，把原始报错展示出来 */
 const FILE_RETRY_BASE_DELAY = 1000
+const CHAT_TARGET_PREFERENCE_KEY = 'chat-demo:chat-target'
+
+const readChatTargetPreference = () => {
+  if (typeof localStorage === 'undefined') {
+    return { ...DEFAULT_DEEPSEEK_TARGET }
+  }
+  try {
+    return decodeStoredChatTarget(localStorage.getItem(CHAT_TARGET_PREFERENCE_KEY))
+  } catch {
+    return { ...DEFAULT_DEEPSEEK_TARGET }
+  }
+}
+
+const rememberChatTarget = (target: ChatTarget) => {
+  if (typeof localStorage === 'undefined') {
+    return
+  }
+  try {
+    localStorage.setItem(CHAT_TARGET_PREFERENCE_KEY, encodeChatTarget(target))
+  } catch {
+    // 浏览器存储不可用时仍保留本次页面生命周期的选择。
+  }
+}
 
 /** 阅读链接始终开启，智能搜索开关控制是否另行声明搜索工具（含边想边搜）。 */
 const serverTools = (search: boolean): CreateMessageRequest['tools'] => {
@@ -73,6 +130,8 @@ const serverTools = (search: boolean): CreateMessageRequest['tools'] => {
 
 /** 允许自动补标题的请求；手动重命名后取消本轮标题写入，包含主动清空标题的情况。 */
 const titleRequests = new Set<AbortController>()
+/** LM Studio 标题是回答后的独立请求；同一会话只保留最新一次，手动改名时取消。 */
+const lmStudioTitleTasks = new Map<string, AbortController>()
 
 type ChatState = {
   ready: boolean
@@ -86,6 +145,8 @@ type ChatState = {
   sessionSaveErrors: Record<string, boolean>
   /** null 表示新对话（欢迎页） */
   activeId: string | null
+  /** 新对话尚未创建会话时使用的手动选择。 */
+  newChatTarget: ChatTarget
   /** 正在生成回复的会话 */
   streaming: Record<string, AbortController>
   /** 正在为下一次请求生成上下文检查点的会话 */
@@ -101,6 +162,7 @@ export const useChatStore = create<ChatState>(() => ({
   sessionLoadErrors: {},
   sessionSaveErrors: {},
   activeId: null,
+  newChatTarget: readChatTargetPreference(),
   streaming: {},
   compacting: {},
 }))
@@ -284,20 +346,187 @@ export const bindChatPersistence = () => {
   }
 }
 
-/** 按当前开关创建回复：深度思考对应 thinking，智能搜索控制 deepseek_web_search。 */
-const createReply = (): AssistantMessage => {
+/** 按所选目标和当前开关创建回复；LM Studio 首版不支持思考与搜索扩展。 */
+const createReply = (target: ChatTarget): AssistantMessage => {
   const { thinking, search } = useSettings.getState()
+  const isLmStudio = target.provider === 'lmStudio'
   return {
     id: createId(),
     role: 'assistant',
     createdAt: Date.now(),
-    model: MODEL,
-    thinking,
-    search,
-    prefix: true,
+    model: target.model,
+    target: { ...target },
+    thinking: isLmStudio ? undefined : thinking,
+    search: isLmStudio ? false : search,
+    prefix: !isLmStudio,
     status: 'pending',
     blocks: [],
   }
+}
+
+const getSessionTarget = (session: Session): ChatTarget =>
+  isChatTarget(session.chatTarget) ? session.chatTarget : DEFAULT_DEEPSEEK_TARGET
+
+const isConfiguredChatTarget = (target: ChatTarget) =>
+  target.provider !== 'lmStudio' ||
+  getLmStudioModelProfile(useLmStudioConfig.getState().config, target.model) !== undefined
+
+const rememberCurrentChatTarget = (target: ChatTarget) => {
+  set({ newChatTarget: { ...target } })
+  rememberChatTarget(target)
+}
+
+const appendLmStudioThinking = (
+  reply: AssistantMessage,
+  text: string,
+  now: number
+): AssistantMessage => {
+  const blocks = [...reply.blocks]
+  const last = blocks.at(-1)
+  if (last?.type === 'thinking' && last.endedAt === undefined) {
+    blocks[blocks.length - 1] = { ...last, thinking: last.thinking + text }
+  } else {
+    blocks.push({ type: 'thinking', thinking: text, startedAt: now })
+  }
+  return {
+    ...reply,
+    status: 'streaming',
+    blocks,
+  }
+}
+
+const appendLmStudioText = (
+  reply: AssistantMessage,
+  text: string,
+  now: number
+): AssistantMessage => {
+  const blocks = [...reply.blocks]
+  let last = blocks.at(-1)
+  if (last?.type === 'thinking' && last.endedAt === undefined) {
+    blocks[blocks.length - 1] = { ...last, endedAt: now }
+    last = blocks.at(-1)
+  }
+  if (last?.type === 'text') {
+    blocks[blocks.length - 1] = { ...last, text: last.text + text }
+  } else {
+    blocks.push({ type: 'text', text })
+  }
+  return {
+    ...reply,
+    status: 'streaming',
+    blocks,
+  }
+}
+
+const startLmStudioTitleTask = (
+  sessionId: string,
+  model: string,
+  history: Message[],
+  question: UserMessage,
+  reply: AssistantMessage
+) => {
+  const answer = getReplyText(reply).trim()
+  const session = getSession(sessionId)
+  if (!answer || !session) {
+    return
+  }
+  const replyMarkdown = buildReplyView(reply, false).answer?.markdown ?? ''
+  const settings = useSettings.getState()
+  const needsConversationTitle = !session.title.trim()
+  const replyFile = {
+    conversationTitle: session.title,
+    userPrompt: question.content,
+    markdown: replyMarkdown,
+  }
+  const wantsReplyFileTitle =
+    Boolean(replyMarkdown) && settings.replyAsMarkdownFile && settings.modelReplyFileName
+  const cachedReplyKey =
+    wantsReplyFileTitle && !needsConversationTitle
+      ? replyFileTitleCacheKey({ messageId: reply.id, ...replyFile })
+      : null
+  const needsReplyFileTitle =
+    wantsReplyFileTitle &&
+    (!cachedReplyKey || !useReplyFileTitles.getState().entries[cachedReplyKey])
+  if (!needsConversationTitle && !needsReplyFileTitle) {
+    return
+  }
+  const turns = getContextRounds(history)
+    .slice(-2)
+    .map(([user, assistant]) => ({
+      user: user.content,
+      assistant: getReplyText(assistant),
+    }))
+  turns.push({ user: question.content, assistant: answer })
+
+  lmStudioTitleTasks.get(sessionId)?.abort()
+  const controller = new AbortController()
+  lmStudioTitleTasks.set(sessionId, controller)
+  const task =
+    needsConversationTitle && needsReplyFileTitle
+      ? generateLmStudioTitles({
+          model,
+          turns,
+          replyFile,
+          signal: controller.signal,
+        })
+      : needsConversationTitle
+        ? generateLmStudioConversationTitle({
+            model,
+            turns,
+            signal: controller.signal,
+          }).then((conversationTitle) => ({
+            conversationTitle,
+            replyFileTitle: null,
+          }))
+        : generateLmStudioReplyFileTitle({
+            model,
+            ...replyFile,
+            signal: controller.signal,
+          }).then((replyFileTitle) => ({
+            conversationTitle: null,
+            replyFileTitle,
+          }))
+
+  void task
+    .then(({ conversationTitle, replyFileTitle }) => {
+      if (controller.signal.aborted) {
+        return
+      }
+      let changed = false
+      if (conversationTitle) {
+        updateSession(sessionId, (current) => {
+          if (current.title.trim()) {
+            return current
+          }
+          changed = true
+          return { ...current, title: conversationTitle }
+        })
+      }
+      if (changed) {
+        persist(sessionId)
+      }
+      const currentSettings = useSettings.getState()
+      const current = getSession(sessionId)
+      if (
+        replyFileTitle &&
+        current &&
+        currentSettings.replyAsMarkdownFile &&
+        currentSettings.modelReplyFileName
+      ) {
+        const key = replyFileTitleCacheKey({
+          messageId: reply.id,
+          userPrompt: question.content,
+          markdown: replyMarkdown,
+          conversationTitle: current.title,
+        })
+        rememberGeneratedReplyFileTitle(key, replyFileTitle)
+      }
+    })
+    .finally(() => {
+      if (lmStudioTitleTasks.get(sessionId) === controller) {
+        lmStudioTitleTasks.delete(sessionId)
+      }
+    })
 }
 
 const createMediaReply = (request: {
@@ -386,7 +615,11 @@ export const initChat = (): Promise<void> => {
 
 /** 同一会话合并并发读取；切换只改变 activeId，旧请求不会把界面切回去。 */
 const ensureSessionLoaded = (id: string): Promise<void> => {
-  if (getSession(id)) {
+  const cached = getSession(id)
+  if (cached) {
+    if (get().activeId === id) {
+      rememberCurrentChatTarget(getSessionTarget(cached))
+    }
     return Promise.resolve()
   }
   const pending = sessionLoads.get(id)
@@ -415,6 +648,9 @@ const ensureSessionLoaded = (id: string): Promise<void> => {
       const session = sameSummary(settled, summary) ? settled : { ...settled, ...summary }
       touchSession(id)
       set((state) => ({ sessionCache: { ...state.sessionCache, [id]: session } }))
+      if (get().activeId === id) {
+        rememberCurrentChatTarget(getSessionTarget(session))
+      }
       if (session !== stored) {
         persist(id)
       }
@@ -465,6 +701,10 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     for (const controller of Object.values(get().streaming)) {
       controller.abort()
     }
+    for (const controller of lmStudioTitleTasks.values()) {
+      controller.abort()
+    }
+    lmStudioTitleTasks.clear()
     // 已开始的单条删除先同步到内存，避免本次替换失败后列表残留已被删除的记录。
     await Promise.all(deletionTasks)
     historyEpoch += 1
@@ -514,6 +754,33 @@ export const newChat = () => {
   }
 }
 
+/** 手动选择只影响下一轮；生成期间不能换模型，旧回答及分支保持不变。 */
+export const selectChatTarget = (sessionId: string | null, target: ChatTarget): boolean => {
+  if (
+    get().importingHistory ||
+    !isChatTarget(target) ||
+    !isConfiguredChatTarget(target) ||
+    (sessionId !== null && getStreamController(sessionId))
+  ) {
+    return false
+  }
+  if (sessionId === null) {
+    rememberCurrentChatTarget(target)
+    return true
+  }
+  const session = getSession(sessionId)
+  if (!session) {
+    return false
+  }
+  rememberCurrentChatTarget(target)
+  if (sameChatTarget(getSessionTarget(session), target)) {
+    return true
+  }
+  updateSession(sessionId, (current) => ({ ...current, chatTarget: { ...target } }))
+  persist(sessionId)
+  return true
+}
+
 export const selectSession = (id: string) => {
   if (!get().importingHistory && get().sessions.some((session) => session.id === id)) {
     touchSession(id)
@@ -530,6 +797,11 @@ export const renameSession = (id: string, title: string) => {
   const controller = getStreamController(id)
   if (controller) {
     titleRequests.delete(controller)
+  }
+  const localTitle = lmStudioTitleTasks.get(id)
+  if (localTitle) {
+    localTitle.abort()
+    lmStudioTitleTasks.delete(id)
   }
   if (getSession(id)) {
     updateSession(id, (session) => ({ ...session, title }))
@@ -601,6 +873,8 @@ const removeSessionData = async (id: string): Promise<boolean> => {
   deletingSessions.add(id)
   try {
     getStreamController(id)?.abort()
+    lmStudioTitleTasks.get(id)?.abort()
+    lmStudioTitleTasks.delete(id)
     // 等本会话的流收尾，避免删除之后又被收尾保存写回来。
     await waitForIdle(id)
     if (epoch !== historyEpoch) {
@@ -668,6 +942,15 @@ export const sendMessage = (targetSessionId: string | null) => {
   ) {
     return false
   }
+  const existingSession = sessionId === null ? undefined : getSession(sessionId)
+  const target = existingSession ? getSessionTarget(existingSession) : get().newChatTarget
+  if (
+    !isChatTarget(target) ||
+    (target.provider === 'lmStudio' &&
+      (!isConfiguredChatTarget(target) || (files.length > 0 && !target.supportsImages)))
+  ) {
+    return false
+  }
   if (sessionId === null) {
     const session: Session = {
       id: createId(),
@@ -676,6 +959,7 @@ export const sendMessage = (targetSessionId: string | null) => {
       updatedAt: now,
       messages: [],
       rootMessageId: null,
+      chatTarget: { ...target },
     }
     sessionId = session.id
     touchSession(session.id)
@@ -704,7 +988,7 @@ export const sendMessage = (targetSessionId: string | null) => {
     })),
     createdAt: now,
   }
-  const reply = createReply()
+  const reply = createReply(target)
   updateSession(sessionId, (session) => ({
     ...appendBranch(session, history.at(-1)?.id ?? null, [question, reply]),
     updatedAt: now,
@@ -993,7 +1277,7 @@ export const regenerateReply = (sessionId: string, messageId?: string) => {
     return
   }
   const history = path.slice(0, index - 1)
-  const reply = createReply()
+  const reply = createReply(getSessionTarget(session))
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, question.id, [reply]),
     updatedAt: Date.now(),
@@ -1025,7 +1309,7 @@ export const editMessage = (sessionId: string, messageId: string, content: strin
     files: previous.files,
     createdAt: Date.now(),
   }
-  const reply = createReply()
+  const reply = createReply(getSessionTarget(session))
   updateSession(sessionId, (s) => ({
     ...appendBranch(s, path[index - 1]?.id ?? null, [question, reply]),
     updatedAt: Date.now(),
@@ -1066,11 +1350,16 @@ export const continueReply = (sessionId: string, messageId: string) => {
   ) {
     return
   }
+  const target = getSessionTarget(session)
+  if (!sameChatTarget(getReplyTarget(previous), target) || target.provider !== 'deepseek') {
+    return
+  }
   const { thinking, search } = useSettings.getState()
   const reply: AssistantMessage = {
     ...previous,
     // 未记录请求配置的回复，续写时使用默认模型和当前开关。
-    model: previous.model ?? MODEL,
+    model: target.model,
+    target: { ...target },
     thinking: previous.thinking ?? thinking,
     search: previous.search ?? search,
     status: 'pending',
@@ -1102,6 +1391,10 @@ export const retryUpload = (sessionId: string, messageId: string) => {
     previous?.role !== 'assistant' ||
     previous.error?.kind !== 'upload'
   ) {
+    return
+  }
+  const target = getSessionTarget(session)
+  if (target.provider !== 'deepseek' || !sameChatTarget(getReplyTarget(previous), target)) {
     return
   }
   const reply: AssistantMessage = { ...previous, status: 'pending', error: undefined }
@@ -1137,7 +1430,11 @@ const saveServerIds = (sessionId: string, serverIds: Map<string, string>) => {
  * 附件的服务端 id：已有直接用；正在上传的等待同一任务；否则读取本地原件补传。
  * 本地也没有原件（导入的文档附件只有元数据）时返回 null，该附件只展示、不进入请求。
  */
-const ensureServerId = async (file: FileAttachment): Promise<string | null> => {
+const loadLocalFileBlob = async (sessionId: string, fileId: string) =>
+  pendingFiles.get(sessionId)?.find((file) => file.id === fileId)?.blob ??
+  (await db.loadFile(fileId))
+
+const ensureServerId = async (sessionId: string, file: FileAttachment): Promise<string | null> => {
   if (file.serverId) {
     return file.serverId
   }
@@ -1145,7 +1442,7 @@ const ensureServerId = async (file: FileAttachment): Promise<string | null> => {
   if (task?.status === 'done') {
     return task.serverId
   }
-  const blob = await db.loadFile(file.id)
+  const blob = await loadLocalFileBlob(sessionId, file.id)
   if (!blob) {
     return null
   }
@@ -1186,7 +1483,7 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   })
   const uploads = Promise.allSettled(
     request.question.files.map(async (file) => {
-      const serverId = await ensureServerId(file)
+      const serverId = await ensureServerId(sessionId, file)
       if (serverId) {
         serverIds.set(file.id, serverId)
       }
@@ -1214,7 +1511,7 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   for (const file of pending.values()) {
     signal.throwIfAborted()
     try {
-      const serverId = await Promise.race([ensureServerId(file), aborted])
+      const serverId = await Promise.race([ensureServerId(sessionId, file), aborted])
       if (serverId) {
         serverIds.set(file.id, serverId)
         saveServerIds(sessionId, new Map([[file.id, serverId]]))
@@ -1321,12 +1618,294 @@ const isContextOverflowError = (error: unknown) =>
     error.message
   )
 
+const blobToBase64 = async (blob: Blob) => {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+  }
+  return btoa(binary)
+}
+
+/**
+ * 当前图片优先，剩余额度从最近历史向前补充。
+ * 历史中缺少原件或格式不兼容的图片会被跳过，不阻止当前文本请求。
+ */
+const prepareLmStudioImages = async (
+  sessionId: string,
+  request: Request,
+  target: Extract<ChatTarget, { provider: 'lmStudio' }>,
+  compaction: ContextCompaction | undefined,
+  signal: AbortSignal
+) => {
+  const images = new Map<string, LmStudioImageInput[]>()
+  const currentFiles = request.question.files
+  if (currentFiles.length > 0 && !target.supportsImages) {
+    throw new ApiError('protocol', { key: 'lmStudioImagesUnsupported' })
+  }
+  if (currentFiles.some((file) => !isLmStudioImage(file.name, file.mimeType))) {
+    throw new ApiError('protocol', { key: 'lmStudioImageFormat' })
+  }
+  if (currentFiles.some((file) => file.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024)) {
+    throw new ApiError('protocol', {
+      key: 'lmStudioImageMaxSize',
+      params: { size: MAX_LM_STUDIO_IMAGE_MB },
+    })
+  }
+  if (currentFiles.length > MAX_LM_STUDIO_IMAGES) {
+    throw new ApiError('protocol', {
+      key: 'lmStudioImageMaxCount',
+      params: { count: MAX_LM_STUDIO_IMAGES },
+    })
+  }
+  if (
+    currentFiles.reduce((total, file) => total + file.size, 0) >
+    MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024
+  ) {
+    throw new ApiError('protocol', {
+      key: 'lmStudioImagesTotalSize',
+      params: { size: MAX_LM_STUDIO_IMAGES_TOTAL_MB },
+    })
+  }
+  let count = 0
+  let bytes = 0
+  const addFiles = async (messageId: string, files: FileAttachment[], required: boolean) => {
+    const selected: LmStudioImageInput[] = []
+    for (const file of files) {
+      signal.throwIfAborted()
+      if (
+        count >= MAX_LM_STUDIO_IMAGES ||
+        bytes + file.size > MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024 ||
+        !isLmStudioImage(file.name, file.mimeType) ||
+        file.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024
+      ) {
+        continue
+      }
+      const blob = await loadLocalFileBlob(sessionId, file.id)
+      if (!blob) {
+        if (required) {
+          throw new ApiError('protocol', { key: 'lmStudioImageUnavailable' })
+        }
+        continue
+      }
+      if (
+        blob.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024 ||
+        bytes + blob.size > MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024
+      ) {
+        continue
+      }
+      selected.push({
+        name: file.name,
+        mimeType: file.mimeType as 'image/png' | 'image/jpeg',
+        dataBase64: await blobToBase64(blob),
+      })
+      count += 1
+      bytes += blob.size
+    }
+    if (selected.length > 0) {
+      images.set(messageId, selected)
+    }
+  }
+
+  await addFiles(request.question.id, currentFiles, true)
+  const rounds = getContextRounds(request.history)
+  const boundary = getCompactionBoundary(rounds, compaction) ?? 0
+  for (const [user] of rounds.slice(boundary).reverse()) {
+    if (count >= MAX_LM_STUDIO_IMAGES) {
+      break
+    }
+    await addFiles(user.id, user.files, false)
+  }
+  return images
+}
+
+/**
+ * LM Studio 文本通路：不上传附件、不调用 DeepSeek 摘要或标题生成。
+ * 接近上下文上限时只使用现有的本地抽取式摘要，再发送普通文本消息。
+ */
+const streamLmStudioReply = async (
+  sessionId: string,
+  initial: AssistantMessage,
+  request: Request
+) => {
+  const target = getReplyTarget(initial)
+  if (target.provider !== 'lmStudio') {
+    return
+  }
+  lmStudioTitleTasks.get(sessionId)?.abort()
+  lmStudioTitleTasks.delete(sessionId)
+  const controller = new AbortController()
+  set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
+  let reply = initial
+  let compaction = getSession(sessionId)?.contextCompaction
+  let frame = 0
+  const flush = () => {
+    cancelAnimationFrame(frame)
+    frame = 0
+    updateReply(sessionId, reply)
+  }
+  streamFlushes.set(sessionId, flush)
+
+  try {
+    const latestReminder = request.prefix
+      ? request.prefix.latestReminder
+      : createLatestReminder(useSettings.getState())
+    reply = { ...reply, latestReminder }
+    updateReply(sessionId, reply)
+    persist(sessionId)
+    const currentSession = getSession(sessionId)
+    const contextWindow = target.contextWindow
+    const systemPrompt = composeLmStudioSystemPrompt(useSettings.getState().globalChatPrompt)
+    const usage = getContextUsage({
+      session: currentSession,
+      history: request.history,
+      draftText: request.question.content,
+      draftFiles: request.question.files,
+      systemPrompt,
+      latestReminder,
+      contextWindow,
+      target,
+    })
+    const plan = currentSession
+      ? planContextCompaction({
+          history: request.history,
+          compaction,
+          contextWindow,
+          minimumRounds: 3,
+        })
+      : null
+    if (currentSession && usage.ratio >= AUTO_COMPACT_THRESHOLD && plan) {
+      setCompacting(sessionId, true)
+      try {
+        const summary = buildLocalCompactionSummary(plan)
+        if (summary.trim()) {
+          let checkpoint = createCompaction(plan, summary, 'local', usage.promptTokens, 0)
+          const compactedUsage = getContextUsage({
+            session: { ...currentSession, contextCompaction: checkpoint },
+            history: request.history,
+            draftText: request.question.content,
+            draftFiles: request.question.files,
+            systemPrompt,
+            latestReminder,
+            contextWindow,
+            target,
+          })
+          if (compactedUsage.promptTokens < usage.promptTokens) {
+            checkpoint = {
+              ...checkpoint,
+              tokensAfter: compactedUsage.promptTokens,
+            }
+            updateSession(sessionId, (session) => ({
+              ...session,
+              contextCompaction: checkpoint,
+            }))
+            persist(sessionId)
+            compaction = checkpoint
+          }
+        }
+      } finally {
+        setCompacting(sessionId, false)
+      }
+    }
+    const images = await prepareLmStudioImages(
+      sessionId,
+      request,
+      target,
+      compaction,
+      controller.signal
+    )
+    const messages = toLmStudioRequestMessages(
+      request.history,
+      request.question,
+      systemPrompt,
+      latestReminder,
+      compaction,
+      images
+    )
+    for await (const event of streamLmStudioChat(
+      { model: target.model, messages },
+      controller.signal
+    )) {
+      const now = Date.now()
+      if (event.type === 'thinking') {
+        reply = appendLmStudioThinking(reply, event.text, now)
+      } else if (event.type === 'delta') {
+        reply = appendLmStudioText(reply, event.text, now)
+      } else if (event.type === 'usage') {
+        const cached = Math.max(0, event.cachedTokens)
+        reply = {
+          ...reply,
+          usage: {
+            input_tokens: Math.max(0, event.promptTokens - cached),
+            cache_creation_input_tokens: 0,
+            cache_read_input_tokens: cached,
+            output_tokens: event.completionTokens,
+          },
+        }
+      } else {
+        reply = {
+          ...reply,
+          stopReason:
+            event.reason === 'length'
+              ? 'max_tokens'
+              : event.reason === 'content_filter'
+                ? 'refusal'
+                : event.reason === 'unsupported_tool_call'
+                  ? 'tool_use'
+                  : 'end_turn',
+        }
+      }
+      if (document.visibilityState === 'hidden') {
+        flush()
+      } else {
+        frame ||= requestAnimationFrame(flush)
+      }
+    }
+    reply = settleReply(reply, 'done', Date.now())
+    startLmStudioTitleTask(sessionId, target.model, request.history, request.question, reply)
+  } catch (error) {
+    if (controller.signal.aborted) {
+      reply = settleReply(reply, 'stopped', Date.now())
+    } else if (error instanceof ApiError) {
+      reply = settleReply(reply, 'error', Date.now(), {
+        kind: error.kind,
+        message: error.message,
+        status: error.status,
+        localMessage: error.localMessage,
+      })
+    } else {
+      reply = settleReply(reply, 'error', Date.now(), {
+        kind: 'protocol',
+        message: error instanceof Error ? error.message : String(error),
+      })
+    }
+  } finally {
+    streamFlushes.delete(sessionId)
+    cancelAnimationFrame(frame)
+    updateReply(sessionId, reply)
+    set((state) => ({
+      streaming: Object.fromEntries(
+        Object.entries(state.streaming).filter(([id]) => id !== sessionId)
+      ),
+      compacting: Object.fromEntries(
+        Object.entries(state.compacting).filter(([id]) => id !== sessionId)
+      ),
+    }))
+    persist(sessionId)
+  }
+}
+
 /**
  * 请求并消费流：先补齐附件的 serverId，再发请求；流式增量按动画帧刷新内存，完成、失败或停止后落盘。
  * 补传失败时回复记为 upload 错误，可重试。
  * 服务端判定 file_id 失效时重新补传后重发，退避重试且次数有上限，超过则按原始报错收尾。
  */
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
+  const target = getReplyTarget(initial)
+  if (target.provider === 'lmStudio') {
+    await streamLmStudioReply(sessionId, initial, request)
+    return
+  }
   const controller = new AbortController()
   if (!getSession(sessionId)?.title) {
     titleRequests.add(controller)
@@ -1368,6 +1947,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           draftFiles: prepared.question.files,
           systemPrompt,
           latestReminder,
+          target,
         })
         if (
           !compactionAttempted &&
@@ -1385,11 +1965,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
               let summary: string
               let strategy: 'model' | 'local' = 'model'
               try {
-                summary = await summarizeContextPlan(
-                  plan,
-                  initial.model ?? MODEL,
-                  controller.signal
-                )
+                summary = await summarizeContextPlan(plan, target.model, controller.signal)
               } catch (error) {
                 controller.signal.throwIfAborted()
                 summary = buildLocalCompactionSummary(plan)
@@ -1406,6 +1982,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
                 draftFiles: prepared.question.files,
                 systemPrompt,
                 latestReminder,
+                target,
               })
               if (compactedUsage.promptTokens < usage.promptTokens) {
                 checkpoint = {
@@ -1434,7 +2011,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         )
         const events = streamMessage(
           {
-            model: initial.model ?? MODEL,
+            model: target.model,
             system: systemPrompt,
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },

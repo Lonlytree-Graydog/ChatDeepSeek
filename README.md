@@ -12,22 +12,6 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
-## Release highlights
-
-### 0.9.9: quick fix
-
-- Hold-to-talk shortcuts accept any single key or modifier chord, and recorder feedback stays within the settings column.
-- The shortcut reset buttons were removed, and explanations now follow the current binding instead of naming a default.
-- Blue decorative outlines were removed from model categories and the microphone test card.
-
-### 0.9.8: speech and settings update
-
-- Models & chat is organized into Chat & model, Speech recognition, and Media generation areas to reduce long-page scrolling.
-- Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; configuration is grouped in a dedicated dialog with a built-in microphone test.
-- Voice input is available in chat, image, audio, and video generation. A customizable hold-to-talk shortcut defaults to Space while a short tap in the composer still inserts a normal space.
-- Settings and the speech configuration dialog close only from their top-right close button, preventing accidental dismissal through a backdrop or Escape.
-- Shortcut guidance now lives under Shortcuts, while Help keeps concise topics and adds live search.
-
 ## Quick start
 
 To install without building from source, open the [latest GitHub release](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest) and download the Windows installer.
@@ -50,7 +34,7 @@ pnpm build
 pnpm start
 ```
 
-The output is written to `dist/`. Open http://127.0.0.1:3000. `server.js` serves the built files, proxies `/api/*` to `api.deepseek.com`, and saves the API key in `.data/settings.json`. If no saved key exists, `DEEPSEEK_API_KEY` is used as a fallback environment variable.
+The output is written to `dist/`. Open http://127.0.0.1:3000. `server.js` serves the built files, handles LM Studio routes locally, proxies the remaining DeepSeek `/api/*` routes to `api.deepseek.com`, and saves the API key in `.data/settings.json`. If no saved key exists, `DEEPSEEK_API_KEY` is used as a fallback environment variable.
 
 ## Windows desktop app
 
@@ -70,7 +54,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.9-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.9-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.11-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.11-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 
@@ -89,8 +73,9 @@ In Settings → Models & chat → Media generation → ComfyUI compatibility lay
 
 - Multiple conversations with automatic titles, rename, pin, multi-select delete, message branches, edit, and regenerate; the sidebar collapses and `Ctrl+K` searches titles, content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations, with stop and eligible continue actions.
-- Optional 10–20 character time-based AI greetings, a global text prompt, model-generated reply titles, and configurable document parsing. Paid features disclose their extra API usage.
-- A live context ring tracks the next DeepSeek request and opens the Context dashboard. At 80%, older turns are compacted into a checkpoint while recent messages stay verbatim; failed cloud summaries fall back to local extraction.
+- LM Studio settings can hold multiple configured models, each with its own context window and image capability. The chat composer switches directly between DeepSeek and every configured local model; the current selection is stored locally, carried into new conversations, and restored after restarting the app. A dot beside the LM Studio settings title shows whether the configured service is reachable. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG image input. It does not receive general documents, DeepSeek thinking data, attachment IDs, or server-side search tools; failed requests do not switch providers automatically.
+- Optional 10–20 character time-based AI greetings generated by the provider selected for a new chat, using DeepSeek flash or a local LM Studio model, plus a global text prompt, model-generated reply titles, and configurable document parsing. Paid features disclose their extra API usage.
+- A live context ring tracks the next request for the selected text model and opens the Context dashboard. At 80%, older turns are compacted into a checkpoint while recent messages stay verbatim; LM Studio and failed DeepSeek summaries use local extraction.
 
 ### Voice input
 
@@ -120,7 +105,7 @@ Click a sent attachment to open a read-only preview beside the conversation. The
 - **Text and code:** Common plain-text and source-code files open as text for UTF-8, UTF-16, and GB18030 input up to 2 MB. HTML is shown as source and is not executed.
 - **Images:** Uploaded images keep the existing full-screen viewer with zoom, pan, and rotation.
 - **Replies as files:** Replies stay folded in file form from generation start. Thinking can remain visible or be collapsed by default with its title still expandable. Completed cards open as previews, downloads use the card name, and HTML previews open in the same pane and preserve Markdown scroll position when returning.
-- **Model naming:** Default names come from the heading or opening sentence. Model-generated reply titles request an extra DeepSeek title only for newly completed replies, may incur extra usage, and fall back to the local name on failure.
+- **Model naming:** Default names come from the heading or opening sentence. With model-generated reply titles enabled, each newly completed reply uses the same DeepSeek or LM Studio model that produced it for one extra title request. When both a conversation name and reply file title are needed, LM Studio combines them into one request for services limited to one concurrent request. DeepSeek may incur extra API usage, LM Studio stays local, and failures fall back to the local name.
 
 The preview scope intentionally excludes SVG rendering, editable Office documents, Office macro formats, RTF/OpenDocument, ebooks, archives, and other specialist formats. An imported attachment without a locally stored original can show its file details but cannot be previewed.
 
@@ -132,7 +117,7 @@ Rendering libraries shipped into the app (KaTeX, Mermaid, DOMPurify, and lodash-
 
 ## Data and storage
 
-DeepSeek, speech-compatible cloud, and media-provider credentials are stored only by the local backend, not in browser storage; a DeepSeek key may also come from `DEEPSEEK_API_KEY`. Other settings are stored in localStorage. Conversations and original attachments are stored in IndexedDB, isolated by browser profile and site origin. Messages and uploads call their configured services; speech recognition routes to DeepSeek, the compatible API, or local CapsWriter according to the selected provider, while read-aloud uses DeepSeek TTS.
+DeepSeek, speech-compatible cloud, and media-provider credentials are stored only by the local backend, not in browser storage; a DeepSeek key may also come from `DEEPSEEK_API_KEY`. Other settings, including the current DeepSeek/LM Studio model choice, are stored in localStorage. Conversations and original attachments are stored in IndexedDB, isolated by browser profile and site origin. DeepSeek attachments upload only when a DeepSeek request is sent. LM Studio images travel only from the local backend to the configured loopback LM Studio service and never use DeepSeek Files API. Speech recognition routes to DeepSeek, the compatible API, or local CapsWriter according to the selected provider, while read-aloud uses DeepSeek TTS.
 
 The saved DeepSeek API Key can be edited or deleted from Models & chat. Deleting it removes only the stored key from the local backend and does not remove conversations, media-provider credentials, or other settings; a `DEEPSEEK_API_KEY` environment fallback is not modified.
 
@@ -167,7 +152,7 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) before changing code. The [version and G
 
 [rspack.config.ts](rspack.config.ts) uses the same-origin `/api` prefix by default and proxies it to `http://127.0.0.1:3000` during development.
 
-Chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. Speech recognition uses DeepSeek, a compatible API, or local CapsWriter according to the selected provider; read-aloud uses DeepSeek TTS. Requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. Supported attachment formats are determined by server-side validation.
+DeepSeek chat uses `deepseek-flash` by default through Anthropic-compatible Messages / Files APIs. LM Studio chat uses its OpenAI-compatible `/v1/chat/completions` stream and optionally image content; it receives no DeepSeek tools, attachment IDs, or thinking signatures. Speech recognition uses DeepSeek, a compatible API, or local CapsWriter according to the selected provider; read-aloud uses DeepSeek TTS. DeepSeek requests include extensions for search, link reading, titles, and `latest_reminder`, so the configured service must support the corresponding capabilities. DeepSeek attachment types are determined by server-side validation; LM Studio image input is restricted to PNG/JPEG.
 
 ```text
 src/

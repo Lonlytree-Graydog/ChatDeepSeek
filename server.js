@@ -11,6 +11,13 @@ import {
   SpeechServiceError,
   transcribeWithCapsWriter,
 } from './caps-writer-speech.js'
+import {
+  DEFAULT_LM_STUDIO_ADDRESS,
+  LmStudioRequestError,
+  listLmStudioModels,
+  normalizeLmStudioBaseUrl,
+  openLmStudioChat,
+} from './lm-studio-chat.js'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DIST_DIR = path.join(ROOT, 'dist')
@@ -21,8 +28,15 @@ const MEDIA_PROVIDERS_PATH = '/api/media/providers'
 const MEDIA_GENERATE_PATH = '/api/media/generate'
 const SPEECH_CONFIG_PATH = '/api/speech/config'
 const SPEECH_TRANSCRIBE_PATH = '/api/speech/transcribe'
+const LM_STUDIO_CONFIG_PATH = '/api/chat/lm-studio/config'
+const LM_STUDIO_MODELS_PATH = '/api/chat/lm-studio/models'
+const LM_STUDIO_CHAT_PATH = '/api/chat/lm-studio/chat'
 const DEFAULT_CAPS_WRITER_URL = 'ws://127.0.0.1:6016'
 const MAX_JSON_BODY = 128 * 1024
+const MAX_CHAT_JSON_BODY = 16 * 1024 * 1024
+const MAX_LM_STUDIO_IMAGES = 4
+const MAX_LM_STUDIO_IMAGE_BYTES = 8 * 1024 * 1024
+const MAX_LM_STUDIO_IMAGES_TOTAL_BYTES = 10 * 1024 * 1024
 const MAX_SPEECH_BYTES = 8 * 1024 * 1024
 const MAX_MEDIA_BYTES = 64 * 1024 * 1024
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
@@ -113,12 +127,12 @@ const sendError = (response, status, message, code) =>
     },
   })
 
-const readJsonBody = async (request) => {
+const readJsonBody = async (request, limit = MAX_JSON_BODY) => {
   const chunks = []
   let size = 0
   for await (const chunk of request) {
     size += chunk.length
-    if (size > MAX_JSON_BODY) {
+    if (size > limit) {
       throw new Error('Request body is too large')
     }
     chunks.push(chunk)
@@ -163,6 +177,517 @@ const deleteStoredApiKey = async () => {
   }
   delete config.apiKey
   await writeStoredConfig(config)
+}
+
+const DEFAULT_LM_STUDIO_CONFIG = {
+  baseUrl: DEFAULT_LM_STUDIO_ADDRESS,
+  model: '',
+  contextWindow: 8192,
+  supportsImages: false,
+  models: [],
+}
+const MAX_LM_STUDIO_MODELS = 32
+
+const normalizeLmStudioContextWindow = (value) => {
+  const contextWindow = Number(value)
+  if (!Number.isSafeInteger(contextWindow) || contextWindow < 1024 || contextWindow > 2_000_000) {
+    throw new LmStudioRequestError(
+      400,
+      'Context window must be a whole number between 1024 and 2000000',
+      'invalid_lm_studio_context_window'
+    )
+  }
+  return contextWindow
+}
+
+const normalizeLmStudioImageSupport = (value) => {
+  if (value === undefined) {
+    return false
+  }
+  if (typeof value !== 'boolean') {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio image support must be true or false',
+      'invalid_lm_studio_image_support'
+    )
+  }
+  return value
+}
+
+const normalizeLmStudioModel = (value) => {
+  const model = typeof value === 'string' ? value.trim() : ''
+  const hasControlCharacter = [...model].some((character) => {
+    const code = character.charCodeAt(0)
+    return code < 32 || code === 127
+  })
+  if (!model || model.length > 300 || hasControlCharacter) {
+    throw new LmStudioRequestError(400, 'Select a valid LM Studio model', 'invalid_lm_studio_model')
+  }
+  return model
+}
+
+const normalizeLmStudioModelProfiles = (value) => {
+  if (!Array.isArray(value) || value.length === 0 || value.length > MAX_LM_STUDIO_MODELS) {
+    throw new LmStudioRequestError(
+      400,
+      `Configure between 1 and ${MAX_LM_STUDIO_MODELS} LM Studio models`,
+      'invalid_lm_studio_models'
+    )
+  }
+  const models = []
+  const seen = new Set()
+  for (const item of value) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      throw new LmStudioRequestError(
+        400,
+        'Each LM Studio model must be configured separately',
+        'invalid_lm_studio_models'
+      )
+    }
+    const profile = {
+      model: normalizeLmStudioModel(item.model),
+      contextWindow: normalizeLmStudioContextWindow(item.contextWindow),
+      supportsImages: normalizeLmStudioImageSupport(item.supportsImages),
+    }
+    if (seen.has(profile.model)) {
+      throw new LmStudioRequestError(
+        400,
+        'Each LM Studio model can be configured only once',
+        'duplicate_lm_studio_model'
+      )
+    }
+    seen.add(profile.model)
+    models.push(profile)
+  }
+  return models
+}
+
+const normalizeLmStudioMaxTokens = (value) => {
+  if (value === undefined) {
+    return undefined
+  }
+  const maxTokens = Number(value)
+  if (!Number.isSafeInteger(maxTokens) || maxTokens < 1 || maxTokens > 8192) {
+    throw new LmStudioRequestError(
+      400,
+      'Max tokens must be a whole number between 1 and 8192',
+      'invalid_lm_studio_max_tokens'
+    )
+  }
+  return maxTokens
+}
+
+const normalizeLmStudioReasoningEffort = (value) => {
+  if (value === undefined) {
+    return undefined
+  }
+  if (!['none', 'minimal', 'low', 'medium', 'high'].includes(value)) {
+    throw new LmStudioRequestError(
+      400,
+      'Invalid LM Studio reasoning effort',
+      'invalid_lm_studio_reasoning_effort'
+    )
+  }
+  return value
+}
+
+const readLmStudioConfig = async () => {
+  const config = await readStoredConfig()
+  const stored =
+    config.lmStudio && typeof config.lmStudio === 'object'
+      ? config.lmStudio
+      : DEFAULT_LM_STUDIO_CONFIG
+  let baseUrl = DEFAULT_LM_STUDIO_CONFIG.baseUrl
+  try {
+    baseUrl = normalizeLmStudioBaseUrl(stored.baseUrl)
+  } catch {
+    // 损坏的地址配置回退到默认本机地址。
+  }
+  const models = []
+  const seen = new Set()
+  const storedModels = Array.isArray(stored.models) ? stored.models : []
+  for (const item of storedModels.slice(0, MAX_LM_STUDIO_MODELS)) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) {
+      continue
+    }
+    try {
+      const contextWindow = Number(item.contextWindow)
+      const profile = {
+        model: normalizeLmStudioModel(item.model),
+        contextWindow:
+          Number.isSafeInteger(contextWindow) && contextWindow >= 1024 && contextWindow <= 2_000_000
+            ? contextWindow
+            : DEFAULT_LM_STUDIO_CONFIG.contextWindow,
+        supportsImages: item.supportsImages === true,
+      }
+      if (!seen.has(profile.model)) {
+        seen.add(profile.model)
+        models.push(profile)
+      }
+    } catch {
+      // 忽略单条损坏的模型配置，其余模型仍可继续使用。
+    }
+  }
+  if (models.length === 0) {
+    try {
+      const contextWindow = Number(stored.contextWindow)
+      const model = normalizeLmStudioModel(stored.model)
+      models.push({
+        model,
+        contextWindow:
+          Number.isSafeInteger(contextWindow) && contextWindow >= 1024 && contextWindow <= 2_000_000
+            ? contextWindow
+            : DEFAULT_LM_STUDIO_CONFIG.contextWindow,
+        supportsImages: stored.supportsImages === true,
+      })
+    } catch {
+      // 尚未配置模型或旧配置损坏时保持未配置状态。
+    }
+  }
+  const storedModel =
+    typeof stored.model === 'string' && stored.model.trim().length <= 300 ? stored.model.trim() : ''
+  const defaultProfile = models.find((profile) => profile.model === storedModel) ??
+    models[0] ?? {
+      model: DEFAULT_LM_STUDIO_CONFIG.model,
+      contextWindow: DEFAULT_LM_STUDIO_CONFIG.contextWindow,
+      supportsImages: DEFAULT_LM_STUDIO_CONFIG.supportsImages,
+    }
+  return {
+    baseUrl,
+    model: defaultProfile.model,
+    contextWindow: defaultProfile.contextWindow,
+    supportsImages: defaultProfile.supportsImages,
+    models,
+  }
+}
+
+const publicLmStudioConfig = (config) => ({
+  ...config,
+  configured: config.models.length > 0,
+})
+
+const saveLmStudioConfig = async (config) => {
+  const stored = await readStoredConfig()
+  await writeStoredConfig({ ...stored, lmStudio: config })
+}
+
+const writeLmStudioEvent = (response, event, data) => {
+  return response.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+}
+
+const sendLmStudioError = (response, error) => {
+  if (error instanceof LmStudioRequestError) {
+    sendError(response, error.status, error.message, error.code)
+    return
+  }
+  sendError(
+    response,
+    502,
+    error instanceof Error ? error.message : 'LM Studio request failed',
+    'lm_studio_request_failed'
+  )
+}
+
+const readLmStudioJsonBody = async (request, limit) => {
+  if (!request.headers['content-type']?.toLowerCase().startsWith('application/json')) {
+    throw new LmStudioRequestError(
+      415,
+      'LM Studio requests must use application/json',
+      'unsupported_lm_studio_content_type'
+    )
+  }
+  try {
+    const body = await readJsonBody(request, limit)
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      throw new SyntaxError('JSON object required')
+    }
+    return body
+  } catch (error) {
+    if (error instanceof Error && error.message === 'Request body is too large') {
+      throw new LmStudioRequestError(
+        413,
+        'LM Studio request body is too large',
+        'lm_studio_request_too_large'
+      )
+    }
+    throw new LmStudioRequestError(400, 'Invalid JSON body', 'invalid_lm_studio_request')
+  }
+}
+
+const handleLmStudioConfig = async (request, response, url) => {
+  if (url.pathname === LM_STUDIO_CONFIG_PATH) {
+    if (request.method === 'GET') {
+      sendJson(response, 200, publicLmStudioConfig(await readLmStudioConfig()))
+      return
+    }
+    if (request.method === 'POST') {
+      let body
+      try {
+        body = await readLmStudioJsonBody(request, MAX_JSON_BODY)
+        const baseUrl = normalizeLmStudioBaseUrl(body.baseUrl)
+        const models =
+          body.models === undefined
+            ? [
+                {
+                  model: normalizeLmStudioModel(body.model),
+                  contextWindow: normalizeLmStudioContextWindow(body.contextWindow),
+                  supportsImages: normalizeLmStudioImageSupport(body.supportsImages),
+                },
+              ]
+            : normalizeLmStudioModelProfiles(body.models)
+        const requestedDefault =
+          body.models === undefined ? models[0].model : normalizeLmStudioModel(body.model)
+        const defaultProfile = models.find((profile) => profile.model === requestedDefault) ?? null
+        if (!defaultProfile) {
+          throw new LmStudioRequestError(
+            400,
+            'The default LM Studio model must be included in the configured models',
+            'invalid_lm_studio_default_model'
+          )
+        }
+        const config = {
+          baseUrl,
+          model: defaultProfile.model,
+          contextWindow: defaultProfile.contextWindow,
+          supportsImages: defaultProfile.supportsImages,
+          models,
+        }
+        await saveLmStudioConfig(config)
+        sendJson(response, 200, publicLmStudioConfig(config))
+      } catch (error) {
+        sendLmStudioError(response, error)
+      }
+      return
+    }
+    response.setHeader('Allow', 'GET, POST')
+    sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+    return
+  }
+
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+    return
+  }
+  const controller = new AbortController()
+  try {
+    const body = await readLmStudioJsonBody(request, MAX_JSON_BODY)
+    const baseUrl =
+      typeof body.baseUrl === 'string' && body.baseUrl.trim()
+        ? body.baseUrl
+        : (await readLmStudioConfig()).baseUrl
+    const modelList = await listLmStudioModels(baseUrl, controller.signal)
+    sendJson(response, 200, modelList)
+  } catch (error) {
+    sendLmStudioError(response, error)
+  }
+}
+
+const parseLmStudioImage = (value, totals) => {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    typeof value.name !== 'string' ||
+    !value.name.trim() ||
+    value.name.length > 300 ||
+    (value.mimeType !== 'image/png' && value.mimeType !== 'image/jpeg') ||
+    typeof value.dataBase64 !== 'string' ||
+    !value.dataBase64 ||
+    value.dataBase64.length % 4 !== 0 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(value.dataBase64)
+  ) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio images must be valid PNG or JPEG data',
+      'invalid_lm_studio_image'
+    )
+  }
+  const bytes = Buffer.from(value.dataBase64, 'base64')
+  const png = bytes
+    .subarray(0, 8)
+    .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  const jpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+  if (
+    !bytes.length ||
+    (value.mimeType === 'image/png' && !png) ||
+    (value.mimeType === 'image/jpeg' && !jpeg)
+  ) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio image data does not match its declared format',
+      'invalid_lm_studio_image'
+    )
+  }
+  if (bytes.length > MAX_LM_STUDIO_IMAGE_BYTES) {
+    throw new LmStudioRequestError(
+      413,
+      'Each LM Studio image must be 8 MB or smaller',
+      'lm_studio_image_too_large'
+    )
+  }
+  totals.count += 1
+  totals.bytes += bytes.length
+  if (totals.count > MAX_LM_STUDIO_IMAGES) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio accepts at most 4 images per request',
+      'lm_studio_too_many_images'
+    )
+  }
+  if (totals.bytes > MAX_LM_STUDIO_IMAGES_TOTAL_BYTES) {
+    throw new LmStudioRequestError(
+      413,
+      'LM Studio images must total 10 MB or less',
+      'lm_studio_images_too_large'
+    )
+  }
+  return {
+    name: value.name.trim(),
+    mimeType: value.mimeType,
+    dataBase64: bytes.toString('base64'),
+  }
+}
+
+const parseLmStudioMessages = (value) => {
+  if (!Array.isArray(value) || value.length === 0 || value.length > 2000) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio chat requires at least one message',
+      'invalid_lm_studio_messages'
+    )
+  }
+  let characters = 0
+  const imageTotals = { count: 0, bytes: 0 }
+  const messages = value.map((message) => {
+    if (
+      !message ||
+      typeof message !== 'object' ||
+      !['system', 'user', 'assistant'].includes(message.role) ||
+      typeof message.content !== 'string' ||
+      (message.images !== undefined && !Array.isArray(message.images)) ||
+      (message.images?.length > 0 && message.role !== 'user')
+    ) {
+      throw new LmStudioRequestError(
+        400,
+        'LM Studio chat contains an invalid message',
+        'invalid_lm_studio_messages'
+      )
+    }
+    characters += message.content.length
+    if (characters > MAX_CHAT_JSON_BODY) {
+      throw new LmStudioRequestError(
+        413,
+        'LM Studio chat context is too large',
+        'lm_studio_context_too_large'
+      )
+    }
+    const images = Array.isArray(message.images)
+      ? message.images.map((image) => parseLmStudioImage(image, imageTotals))
+      : []
+    return {
+      role: message.role,
+      content: message.content,
+      ...(images.length > 0 ? { images } : {}),
+    }
+  })
+  if (
+    !messages.some(
+      (message) =>
+        message.role === 'user' &&
+        (message.content.trim() || (message.images && message.images.length > 0))
+    )
+  ) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio chat requires a user message',
+      'invalid_lm_studio_messages'
+    )
+  }
+  return messages
+}
+
+const handleLmStudioChat = async (request, response) => {
+  if (request.method !== 'POST') {
+    response.setHeader('Allow', 'POST')
+    sendError(response, 405, 'Method not allowed', 'method_not_allowed')
+    return
+  }
+  let body
+  let stream
+  const controller = new AbortController()
+  const abort = () => controller.abort()
+  request.once('aborted', abort)
+  response.once('close', () => {
+    if (!response.writableEnded) {
+      abort()
+    }
+  })
+  try {
+    body = await readLmStudioJsonBody(request, MAX_CHAT_JSON_BODY)
+    const config = await readLmStudioConfig()
+    if (config.models.length === 0) {
+      throw new LmStudioRequestError(
+        400,
+        'Configure LM Studio before starting a local chat',
+        'lm_studio_not_configured'
+      )
+    }
+    const requestedModel = normalizeLmStudioModel(body.model)
+    const modelProfile = config.models.find((profile) => profile.model === requestedModel)
+    if (!modelProfile) {
+      throw new LmStudioRequestError(
+        400,
+        'Select a configured LM Studio model',
+        'lm_studio_model_not_configured'
+      )
+    }
+    const messages = parseLmStudioMessages(body.messages)
+    if (!modelProfile.supportsImages && messages.some((message) => message.images?.length)) {
+      throw new LmStudioRequestError(
+        400,
+        'Image input is not enabled for the selected LM Studio model',
+        'lm_studio_images_not_enabled'
+      )
+    }
+    stream = await openLmStudioChat({
+      baseUrl: config.baseUrl,
+      model: requestedModel,
+      messages,
+      maxTokens: normalizeLmStudioMaxTokens(body.maxTokens),
+      reasoningEffort: normalizeLmStudioReasoningEffort(body.reasoningEffort),
+      signal: controller.signal,
+    })
+  } catch (error) {
+    if (!response.destroyed) {
+      sendLmStudioError(response, error)
+    }
+    return
+  }
+  response.writeHead(200, {
+    'Content-Type': 'text/event-stream; charset=utf-8',
+    'Cache-Control': 'no-cache',
+    Connection: 'keep-alive',
+  })
+  response.flushHeaders?.()
+  try {
+    for await (const event of stream) {
+      if (!writeLmStudioEvent(response, event.type, event) && !response.destroyed) {
+        await new Promise((resolve) => response.once('drain', resolve))
+      }
+    }
+  } catch (error) {
+    if (!controller.signal.aborted && !response.destroyed) {
+      writeLmStudioEvent(response, 'error', {
+        type: 'error',
+        code: error instanceof LmStudioRequestError ? error.code : 'lm_studio_stream_failed',
+        message: error instanceof Error ? error.message : 'LM Studio stream failed',
+      })
+    }
+  } finally {
+    if (!response.destroyed) {
+      response.end()
+    }
+  }
 }
 
 const normalizeSpeechCloudBaseUrl = (value) => {
@@ -1694,6 +2219,14 @@ const createChatServer = () =>
       }
       if (url.pathname === SPEECH_TRANSCRIBE_PATH) {
         await handleSpeechTranscribe(request, response)
+        return
+      }
+      if (url.pathname === LM_STUDIO_CONFIG_PATH || url.pathname === LM_STUDIO_MODELS_PATH) {
+        await handleLmStudioConfig(request, response, url)
+        return
+      }
+      if (url.pathname === LM_STUDIO_CHAT_PATH) {
+        await handleLmStudioChat(request, response)
         return
       }
       if (

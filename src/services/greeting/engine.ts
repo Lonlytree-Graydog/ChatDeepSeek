@@ -1,21 +1,28 @@
 import { create } from 'zustand'
 import { streamMessage } from '../api/client.js'
-import type { ChatModel } from '../api/types.js'
+import { streamLmStudioChat, useLmStudioConfig } from '../api/lmStudio.js'
 import { createLatestReminder } from '../chat/latestReminder.js'
+import { useChatStore } from '../chat/store.js'
 import type { UserLocation } from '../location.js'
 import { useSettings, type Locale } from '../settings.js'
 import {
   AI_GREETING_CACHE_KEY,
+  DEEPSEEK_GREETING_MODEL,
+  createGreetingIdentity,
   getGreetingSlot,
+  getGreetingSource,
+  isGreetingSourceAvailable,
   parseStoredGreeting,
   sanitizeGreetingText,
   type GreetingSlot,
+  type GreetingSource,
   type StoredGreeting,
 } from './core.js'
 
 type GreetingContext = {
   slot: GreetingSlot
   identity: string
+  source: GreetingSource
 }
 
 type GreetingState = {
@@ -24,24 +31,26 @@ type GreetingState = {
   identity: string | null
 }
 
-const GREETING_MODEL: ChatModel = 'deepseek-flash'
-const GREETING_TIMEOUT = 12_000
+const DEEPSEEK_GREETING_TIMEOUT = 12_000
+const LM_STUDIO_GREETING_TIMEOUT = 30_000
 const GREETING_SYSTEM_PROMPT = `你是 ChatDeepSeek 的欢迎语生成器。
 只输出一句自然、友善、简洁的欢迎语，不要解释、标题、引号、Markdown 或换行。
 结合用户给出的当前时间、日期、地区和可能的季节或节日；只有确定时才提及节日，不能编造。
 问候语必须为 10 至 20 个可见字符（含标点）。使用用户指定的语言。`
 
-const locationIdentity = (location: UserLocation | null) =>
-  [location?.region ?? '', location?.province ?? '', location?.city ?? ''].join('/')
-
 const greetingIdentity = (locale: Locale, location: UserLocation | null) =>
-  `${locale}|${locationIdentity(location)}`
+  createGreetingIdentity({ locale, location })
 
-const currentGreetingContext = (now = new Date()): GreetingContext => {
+const currentGreetingContext = (now = new Date()): GreetingContext | null => {
   const { locale, location } = useSettings.getState()
+  const source = getGreetingSource(useChatStore.getState().newChatTarget)
+  if (!source) {
+    return null
+  }
   return {
     slot: getGreetingSlot(now),
     identity: greetingIdentity(locale, location),
+    source,
   }
 }
 
@@ -73,7 +82,8 @@ const writeStoredGreeting = (cache: StoredGreeting) => {
 
 const initialGreeting = (): GreetingState => {
   const context = currentGreetingContext()
-  const cached = useSettings.getState().aiGreetingEnabled ? readStoredGreeting(context) : null
+  const cached =
+    context && useSettings.getState().aiGreetingEnabled ? readStoredGreeting(context) : null
   return {
     text: cached?.text ?? null,
     slotKey: cached?.slotKey ?? null,
@@ -88,8 +98,23 @@ let activeRequest: { key: string; controller: AbortController } | null = null
 let attemptedKey: string | null = null
 let initialized = false
 let unsubscribeSettings: (() => void) | null = null
+let unsubscribeChat: (() => void) | null = null
+let unsubscribeLmStudio: (() => void) | null = null
 
-const requestKey = ({ slot, identity }: GreetingContext) => `${slot.key}|${identity}`
+const greetingSourceAvailable = (context: GreetingContext) => {
+  const config = useLmStudioConfig.getState().config
+  return isGreetingSourceAvailable(context.source, {
+    apiKeyConfigured: useSettings.getState().apiKeyConfigured,
+    lmStudioConfigured: config.configured,
+    lmStudioModels: config.models.map((profile) => profile.model),
+  })
+}
+
+const greetingAllowed = (context: GreetingContext) =>
+  useSettings.getState().aiGreetingEnabled && greetingSourceAvailable(context)
+
+const requestKey = (context: GreetingContext | null) =>
+  context ? `${context.slot.key}|${context.identity}` : ''
 
 const adoptGreeting = (text: string | null, context: GreetingContext) => {
   useGreeting.setState({
@@ -99,15 +124,26 @@ const adoptGreeting = (text: string | null, context: GreetingContext) => {
   })
 }
 
+const clearGreeting = () => {
+  useGreeting.setState({ text: null, slotKey: null, identity: null })
+}
+
 const abortActiveRequest = () => {
   activeRequest?.controller.abort()
   activeRequest = null
 }
 
-const readGreetingMessage = async (
-  context: GreetingContext,
-  controller: AbortController
-): Promise<string | null> => {
+const requestIsCurrent = (key: string, controller: AbortController) => {
+  const current = currentGreetingContext()
+  return (
+    activeRequest?.controller === controller &&
+    current !== null &&
+    greetingAllowed(current) &&
+    requestKey(current) === key
+  )
+}
+
+const createGreetingInput = (context: GreetingContext) => {
   const { locale, location } = useSettings.getState()
   const now = new Date()
   const clock = new Intl.DateTimeFormat(locale, {
@@ -117,38 +153,71 @@ const readGreetingMessage = async (
   }).format(now)
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone
   const reminder = createLatestReminder({ locale, location }, now)
-  let text = ''
+  return [
+    `语言：${locale === 'zh-CN' ? '简体中文' : 'English'}`,
+    `当前本地时间：${clock}（时区 ${timeZone}）`,
+    `当前时段：${context.slot.period}`,
+    `日期、星期与地区：${reminder}`,
+  ].join('\n')
+}
 
-  const events = streamMessage(
+const readDeepSeekGreeting = async (input: string, signal: AbortSignal): Promise<string> => {
+  let text = ''
+  for await (const event of streamMessage(
     {
-      model: GREETING_MODEL,
+      model: DEEPSEEK_GREETING_MODEL,
       system: GREETING_SYSTEM_PROMPT,
-      messages: [
-        {
-          role: 'user',
-          content: [
-            `语言：${locale === 'zh-CN' ? '简体中文' : 'English'}`,
-            `当前本地时间：${clock}（时区 ${timeZone}）`,
-            `当前时段：${context.slot.period}`,
-            `日期、星期与地区：${reminder}`,
-          ].join('\n'),
-        },
-      ],
+      messages: [{ role: 'user', content: input }],
       max_tokens: 48,
       thinking: { type: 'disabled' },
       safety_check: { level: 'high' },
       tools: [],
     },
-    controller.signal
-  )
-
-  for await (const event of events) {
+    signal
+  )) {
     if (event.type === 'content_block_start' && event.content_block.type === 'text') {
       text += event.content_block.text
     } else if (event.type === 'content_block_delta' && event.delta.type === 'text_delta') {
       text += event.delta.text
     }
   }
+  return text
+}
+
+const readLmStudioGreeting = async (
+  model: string,
+  input: string,
+  signal: AbortSignal
+): Promise<string> => {
+  let text = ''
+  for await (const event of streamLmStudioChat(
+    {
+      model,
+      maxTokens: 48,
+      reasoningEffort: 'none',
+      messages: [
+        { role: 'system', content: GREETING_SYSTEM_PROMPT },
+        { role: 'user', content: input },
+      ],
+    },
+    signal
+  )) {
+    if (event.type === 'delta') {
+      text += event.text
+    }
+  }
+  return text
+}
+
+const readGreetingMessage = async (
+  context: GreetingContext,
+  controller: AbortController
+): Promise<string | null> => {
+  const input = createGreetingInput(context)
+  const text =
+    context.source.provider === 'lmStudio'
+      ? await readLmStudioGreeting(context.source.model, input, controller.signal)
+      : await readDeepSeekGreeting(input, controller.signal)
   return sanitizeGreetingText(text)
 }
 
@@ -157,23 +226,20 @@ const generateGreeting = async (
   preserveOnFailure = false
 ): Promise<boolean> => {
   const key = requestKey(context)
-  if (attemptedKey === key || activeRequest?.key === key) {
+  if (!greetingAllowed(context) || attemptedKey === key || activeRequest?.key === key) {
     return false
   }
   attemptedKey = key
   const controller = new AbortController()
   activeRequest = { key, controller }
-  const timeout = setTimeout(() => controller.abort(), GREETING_TIMEOUT)
+  const timeout = setTimeout(
+    () => controller.abort(),
+    context.source.provider === 'lmStudio' ? LM_STUDIO_GREETING_TIMEOUT : DEEPSEEK_GREETING_TIMEOUT
+  )
 
   try {
     const text = await readGreetingMessage(context, controller)
-    const current = currentGreetingContext()
-    if (
-      activeRequest?.controller !== controller ||
-      !useSettings.getState().aiGreetingEnabled ||
-      !useSettings.getState().apiKeyConfigured ||
-      requestKey(current) !== key
-    ) {
+    if (!requestIsCurrent(key, controller)) {
       return false
     }
     if (!text) {
@@ -192,14 +258,7 @@ const generateGreeting = async (
     adoptGreeting(text, context)
     return true
   } catch {
-    const current = currentGreetingContext()
-    if (
-      activeRequest?.controller === controller &&
-      requestKey(current) === key &&
-      useSettings.getState().aiGreetingEnabled &&
-      useSettings.getState().apiKeyConfigured &&
-      !preserveOnFailure
-    ) {
+    if (requestIsCurrent(key, controller) && !preserveOnFailure) {
       adoptGreeting(null, context)
     }
     return false
@@ -213,11 +272,10 @@ const generateGreeting = async (
 
 /** 忽略当前时段缓存并重新请求；失败时保留当前文案。 */
 export const regenerateGreeting = async (): Promise<boolean> => {
-  const state = useSettings.getState()
-  if (!state.aiGreetingEnabled || !state.apiKeyConfigured) {
+  const context = currentGreetingContext()
+  if (!context || !greetingAllowed(context)) {
     return false
   }
-  const context = currentGreetingContext()
   abortActiveRequest()
   attemptedKey = null
   const generated = await generateGreeting(context, true)
@@ -230,8 +288,8 @@ const scheduleBoundary = () => {
     clearTimeout(boundaryTimer)
     boundaryTimer = null
   }
-  const state = useSettings.getState()
-  if (!state.aiGreetingEnabled || !state.apiKeyConfigured) {
+  const context = currentGreetingContext()
+  if (!context || !greetingAllowed(context)) {
     return
   }
   const delay = Math.max(50, getGreetingSlot().nextChangeAt - Date.now() + 50)
@@ -249,36 +307,37 @@ export const syncGreeting = () => {
   if (!state.aiGreetingEnabled) {
     abortActiveRequest()
     attemptedKey = null
-    useGreeting.setState({ text: null, slotKey: null, identity: null })
+    clearGreeting()
+    scheduleBoundary()
+    return
+  }
+  if (!context) {
+    abortActiveRequest()
+    attemptedKey = null
+    clearGreeting()
     scheduleBoundary()
     return
   }
 
   const cached = readStoredGreeting(context)
-  if (cached) {
-    if (activeRequest && activeRequest.key !== requestKey(context)) {
-      abortActiveRequest()
-    }
-    adoptGreeting(cached.text, context)
-    scheduleBoundary()
-    return
+  const current = useGreeting.getState()
+  if (current.identity !== context.identity || cached) {
+    adoptGreeting(cached?.text ?? null, context)
   }
-
-  // 启动时 Key 状态尚未返回，先保留可用缓存，避免欢迎页文案短暂闪回默认值。
-  if (!state.apiKeyConfigured) {
+  if (activeRequest && activeRequest.key !== requestKey(context)) {
+    abortActiveRequest()
+  }
+  if (!greetingAllowed(context)) {
     abortActiveRequest()
     attemptedKey = null
     scheduleBoundary()
     return
   }
+  if (cached) {
+    scheduleBoundary()
+    return
+  }
 
-  const current = useGreeting.getState()
-  if (current.identity !== context.identity) {
-    adoptGreeting(null, context)
-  }
-  if (activeRequest && activeRequest.key !== requestKey(context)) {
-    abortActiveRequest()
-  }
   void generateGreeting(context)
   scheduleBoundary()
 }
@@ -305,6 +364,25 @@ export const initGreeting = () => {
     }
   })
 
+  unsubscribeChat = useChatStore.subscribe((state, previous) => {
+    if (
+      state.newChatTarget.provider !== previous.newChatTarget.provider ||
+      state.newChatTarget.model !== previous.newChatTarget.model
+    ) {
+      attemptedKey = null
+      syncGreeting()
+    }
+  })
+
+  unsubscribeLmStudio = useLmStudioConfig.subscribe((state, previous) => {
+    if (
+      state.config.configured !== previous.config.configured ||
+      state.config.models !== previous.config.models
+    ) {
+      syncGreeting()
+    }
+  })
+
   const refresh = () => syncGreeting()
   const onVisibilityChange = () => {
     if (document.visibilityState === 'visible') {
@@ -318,6 +396,10 @@ export const initGreeting = () => {
     initialized = false
     unsubscribeSettings?.()
     unsubscribeSettings = null
+    unsubscribeChat?.()
+    unsubscribeChat = null
+    unsubscribeLmStudio?.()
+    unsubscribeLmStudio = null
     abortActiveRequest()
     if (boundaryTimer !== null) {
       clearTimeout(boundaryTimer)

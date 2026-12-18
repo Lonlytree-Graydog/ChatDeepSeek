@@ -8,7 +8,9 @@ export const HelpSettings = () => {
   const [query, setQuery] = useState('')
   const sections = [
     ['helpQuickStartTitle', 'helpQuickStartBody'],
-    ['helpApiTitle', 'helpApiBody'],
+    ['helpTextModelsTitle', 'helpTextModelsBody'],
+    ['helpLmStudioTitle', 'helpLmStudioBody'],
+    ['helpModelServicesTitle', 'helpModelServicesBody'],
     ['helpPersonalizationTitle', 'helpPersonalizationBody'],
     ['helpComfyUITitle', 'helpComfyUIBody'],
     ['helpFilesTitle', 'helpFilesBody'],

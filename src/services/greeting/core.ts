@@ -1,6 +1,19 @@
+import type { ChatTarget } from '../chat/targets.js'
+
 export const AI_GREETING_CACHE_KEY = 'chat-demo:ai-greeting-cache'
 export const MIN_GREETING_CHARACTERS = 10
 export const MAX_GREETING_CHARACTERS = 20
+export const DEEPSEEK_GREETING_MODEL = 'deepseek-flash'
+
+export type GreetingSource =
+  | { provider: 'deepseek'; model: typeof DEEPSEEK_GREETING_MODEL }
+  | { provider: 'lmStudio'; model: string }
+
+export type GreetingSourceAvailability = {
+  apiKeyConfigured: boolean
+  lmStudioConfigured: boolean
+  lmStudioModels: readonly string[]
+}
 
 export type GreetingPeriod = 'morning' | 'noon' | 'evening' | 'late'
 
@@ -17,6 +30,47 @@ export type StoredGreeting = {
   identity: string
   text: string
   generatedAt: number
+}
+
+/** 问候语跟随新对话当前选择的供应商；DeepSeek 仍使用低成本的 flash 模型。 */
+export const getGreetingSource = (target: ChatTarget): GreetingSource | null => {
+  if (target.provider === 'deepseek') {
+    return { provider: 'deepseek', model: DEEPSEEK_GREETING_MODEL }
+  }
+  const model = target.model.trim()
+  return model ? { provider: 'lmStudio', model } : null
+}
+
+export const isGreetingSourceAvailable = (
+  source: GreetingSource | null,
+  availability: GreetingSourceAvailability
+) => {
+  if (!source) {
+    return false
+  }
+  if (source.provider === 'deepseek') {
+    return availability.apiKeyConfigured
+  }
+  return (
+    availability.lmStudioConfigured &&
+    availability.lmStudioModels.some((model) => model.trim() === source.model)
+  )
+}
+
+/**
+ * 问候语在同一时段、语言和位置内跨供应商互通。
+ * 该格式同时兼容旧版 DeepSeek 缓存，以及后来追加供应商与模型后缀的本地缓存。
+ */
+export const createGreetingIdentity = ({
+  locale,
+  location,
+}: {
+  locale: string
+  location: { region: string; province?: string; city?: string } | null
+}) => {
+  return `${locale}|${[location?.region ?? '', location?.province ?? '', location?.city ?? ''].join(
+    '/'
+  )}`
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')
@@ -113,10 +167,12 @@ export const parseStoredGreeting = (
     }
     const stored = value as Partial<StoredGreeting>
     const text = typeof stored.text === 'string' ? sanitizeGreetingText(stored.text) : null
+    const storedIdentity = typeof stored.identity === 'string' ? stored.identity : ''
+    const identityMatches = storedIdentity === identity || storedIdentity.startsWith(`${identity}|`)
     if (
       stored.version !== 1 ||
       stored.slotKey !== slotKey ||
-      stored.identity !== identity ||
+      !identityMatches ||
       !text ||
       typeof stored.generatedAt !== 'number'
     ) {
