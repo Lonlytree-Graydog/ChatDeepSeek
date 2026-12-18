@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 0.9.11 - 2026-12-18
+
 - Reorganized the Help documentation for models into separate, searchable sections for text-model selection, LM Studio local models, and speech/media providers.
 - Redesigned the configured LM Studio summary as a scrollable model list that shows every model name, context window, and image/text capability independently.
 - Widened the LM Studio connection and model configuration dialog so model settings and image-input guidance no longer overlap.
