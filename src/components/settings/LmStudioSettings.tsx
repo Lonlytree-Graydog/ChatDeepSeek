@@ -372,7 +372,7 @@ export const LmStudioSettings = ({
           closable
           closeOnEscape={false}
           closeOnBackdrop={false}
-          className={styles.mediaProviderModal}
+          className={clsx(styles.mediaProviderModal, styles.lmStudioModal)}
           mainClassName={styles.mediaProviderModalMain}
           onClose={() => {
             if (!busy) {
