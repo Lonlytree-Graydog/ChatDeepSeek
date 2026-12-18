@@ -105,6 +105,7 @@ export const AssistantMessage = memo(function AssistantMessage({
     userPrompt,
     conversationTitle: sessionTitle,
   })
+  const replyTarget = getReplyTarget(message)
   const generatedReplyTitle = useReplyFileTitles((state) => state.entries[replyTitleKey]?.text)
   const finalReplyFileName =
     modelReplyFileName && generatedReplyTitle ? `${generatedReplyTitle}.md` : localReplyFileName
@@ -113,8 +114,7 @@ export const AssistantMessage = memo(function AssistantMessage({
   const canGenerateReplyTitle =
     replyAsMarkdownFile &&
     modelReplyFileName &&
-    apiKeyConfigured &&
-    getReplyTarget(message).provider === 'deepseek' &&
+    (replyTarget.provider === 'lmStudio' || apiKeyConfigured) &&
     !streaming &&
     message.status === 'done' &&
     !!markdownText
@@ -134,10 +134,19 @@ export const AssistantMessage = memo(function AssistantMessage({
     void generateReplyFileTitle(
       replyTitleKey,
       { conversationTitle: sessionTitle, userPrompt, markdown: markdownText },
+      replyTarget,
       controller.signal
     )
     return () => controller.abort()
-  }, [canGenerateReplyTitle, markdownText, replyTitleKey, sessionTitle, streaming, userPrompt])
+  }, [
+    canGenerateReplyTitle,
+    markdownText,
+    replyTarget,
+    replyTitleKey,
+    sessionTitle,
+    streaming,
+    userPrompt,
+  ])
   const waiting =
     streaming &&
     replyFilePresentation === 'hidden' &&

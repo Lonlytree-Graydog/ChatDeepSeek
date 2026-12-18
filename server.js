@@ -206,6 +206,21 @@ const normalizeLmStudioModel = (value) => {
   return model
 }
 
+const normalizeLmStudioMaxTokens = (value) => {
+  if (value === undefined) {
+    return undefined
+  }
+  const maxTokens = Number(value)
+  if (!Number.isSafeInteger(maxTokens) || maxTokens < 1 || maxTokens > 8192) {
+    throw new LmStudioRequestError(
+      400,
+      'Max tokens must be a whole number between 1 and 8192',
+      'invalid_lm_studio_max_tokens'
+    )
+  }
+  return maxTokens
+}
+
 const readLmStudioConfig = async () => {
   const config = await readStoredConfig()
   const stored =
@@ -400,6 +415,7 @@ const handleLmStudioChat = async (request, response) => {
       baseUrl: config.baseUrl,
       model: normalizeLmStudioModel(body.model),
       messages: parseLmStudioMessages(body.messages),
+      maxTokens: normalizeLmStudioMaxTokens(body.maxTokens),
       signal: controller.signal,
     })
   } catch (error) {

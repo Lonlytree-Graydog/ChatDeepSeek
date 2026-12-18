@@ -28,6 +28,7 @@ import {
   applyEvent,
   canContinueReply,
   getContextRounds,
+  getReplyText,
   settleReply,
   toRequestMessages,
 } from './reply.js'
@@ -40,6 +41,7 @@ import {
 } from './context.js'
 import { summarizeContextPlan } from './compact.js'
 import { toLmStudioRequestMessages } from './lmStudio.js'
+import { generateLmStudioConversationTitle } from './lmStudioTitle.js'
 import { composeChatSystemPrompt, composeLmStudioSystemPrompt } from './systemPrompt.js'
 import {
   DEFAULT_DEEPSEEK_TARGET,
@@ -80,6 +82,8 @@ const serverTools = (search: boolean): CreateMessageRequest['tools'] => {
 
 /** 允许自动补标题的请求；手动重命名后取消本轮标题写入，包含主动清空标题的情况。 */
 const titleRequests = new Set<AbortController>()
+/** LM Studio 标题是回答后的独立请求；同一会话只保留最新一次，手动改名时取消。 */
+const lmStudioTitleTasks = new Map<string, AbortController>()
 
 type ChatState = {
   ready: boolean
@@ -357,6 +361,57 @@ const appendLmStudioText = (
   }
 }
 
+const startLmStudioTitleTask = (
+  sessionId: string,
+  model: string,
+  history: Message[],
+  question: UserMessage,
+  reply: AssistantMessage
+) => {
+  const answer = getReplyText(reply).trim()
+  const session = getSession(sessionId)
+  if (!answer || session?.title.trim()) {
+    return
+  }
+  const turns = getContextRounds(history)
+    .slice(-2)
+    .map(([user, assistant]) => ({
+      user: user.content,
+      assistant: getReplyText(assistant),
+    }))
+  turns.push({ user: question.content, assistant: answer })
+
+  lmStudioTitleTasks.get(sessionId)?.abort()
+  const controller = new AbortController()
+  lmStudioTitleTasks.set(sessionId, controller)
+  void generateLmStudioConversationTitle({
+    model,
+    turns,
+    signal: controller.signal,
+  })
+    .then((title) => {
+      if (!title || controller.signal.aborted) {
+        return
+      }
+      let changed = false
+      updateSession(sessionId, (current) => {
+        if (current.title.trim()) {
+          return current
+        }
+        changed = true
+        return { ...current, title }
+      })
+      if (changed) {
+        persist(sessionId)
+      }
+    })
+    .finally(() => {
+      if (lmStudioTitleTasks.get(sessionId) === controller) {
+        lmStudioTitleTasks.delete(sessionId)
+      }
+    })
+}
+
 const createMediaReply = (request: {
   kind: MediaKind
   providerId: string
@@ -522,6 +577,10 @@ export const replaceHistory = async (write: () => Promise<void>): Promise<number
     for (const controller of Object.values(get().streaming)) {
       controller.abort()
     }
+    for (const controller of lmStudioTitleTasks.values()) {
+      controller.abort()
+    }
+    lmStudioTitleTasks.clear()
     // 已开始的单条删除先同步到内存，避免本次替换失败后列表残留已被删除的记录。
     await Promise.all(deletionTasks)
     historyEpoch += 1
@@ -615,6 +674,11 @@ export const renameSession = (id: string, title: string) => {
   if (controller) {
     titleRequests.delete(controller)
   }
+  const localTitle = lmStudioTitleTasks.get(id)
+  if (localTitle) {
+    localTitle.abort()
+    lmStudioTitleTasks.delete(id)
+  }
   if (getSession(id)) {
     updateSession(id, (session) => ({ ...session, title }))
     persist(id)
@@ -685,6 +749,8 @@ const removeSessionData = async (id: string): Promise<boolean> => {
   deletingSessions.add(id)
   try {
     getStreamController(id)?.abort()
+    lmStudioTitleTasks.get(id)?.abort()
+    lmStudioTitleTasks.delete(id)
     // 等本会话的流收尾，避免删除之后又被收尾保存写回来。
     await waitForIdle(id)
     if (epoch !== historyEpoch) {
@@ -1438,6 +1504,8 @@ const streamLmStudioReply = async (
   if (target.provider !== 'lmStudio') {
     return
   }
+  lmStudioTitleTasks.get(sessionId)?.abort()
+  lmStudioTitleTasks.delete(sessionId)
   const controller = new AbortController()
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
   let reply = initial
@@ -1566,6 +1634,7 @@ const streamLmStudioReply = async (
       }
     }
     reply = settleReply(reply, 'done', Date.now())
+    startLmStudioTitleTask(sessionId, target.model, request.history, request.question, reply)
   } catch (error) {
     if (controller.signal.aborted) {
       reply = settleReply(reply, 'stopped', Date.now())

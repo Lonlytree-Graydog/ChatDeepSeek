@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Added a manual text-chat option for a local LM Studio OpenAI-compatible server. Settings can connect to a loopback address, load and select a model, configure its context window, and keep each conversation’s selected provider and model. LM Studio requests remain plain text without attachments, search, or DeepSeek thinking fields, while responses stream final text plus any model-emitted reasoning and omit thinking when none is returned. Provider fallback remains manual.
+- Added a manual text-chat option for a local LM Studio OpenAI-compatible server. Settings can connect to a loopback address, load and select a model, configure its context window, and keep each conversation’s selected provider and model. LM Studio requests remain plain text without attachments, search, or DeepSeek thinking fields, while responses stream final text plus any model-emitted reasoning and omit thinking when none is returned. An untitled LM Studio conversation receives a short local-model-generated title after its first completed answer without replacing a manual rename. Optional model-generated reply file titles now use the same provider and model that produced each answer, so LM Studio reply naming stays local. Provider fallback remains manual.
 
 ## 0.9.9 - 2026-12-17
 

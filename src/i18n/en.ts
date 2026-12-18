@@ -180,7 +180,7 @@ export const en = {
     'Ask the model for a concise title for newly completed Markdown reply files; Show replies as files must also be on',
   settingsModelReplyFileNameConfirmTitle: 'Turn on model-generated reply titles?',
   settingsModelReplyFileNameConfirmDescription:
-    'Newly completed replies will send the user question and a reply excerpt for an extra DeepSeek request to generate a file name, which incurs additional API usage. Existing replies are not processed in bulk. This works only while Show replies as files is also on; failures keep the local name.',
+    'Newly completed replies send the user question and a reply excerpt to the text model that produced the reply to generate a file name. DeepSeek replies incur an extra API request; LM Studio replies make one extra local-model request. Existing replies are not processed in bulk. This works only while Show replies as files is also on; failures keep the local name.',
   settingsGlobalChatPrompt: 'Global prompt',
   settingsGlobalChatPromptDescription: 'Added to text requests and context usage',
   settingsGlobalChatPromptPlaceholder: 'For example: lead with the conclusion, then explain why',
@@ -231,7 +231,7 @@ export const en = {
   shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'DeepSeek text chat',
   settingsTextChatDescription:
-    'Connect the DeepSeek API and manage greetings, generated reply titles, and attachment parsing that are used only with DeepSeek. The API Key stays in the local backend.',
+    'Connect the DeepSeek API and manage greetings and attachment parsing that are used only with DeepSeek. The API Key stays in the local backend.',
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
   lmStudioAttachmentsUnsupported: 'Attachments are not available in LM Studio text-only mode',
@@ -275,7 +275,7 @@ export const en = {
   settingsChatTabMediaEmpty: 'Not configured',
   settingsConversationBehaviorTitle: 'Shared chat behavior',
   settingsConversationBehaviorDescription:
-    'Control the global prompt and location context used by both DeepSeek and LM Studio.',
+    'Control the global prompt, model-generated reply titles, and location context used by both DeepSeek and LM Studio.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',
@@ -324,7 +324,7 @@ export const en = {
     'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Text chat can be switched manually between DeepSeek and a local LM Studio server. The first LM Studio version supports plain text only and does not receive attachments, search tools, or DeepSeek thinking data. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'AI greetings and model-generated reply titles are under DeepSeek text chat and apply only to DeepSeek. Greetings are cached by time period, reply titles are off by default, and manual refreshes or enabling the title use extra API capacity. The global prompt is under Shared chat behavior and applies to later DeepSeek and LM Studio requests while counting toward context.',
+    'AI greetings are under DeepSeek text chat and cached by time period. Model-generated reply titles and the global prompt are under Shared chat behavior: reply titles use the DeepSeek or LM Studio model that produced each answer, while the global prompt applies to later requests from both providers and counts toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
     'ComfyUI is under Models & chat → Media generation → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',

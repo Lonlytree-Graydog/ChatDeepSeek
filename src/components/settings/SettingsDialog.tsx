@@ -377,7 +377,6 @@ const ChatSettingsWorkspace = ({
             <ApiKeyField editor={apiKeyEditor} />
             {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
             <AiGreetingSetting />
-            <ModelReplyFileNameSetting />
             <DocumentParseModeSetting />
           </SettingsCollapsibleRegion>
         </section>
@@ -413,6 +412,7 @@ const ChatSettingsWorkspace = ({
           </button>
           <SettingsCollapsibleRegion id="settings-shared-content" expanded={openGroups.shared}>
             <GlobalChatPromptSetting />
+            <ModelReplyFileNameSetting />
             <LocationSetting />
           </SettingsCollapsibleRegion>
         </section>

@@ -121,7 +121,7 @@ Click a sent attachment to open a read-only preview beside the conversation. The
 - **Text and code:** Common plain-text and source-code files open as text for UTF-8, UTF-16, and GB18030 input up to 2 MB. HTML is shown as source and is not executed.
 - **Images:** Uploaded images keep the existing full-screen viewer with zoom, pan, and rotation.
 - **Replies as files:** Replies stay folded in file form from generation start. Thinking can remain visible or be collapsed by default with its title still expandable. Completed cards open as previews, downloads use the card name, and HTML previews open in the same pane and preserve Markdown scroll position when returning.
-- **Model naming:** Default names come from the heading or opening sentence. Model-generated reply titles request an extra DeepSeek title only for newly completed replies, may incur extra usage, and fall back to the local name on failure.
+- **Model naming:** Default names come from the heading or opening sentence. With model-generated reply titles enabled, each newly completed reply uses the same DeepSeek or LM Studio model that produced it for one extra title request. DeepSeek may incur extra API usage, LM Studio stays local, and failures fall back to the local name.
 
 The preview scope intentionally excludes SVG rendering, editable Office documents, Office macro formats, RTF/OpenDocument, ebooks, archives, and other specialist formats. An imported attachment without a locally stored original can show its file details but cannot be previewed.
 
