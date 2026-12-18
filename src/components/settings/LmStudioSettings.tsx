@@ -318,27 +318,48 @@ export const LmStudioSettings = ({
           ) : null}
           {config.configured ? (
             <div className={styles.lmStudioCurrent}>
-              <div className={styles.mediaProviderInfo}>
-                <div className={styles.mediaProviderName}>{config.model}</div>
-                <div className={styles.mediaProviderMeta}>
-                  {t('lmStudioSummaryContext', {
-                    context: formatTokenCount(config.contextWindow),
-                  })}
-                  {config.supportsImages ? ` · ${t('lmStudioImagesEnabled')}` : ''}
-                  {config.models.length > 1
-                    ? ` · ${t('lmStudioConfiguredModelCount', { count: config.models.length })}`
-                    : ''}
+              <div className={styles.lmStudioCurrentHeader}>
+                <div className={styles.lmStudioCurrentIntro}>
+                  <span className={styles.lmStudioCurrentTitle}>
+                    {t('lmStudioConfiguredModelCount', { count: config.models.length })}
+                  </span>
+                  <span className={styles.lmStudioServerUrl} title={config.baseUrl}>
+                    {config.baseUrl}
+                  </span>
                 </div>
-                <div className={styles.mediaProviderUrl} title={config.baseUrl}>
-                  {config.baseUrl}
-                </div>
+                <IconButton
+                  icon={<IconEditOutline16 />}
+                  tooltip={t('lmStudioEditConnection')}
+                  disabled={opening}
+                  onClick={() => void openEditor()}
+                />
               </div>
-              <IconButton
-                icon={<IconEditOutline16 />}
-                tooltip={t('lmStudioEditConnection')}
-                disabled={opening}
-                onClick={() => void openEditor()}
-              />
+              <div
+                className={styles.lmStudioModelList}
+                role="list"
+                aria-label={t('lmStudioConfiguredModels')}
+              >
+                {config.models.map((profile) => (
+                  <div className={styles.lmStudioModelItem} role="listitem" key={profile.model}>
+                    <span className={styles.lmStudioModelName} title={profile.model}>
+                      {profile.model}
+                    </span>
+                    <span className={styles.lmStudioModelBadge}>
+                      {t('lmStudioModelContext', {
+                        context: formatTokenCount(profile.contextWindow),
+                      })}
+                    </span>
+                    <span
+                      className={clsx(
+                        styles.lmStudioModelBadge,
+                        profile.supportsImages && styles.lmStudioModelBadgeFeatured
+                      )}
+                    >
+                      {t(profile.supportsImages ? 'lmStudioImagesEnabled' : 'lmStudioTextOnly')}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </div>
           ) : (
             <div className={styles.lmStudioEmpty}>

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Redesigned the configured LM Studio summary as a scrollable model list that shows every model name, context window, and image/text capability independently.
 - Widened the LM Studio connection and model configuration dialog so model settings and image-input guidance no longer overlap.
 - LM Studio settings now support up to 32 configured models, each with its own context window and image capability. Loading the model list automatically adds every discovered model; the composer menu switches directly between DeepSeek and each local model while preserving the selected model for new chats.
 - Added a live status dot beside the LM Studio settings title: green when the configured service is reachable and red when it is disconnected.

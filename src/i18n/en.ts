@@ -254,6 +254,9 @@ export const en = {
   lmStudioSupportsImagesForModel: 'Model {model} accepts image input',
   lmStudioAddModel: 'Add model',
   lmStudioConfiguredModelCount: '{count} models configured',
+  lmStudioConfiguredModels: 'Configured local models',
+  lmStudioModelContext: '{context} context',
+  lmStudioTextOnly: 'Text only',
   lmStudioModelsInvalid:
     'Each model ID must be unique and non-empty, with a whole-number context window from 1024 to 2000000.',
   lmStudioContextWindow: 'Context window',
@@ -275,7 +278,6 @@ export const en = {
   lmStudioNoModels: 'LM Studio currently has no available models',
   lmStudioSettingsLoadFailed: 'Could not load the LM Studio settings',
   lmStudioSettingsRequestFailed: 'LM Studio connection failed: {message}',
-  lmStudioSummaryContext: 'LM Studio · {context} context',
   lmStudioConnected: 'Connected',
   lmStudioEditConnection: 'Edit LM Studio connection and models',
   lmStudioNotConnected: 'LM Studio is not connected',
