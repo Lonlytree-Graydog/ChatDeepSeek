@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Fixed startup opening the Settings dialog when no DeepSeek API Key was configured, even though a local LM Studio text model was ready to use.
 - DeepSeek's DeepThink and smart-search controls now use compact icon-only buttons at every viewport width while retaining their tooltips and accessible labels.
 - AI greetings now support both text-chat providers: the selected DeepSeek provider uses API-backed flash, while LM Studio uses the selected local model without requiring a DeepSeek API Key. The setting now lives under Shared chat behavior, and local greetings are cached separately by model.
 

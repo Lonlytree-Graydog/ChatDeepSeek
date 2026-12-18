@@ -31,14 +31,16 @@ export const setChatSettingsArea = (chatArea: ChatSettingsArea) =>
 
 export const closeSettings = () => useSettingsDialog.setState({ open: false })
 
-/** 启动时从本地后端读取 Key 配置状态，再决定是否打开设置。 */
+/** 启动时从本地后端读取 DeepSeek API Key 状态。 */
 export const initApiKey = async () => {
+  let configured = false
   try {
-    setApiKeyConfigured(await getApiKeyStatus())
+    configured = await getApiKeyStatus()
   } catch {
-    setApiKeyConfigured(false)
+    configured = false
   }
-  return ensureApiKey()
+  setApiKeyConfigured(configured)
+  return configured
 }
 
 /** 本地后端没有 Key 时打开设置并选中 API Key 所在的「模型与对话」 */
