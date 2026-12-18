@@ -165,13 +165,15 @@ export const en = {
   settingsLocationRegion: 'Select country or region',
   settingsAiGreeting: 'AI greeting',
   settingsAiGreetingDescription:
-    'Creates a 10–20 character greeting from the time, season, and holidays, then caches it for the next period',
+    'Creates a 10–20 character greeting from the time, season, and holidays with DeepSeek flash or the selected local LM Studio model, then caches it for the next period',
   settingsAiGreetingConfirmTitle: 'Turn on AI greetings?',
   settingsAiGreetingConfirmDescription:
-    'While the app is open, it can generate one greeting in each of four periods around 08:00, 12:00, 18:00, and 22:00. Up to four automatic requests are sent per day; manual refreshes send extra requests, and either may incur API charges.',
+    'While the app is open, it can generate one greeting in each of four periods around 08:00, 12:00, 18:00, and 22:00, with up to four automatic generations per day. The source follows the provider selected for new chats: DeepSeek uses the flash model through its API, while LM Studio calls the selected local model. DeepSeek automatic and manual requests may incur API charges.',
   settingsAiGreetingRefresh: 'Regenerate the current greeting',
   settingsAiGreetingRefreshEnable: 'Turn on AI greetings to regenerate',
-  settingsAiGreetingRefreshNeedsKey: 'Configure an API Key to regenerate',
+  settingsAiGreetingRefreshNeedsKey: 'Configure the DeepSeek API Key to regenerate',
+  settingsAiGreetingRefreshNeedsLocalModel:
+    'Connect LM Studio and select an available local model first',
   settingsAiGreetingRefreshing: 'Regenerating greeting',
   settingsAiGreetingRefreshed: 'AI greeting updated',
   settingsAiGreetingRefreshFailed: 'Unable to regenerate; the current greeting was kept',
@@ -231,7 +233,7 @@ export const en = {
   shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'DeepSeek text chat',
   settingsTextChatDescription:
-    'Connect the DeepSeek API and manage greetings and attachment parsing that are used only with DeepSeek. The API Key stays in the local backend.',
+    'Connect the DeepSeek API and manage attachment parsing that is used only with DeepSeek. The API Key stays in the local backend.',
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
   lmStudioNotConfigured: 'Connect LM Studio in Settings first',
@@ -284,7 +286,7 @@ export const en = {
   settingsChatTabMediaEmpty: 'Not configured',
   settingsConversationBehaviorTitle: 'Shared chat behavior',
   settingsConversationBehaviorDescription:
-    'Control the global prompt, model-generated reply titles, and location context used by both DeepSeek and LM Studio.',
+    'Control AI greetings, the global prompt, model-generated reply titles, and location context used by both DeepSeek and LM Studio.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',
@@ -333,7 +335,7 @@ export const en = {
     'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Text chat can be switched manually between DeepSeek and a local LM Studio server. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG images. It does not receive general documents, search tools, or DeepSeek attachment IDs. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'AI greetings are under DeepSeek text chat and cached by time period. Model-generated reply titles and the global prompt are under Shared chat behavior: reply titles use the DeepSeek or LM Studio model that produced each answer, while the global prompt applies to later requests from both providers and counts toward context.',
+    'AI greetings, model-generated reply titles, and the global prompt are under Shared chat behavior: greetings follow the provider selected for new chats, using DeepSeek flash or the selected local LM Studio model, and are cached by time period; reply titles use the model that produced each answer; and the global prompt applies to later requests from both providers and counts toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
     'ComfyUI is under Models & chat → Media generation → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',

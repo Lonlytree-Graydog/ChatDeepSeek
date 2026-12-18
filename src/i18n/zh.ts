@@ -155,13 +155,15 @@ export const zh = {
   settingsLocationCity: '请选择市',
   settingsLocationRegion: '请选择国家或地区',
   settingsAiGreeting: 'AI 问候语',
-  settingsAiGreetingDescription: '结合时间、季节与节日生成 10–20 字的问候语，并缓存到下一时段',
+  settingsAiGreetingDescription:
+    '结合时间、季节与节日生成 10–20 字的问候语，DeepSeek 使用 flash、LM Studio 使用所选本地模型，并缓存到下一时段',
   settingsAiGreetingConfirmTitle: '开启 AI 问候语？',
   settingsAiGreetingConfirmDescription:
-    '应用开启期间会在 08:00、12:00、18:00、22:00 所在的四个时段各生成一次问候语。生成通过 DeepSeek API 完成，每天最多自动发起 4 次请求；手动刷新会产生额外请求，可能产生 API 费用。',
+    '应用开启期间会在 08:00、12:00、18:00、22:00 所在的四个时段各生成一次问候语，最多每天自动生成 4 次。生成来源跟随当前新对话选择的供应商：DeepSeek 通过 API 的 flash 模型生成，LM Studio 调用当前本地模型。自动生成和手动刷新中的 DeepSeek 请求都可能产生 API 费用。',
   settingsAiGreetingRefresh: '重新生成当前问候语',
   settingsAiGreetingRefreshEnable: '开启 AI 问候语后可重新生成',
-  settingsAiGreetingRefreshNeedsKey: '请先配置 API Key 再重新生成',
+  settingsAiGreetingRefreshNeedsKey: '请先配置 DeepSeek API Key 再重新生成',
+  settingsAiGreetingRefreshNeedsLocalModel: '请先连接 LM Studio 并选择可用的本地模型',
   settingsAiGreetingRefreshing: '正在重新生成问候语',
   settingsAiGreetingRefreshed: 'AI 问候语已更新',
   settingsAiGreetingRefreshFailed: '问候语生成失败，已保留当前文案',
@@ -217,7 +219,7 @@ export const zh = {
   shortcutModeSwitched: '已切换到{mode}',
   settingsTextChatTitle: 'DeepSeek 文本对话',
   settingsTextChatDescription:
-    '连接 DeepSeek API，并管理仅由 DeepSeek 使用的问候语和附件解析。API Key 仅保存在本地后端。',
+    '连接 DeepSeek API，并管理仅由 DeepSeek 使用的附件解析。API Key 仅保存在本地后端。',
   chatModelSelector: '对话模型',
   chatModelLocal: '本地模型',
   lmStudioNotConfigured: '请先在设置中连接 LM Studio',
@@ -267,7 +269,7 @@ export const zh = {
   settingsChatTabMediaEmpty: '尚未配置',
   settingsConversationBehaviorTitle: '通用对话行为',
   settingsConversationBehaviorDescription:
-    '控制适用于 DeepSeek 和 LM Studio 的全局提示词、模型生成回复标题与位置上下文。',
+    '控制适用于 DeepSeek 和 LM Studio 的 AI 问候语、全局提示词、模型生成回复标题与位置上下文。',
   contextUsageTitle: '上下文用量',
   contextUsageTooltip: '上下文 {percent}% · 约 {used} / {total} token。点击查看详情',
   contextUsageCompacting: '正在压缩较早对话 · 当前约 {percent}%',
@@ -313,7 +315,7 @@ export const zh = {
     '“模型与对话”分为对话与模型、语音识别和媒体生成。文本对话可手动选择 DeepSeek 或 LM Studio 本机；LM Studio 支持纯文本，并可在模型支持视觉输入时发送 PNG/JPEG 图片，不接收通用文档、搜索工具或 DeepSeek 附件 ID。语音识别支持 DeepSeek、OpenAI 兼容云端 API 和 CapsWriter 本机；API Key 仅保存在本地后端。',
   helpPersonalizationTitle: '模型辅助与全局提示词',
   helpPersonalizationBody:
-    'AI 问候语位于“DeepSeek 文本对话”，只用于 DeepSeek并按四个时段缓存。模型生成回复标题和全局提示词位于“通用对话行为”：前者按每条回答实际使用的 DeepSeek 或 LM Studio 模型请求，后者同时作用于两边的后续文本请求并计入上下文。',
+    'AI 问候语、模型生成回复标题和全局提示词都位于“通用对话行为”：问候语按当前新对话选择的供应商生成，DeepSeek 使用 flash、LM Studio 使用所选本地模型，并按四个时段缓存；回复标题使用产生该回答的模型；全局提示词同时作用于两边的后续文本请求并计入上下文。',
   helpComfyUITitle: 'ComfyUI 配置',
   helpComfyUIBody:
     'ComfyUI 位于“模型与对话 → 媒体生成 → ComfyUI 兼容层”。保存地址后，标题旁的状态徽标会定期检查服务是否可连接；导入从 ComfyUI 导出的 API 格式 JSON 工作流后，即可在图片模式选择 ComfyUI 和工作流。当前仅支持文生图，输出尺寸、批处理数量及其他采样参数均由工作流本身决定。',

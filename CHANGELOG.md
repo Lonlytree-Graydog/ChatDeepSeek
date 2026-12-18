@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- AI greetings now support both text-chat providers: the selected DeepSeek provider uses API-backed flash, while LM Studio uses the selected local model without requiring a DeepSeek API Key. The setting now lives under Shared chat behavior, and local greetings are cached separately by model.
 
 ## 0.9.10 - 2026-12-18
 

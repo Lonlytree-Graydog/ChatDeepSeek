@@ -5,7 +5,10 @@ import {
   DEEPSEEK_SYSTEM_PROMPT,
 } from '../src/services/chat/systemPrompt.ts'
 import {
+  createGreetingIdentity,
   getGreetingSlot,
+  getGreetingSource,
+  isGreetingSourceAvailable,
   parseStoredGreeting,
   sanitizeGreetingText,
 } from '../src/services/greeting/core.ts'
@@ -49,6 +52,75 @@ test('sanitizes one-line greetings and enforces 10–20 visible characters', () 
   )
   assert.equal(sanitizeGreetingText('一二三四五六七八九十一二三四五六七八九十一'), null)
   assert.equal(sanitizeGreetingText('   '), null)
+})
+
+test('routes greetings through DeepSeek or the selected local LM Studio model', () => {
+  const deepSeek = getGreetingSource({ provider: 'deepseek', model: 'deepseek-v4-pro' })
+  assert.deepEqual(deepSeek, { provider: 'deepseek', model: 'deepseek-flash' })
+  assert.equal(
+    isGreetingSourceAvailable(deepSeek, {
+      apiKeyConfigured: true,
+      lmStudioConfigured: false,
+      lmStudioModel: '',
+    }),
+    true
+  )
+  assert.equal(
+    isGreetingSourceAvailable(deepSeek, {
+      apiKeyConfigured: false,
+      lmStudioConfigured: true,
+      lmStudioModel: 'qwen3-8b',
+    }),
+    false
+  )
+
+  const local = getGreetingSource({
+    provider: 'lmStudio',
+    model: ' qwen3-8b ',
+    contextWindow: 8192,
+  })
+  assert.deepEqual(local, { provider: 'lmStudio', model: 'qwen3-8b' })
+  assert.equal(
+    isGreetingSourceAvailable(local, {
+      apiKeyConfigured: false,
+      lmStudioConfigured: true,
+      lmStudioModel: 'qwen3-8b',
+    }),
+    true
+  )
+  assert.equal(
+    isGreetingSourceAvailable(local, {
+      apiKeyConfigured: true,
+      lmStudioConfigured: true,
+      lmStudioModel: 'another-model',
+    }),
+    false
+  )
+  assert.equal(getGreetingSource({ provider: 'lmStudio', model: '  ', contextWindow: 8192 }), null)
+})
+
+test('keeps legacy DeepSeek greeting caches while isolating local models', () => {
+  const location = { region: 'CN', province: '440000', city: '440300' }
+  const deepSeek = createGreetingIdentity({
+    locale: 'zh-CN',
+    location,
+    source: { provider: 'deepseek', model: 'deepseek-flash' },
+  })
+  assert.equal(deepSeek, 'zh-CN|CN/440000/440300')
+
+  const firstLocal = createGreetingIdentity({
+    locale: 'zh-CN',
+    location,
+    source: { provider: 'lmStudio', model: 'qwen3-8b' },
+  })
+  const secondLocal = createGreetingIdentity({
+    locale: 'zh-CN',
+    location,
+    source: { provider: 'lmStudio', model: 'llama-3.2-3b' },
+  })
+  assert.notEqual(firstLocal, deepSeek)
+  assert.notEqual(firstLocal, secondLocal)
+  assert.match(firstLocal, /lmStudio/)
 })
 
 test('accepts only greeting caches for the current slot, identity, and text limit', () => {

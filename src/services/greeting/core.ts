@@ -1,6 +1,19 @@
+import type { ChatTarget } from '../chat/targets.js'
+
 export const AI_GREETING_CACHE_KEY = 'chat-demo:ai-greeting-cache'
 export const MIN_GREETING_CHARACTERS = 10
 export const MAX_GREETING_CHARACTERS = 20
+export const DEEPSEEK_GREETING_MODEL = 'deepseek-flash'
+
+export type GreetingSource =
+  | { provider: 'deepseek'; model: typeof DEEPSEEK_GREETING_MODEL }
+  | { provider: 'lmStudio'; model: string }
+
+export type GreetingSourceAvailability = {
+  apiKeyConfigured: boolean
+  lmStudioConfigured: boolean
+  lmStudioModel: string
+}
 
 export type GreetingPeriod = 'morning' | 'noon' | 'evening' | 'late'
 
@@ -17,6 +30,51 @@ export type StoredGreeting = {
   identity: string
   text: string
   generatedAt: number
+}
+
+/** 问候语跟随新对话当前选择的供应商；DeepSeek 仍使用低成本的 flash 模型。 */
+export const getGreetingSource = (target: ChatTarget): GreetingSource | null => {
+  if (target.provider === 'deepseek') {
+    return { provider: 'deepseek', model: DEEPSEEK_GREETING_MODEL }
+  }
+  const model = target.model.trim()
+  return model ? { provider: 'lmStudio', model } : null
+}
+
+export const isGreetingSourceAvailable = (
+  source: GreetingSource | null,
+  availability: GreetingSourceAvailability
+) => {
+  if (!source) {
+    return false
+  }
+  if (source.provider === 'deepseek') {
+    return availability.apiKeyConfigured
+  }
+  return availability.lmStudioConfigured && availability.lmStudioModel.trim() === source.model
+}
+
+/**
+ * DeepSeek 沿用旧版 identity，升级后可直接复用已有缓存。
+ * 本地模型按模型 ID 隔离，避免把其他供应商的文案当成当前模型生成结果。
+ */
+export const createGreetingIdentity = ({
+  locale,
+  location,
+  source,
+}: {
+  locale: string
+  location: { region: string; province?: string; city?: string } | null
+  source: GreetingSource
+}) => {
+  const base = `${locale}|${[
+    location?.region ?? '',
+    location?.province ?? '',
+    location?.city ?? '',
+  ].join('/')}`
+  return source.provider === 'lmStudio'
+    ? `${base}|${JSON.stringify([source.provider, source.model])}`
+    : base
 }
 
 const pad = (value: number) => String(value).padStart(2, '0')

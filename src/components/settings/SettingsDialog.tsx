@@ -48,6 +48,7 @@ import {
 } from '../../services/settings.js'
 import { MAX_GLOBAL_CHAT_PROMPT_LENGTH } from '../../services/chat/systemPrompt.js'
 import { regenerateGreeting } from '../../services/greeting/engine.js'
+import { getGreetingSource, isGreetingSourceAvailable } from '../../services/greeting/core.js'
 import { useTranslate, type TranslationKey, type TranslationMessage } from '../../i18n/index.js'
 import { Button } from '../base/Button.js'
 import { IconButton } from '../base/IconButton.js'
@@ -376,7 +377,6 @@ const ChatSettingsWorkspace = ({
           <SettingsCollapsibleRegion id="settings-deepseek-content" expanded={openGroups.deepseek}>
             <ApiKeyField editor={apiKeyEditor} />
             {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
-            <AiGreetingSetting />
             <DocumentParseModeSetting />
           </SettingsCollapsibleRegion>
         </section>
@@ -411,6 +411,7 @@ const ChatSettingsWorkspace = ({
             </span>
           </button>
           <SettingsCollapsibleRegion id="settings-shared-content" expanded={openGroups.shared}>
+            <AiGreetingSetting />
             <GlobalChatPromptSetting />
             <ModelReplyFileNameSetting />
             <LocationSetting />
@@ -715,18 +716,30 @@ const AiGreetingSetting = () => {
   const t = useTranslate()
   const enabled = useSettings((state) => state.aiGreetingEnabled)
   const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
+  const chatTarget = useChatStore((state) => state.newChatTarget)
+  const lmStudioConfig = useLmStudioConfig((state) => state.config)
+  const source = getGreetingSource(chatTarget)
+  const sourceAvailable = isGreetingSourceAvailable(source, {
+    apiKeyConfigured,
+    lmStudioConfigured: lmStudioConfig.configured,
+    lmStudioModel: lmStudioConfig.model,
+  })
   const [confirming, setConfirming] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const refreshTooltip = refreshing
     ? t('settingsAiGreetingRefreshing')
     : !enabled
       ? t('settingsAiGreetingRefreshEnable')
-      : !apiKeyConfigured
-        ? t('settingsAiGreetingRefreshNeedsKey')
+      : !sourceAvailable
+        ? t(
+            chatTarget.provider === 'lmStudio'
+              ? 'settingsAiGreetingRefreshNeedsLocalModel'
+              : 'settingsAiGreetingRefreshNeedsKey'
+          )
         : t('settingsAiGreetingRefresh')
 
   const refresh = async () => {
-    if (refreshing || !enabled || !apiKeyConfigured) {
+    if (refreshing || !enabled || !sourceAvailable) {
       return
     }
     setRefreshing(true)
@@ -749,7 +762,7 @@ const AiGreetingSetting = () => {
             className={clsx(styles.greetingRefresh, refreshing && styles.greetingRefreshSpinning)}
             icon={<IconRefreshOutline16 />}
             tooltip={refreshTooltip}
-            disabled={!enabled || !apiKeyConfigured || refreshing}
+            disabled={!enabled || !sourceAvailable || refreshing}
             onClick={() => void refresh()}
           />
         }
