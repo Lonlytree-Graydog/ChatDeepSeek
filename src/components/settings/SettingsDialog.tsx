@@ -58,6 +58,7 @@ import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
 import { LmStudioSettings } from './LmStudioSettings.js'
+import { SettingsCollapsibleRegion } from './SettingsCollapsibleRegion.js'
 import { SpeechRecognitionSettings } from './SpeechRecognitionSettings.js'
 import { useMediaProviders } from '../../services/api/media.js'
 import { useSpeechRecognitionConfig } from '../../services/api/speech.js'
@@ -372,15 +373,13 @@ const ChatSettingsWorkspace = ({
               <IconChevronDownOutline14 />
             </span>
           </button>
-          {openGroups.deepseek ? (
-            <div id="settings-deepseek-content" className={styles.settingsCollapsibleContent}>
-              <ApiKeyField editor={apiKeyEditor} />
-              {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
-              <AiGreetingSetting />
-              <ModelReplyFileNameSetting />
-              <DocumentParseModeSetting />
-            </div>
-          ) : null}
+          <SettingsCollapsibleRegion id="settings-deepseek-content" expanded={openGroups.deepseek}>
+            <ApiKeyField editor={apiKeyEditor} />
+            {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+            <AiGreetingSetting />
+            <ModelReplyFileNameSetting />
+            <DocumentParseModeSetting />
+          </SettingsCollapsibleRegion>
         </section>
         <LmStudioSettings expanded={openGroups.lmStudio} onToggle={() => toggleGroup('lmStudio')} />
         <section
@@ -412,12 +411,10 @@ const ChatSettingsWorkspace = ({
               <IconChevronDownOutline14 />
             </span>
           </button>
-          {openGroups.shared ? (
-            <div id="settings-shared-content" className={styles.settingsCollapsibleContent}>
-              <GlobalChatPromptSetting />
-              <LocationSetting />
-            </div>
-          ) : null}
+          <SettingsCollapsibleRegion id="settings-shared-content" expanded={openGroups.shared}>
+            <GlobalChatPromptSetting />
+            <LocationSetting />
+          </SettingsCollapsibleRegion>
         </section>
       </div>
       <div

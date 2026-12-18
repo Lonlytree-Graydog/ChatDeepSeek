@@ -234,6 +234,26 @@
   transform: rotate(180deg);
 }
 
+.settingsCollapsibleRegion {
+  display: grid;
+  min-width: 0;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 220ms cubic-bezier(0.2, 0, 0, 1),
+    opacity 140ms ease-out;
+}
+
+.settingsCollapsibleRegionOpen {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.settingsCollapsibleInner {
+  min-height: 0;
+  overflow: hidden;
+}
+
 .settingsCollapsibleContent {
   min-width: 0;
 }
@@ -2158,6 +2178,10 @@
   }
 
   .settingsCollapseIcon {
+    transition: none;
+  }
+
+  .settingsCollapsibleRegion {
     transition: none;
   }
 }
