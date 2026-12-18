@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
 import type { CreateMessageRequest } from '../api/types.js'
-import { streamLmStudioChat, useLmStudioConfig } from '../api/lmStudio.js'
+import { streamLmStudioChat, useLmStudioConfig, type LmStudioImageInput } from '../api/lmStudio.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
   generateMedia,
@@ -12,7 +12,16 @@ import {
   type MediaKind,
 } from '../api/media.js'
 import { COMFYUI_PROVIDER_ID, generateComfyUIImage, useComfyUI } from '../api/comfyui.js'
-import { cancelUpload, describeUploadError, uploadAttachment, useUploads } from '../attachments.js'
+import {
+  cancelUpload,
+  describeUploadError,
+  isLmStudioImage,
+  MAX_LM_STUDIO_IMAGES,
+  MAX_LM_STUDIO_IMAGE_MB,
+  MAX_LM_STUDIO_IMAGES_TOTAL_MB,
+  uploadAttachment,
+  useUploads,
+} from '../attachments.js'
 import { rememberGeneratedReplyFileTitle, useReplyFileTitles } from '../replyFileTitle.js'
 import { replyFileTitleCacheKey } from '../replyFileTitleCore.js'
 import { useSettings } from '../settings.js'
@@ -29,6 +38,7 @@ import { createLatestReminder } from './latestReminder.js'
 import {
   applyEvent,
   canContinueReply,
+  getCompactionBoundary,
   getContextRounds,
   getReplyText,
   settleReply,
@@ -62,6 +72,7 @@ import { buildReplyView } from './view.js'
 import {
   toSessionSummary,
   type AssistantMessage,
+  type ContextCompaction,
   type FileAttachment,
   type Message,
   type Session,
@@ -927,7 +938,8 @@ export const sendMessage = (targetSessionId: string | null) => {
   if (
     !isChatTarget(target) ||
     (target.provider === 'lmStudio' &&
-      (!useLmStudioConfig.getState().config.configured || files.length > 0))
+      (!useLmStudioConfig.getState().config.configured ||
+        (files.length > 0 && !target.supportsImages)))
   ) {
     return false
   }
@@ -1410,7 +1422,11 @@ const saveServerIds = (sessionId: string, serverIds: Map<string, string>) => {
  * 附件的服务端 id：已有直接用；正在上传的等待同一任务；否则读取本地原件补传。
  * 本地也没有原件（导入的文档附件只有元数据）时返回 null，该附件只展示、不进入请求。
  */
-const ensureServerId = async (file: FileAttachment): Promise<string | null> => {
+const loadLocalFileBlob = async (sessionId: string, fileId: string) =>
+  pendingFiles.get(sessionId)?.find((file) => file.id === fileId)?.blob ??
+  (await db.loadFile(fileId))
+
+const ensureServerId = async (sessionId: string, file: FileAttachment): Promise<string | null> => {
   if (file.serverId) {
     return file.serverId
   }
@@ -1418,7 +1434,7 @@ const ensureServerId = async (file: FileAttachment): Promise<string | null> => {
   if (task?.status === 'done') {
     return task.serverId
   }
-  const blob = await db.loadFile(file.id)
+  const blob = await loadLocalFileBlob(sessionId, file.id)
   if (!blob) {
     return null
   }
@@ -1459,7 +1475,7 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   })
   const uploads = Promise.allSettled(
     request.question.files.map(async (file) => {
-      const serverId = await ensureServerId(file)
+      const serverId = await ensureServerId(sessionId, file)
       if (serverId) {
         serverIds.set(file.id, serverId)
       }
@@ -1487,7 +1503,7 @@ const prepareFiles = async (sessionId: string, request: Request, signal: AbortSi
   for (const file of pending.values()) {
     signal.throwIfAborted()
     try {
-      const serverId = await Promise.race([ensureServerId(file), aborted])
+      const serverId = await Promise.race([ensureServerId(sessionId, file), aborted])
       if (serverId) {
         serverIds.set(file.id, serverId)
         saveServerIds(sessionId, new Map([[file.id, serverId]]))
@@ -1594,6 +1610,107 @@ const isContextOverflowError = (error: unknown) =>
     error.message
   )
 
+const blobToBase64 = async (blob: Blob) => {
+  const bytes = new Uint8Array(await blob.arrayBuffer())
+  let binary = ''
+  for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+    binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000))
+  }
+  return btoa(binary)
+}
+
+/**
+ * 当前图片优先，剩余额度从最近历史向前补充。
+ * 历史中缺少原件或格式不兼容的图片会被跳过，不阻止当前文本请求。
+ */
+const prepareLmStudioImages = async (
+  sessionId: string,
+  request: Request,
+  target: Extract<ChatTarget, { provider: 'lmStudio' }>,
+  compaction: ContextCompaction | undefined,
+  signal: AbortSignal
+) => {
+  const images = new Map<string, LmStudioImageInput[]>()
+  const currentFiles = request.question.files
+  if (currentFiles.length > 0 && !target.supportsImages) {
+    throw new ApiError('protocol', { key: 'lmStudioImagesUnsupported' })
+  }
+  if (currentFiles.some((file) => !isLmStudioImage(file.name, file.mimeType))) {
+    throw new ApiError('protocol', { key: 'lmStudioImageFormat' })
+  }
+  if (currentFiles.some((file) => file.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024)) {
+    throw new ApiError('protocol', {
+      key: 'lmStudioImageMaxSize',
+      params: { size: MAX_LM_STUDIO_IMAGE_MB },
+    })
+  }
+  if (currentFiles.length > MAX_LM_STUDIO_IMAGES) {
+    throw new ApiError('protocol', {
+      key: 'lmStudioImageMaxCount',
+      params: { count: MAX_LM_STUDIO_IMAGES },
+    })
+  }
+  if (
+    currentFiles.reduce((total, file) => total + file.size, 0) >
+    MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024
+  ) {
+    throw new ApiError('protocol', {
+      key: 'lmStudioImagesTotalSize',
+      params: { size: MAX_LM_STUDIO_IMAGES_TOTAL_MB },
+    })
+  }
+  let count = 0
+  let bytes = 0
+  const addFiles = async (messageId: string, files: FileAttachment[], required: boolean) => {
+    const selected: LmStudioImageInput[] = []
+    for (const file of files) {
+      signal.throwIfAborted()
+      if (
+        count >= MAX_LM_STUDIO_IMAGES ||
+        bytes + file.size > MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024 ||
+        !isLmStudioImage(file.name, file.mimeType) ||
+        file.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024
+      ) {
+        continue
+      }
+      const blob = await loadLocalFileBlob(sessionId, file.id)
+      if (!blob) {
+        if (required) {
+          throw new ApiError('protocol', { key: 'lmStudioImageUnavailable' })
+        }
+        continue
+      }
+      if (
+        blob.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024 ||
+        bytes + blob.size > MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024
+      ) {
+        continue
+      }
+      selected.push({
+        name: file.name,
+        mimeType: file.mimeType as 'image/png' | 'image/jpeg',
+        dataBase64: await blobToBase64(blob),
+      })
+      count += 1
+      bytes += blob.size
+    }
+    if (selected.length > 0) {
+      images.set(messageId, selected)
+    }
+  }
+
+  await addFiles(request.question.id, currentFiles, true)
+  const rounds = getContextRounds(request.history)
+  const boundary = getCompactionBoundary(rounds, compaction) ?? 0
+  for (const [user] of rounds.slice(boundary).reverse()) {
+    if (count >= MAX_LM_STUDIO_IMAGES) {
+      break
+    }
+    await addFiles(user.id, user.files, false)
+  }
+  return images
+}
+
 /**
  * LM Studio 文本通路：不上传附件、不调用 DeepSeek 摘要或标题生成。
  * 接近上下文上限时只使用现有的本地抽取式摘要，再发送普通文本消息。
@@ -1622,14 +1739,6 @@ const streamLmStudioReply = async (
   streamFlushes.set(sessionId, flush)
 
   try {
-    if (request.question.files.length > 0) {
-      reply = settleReply(reply, 'error', Date.now(), {
-        kind: 'protocol',
-        message: '',
-        localMessage: { key: 'lmStudioAttachmentsUnsupported' },
-      })
-      return
-    }
     const latestReminder = request.prefix
       ? request.prefix.latestReminder
       : createLatestReminder(useSettings.getState())
@@ -1690,12 +1799,20 @@ const streamLmStudioReply = async (
         setCompacting(sessionId, false)
       }
     }
+    const images = await prepareLmStudioImages(
+      sessionId,
+      request,
+      target,
+      compaction,
+      controller.signal
+    )
     const messages = toLmStudioRequestMessages(
       request.history,
       request.question,
       systemPrompt,
       latestReminder,
-      compaction
+      compaction,
+      images
     )
     for await (const event of streamLmStudioChat(
       { model: target.model, messages },

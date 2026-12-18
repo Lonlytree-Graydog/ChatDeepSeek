@@ -1,17 +1,18 @@
-import type { LmStudioChatMessage } from '../api/lmStudio.js'
+import type { LmStudioChatMessage, LmStudioImageInput } from '../api/lmStudio.js'
 import { getCompactionBoundary, getContextRounds, getReplyText } from './reply.js'
 import type { ContextCompaction, Message, UserMessage } from './types.js'
 
 /**
- * LM Studio 只接收普通 system/user/assistant 文本。
- * 历史中的思考块、工具块、签名和附件引用都不会跨供应商发送。
+ * LM Studio 接收普通文本和经过本机转换的图片。
+ * 历史中的思考块、工具块和签名不会跨供应商发送。
  */
 export const toLmStudioRequestMessages = (
   history: Message[],
   question: UserMessage,
   systemPrompt: string,
   latestReminder?: string,
-  compaction?: ContextCompaction
+  compaction?: ContextCompaction,
+  imagesByMessageId?: ReadonlyMap<string, LmStudioImageInput[]>
 ): LmStudioChatMessage[] => {
   const system = latestReminder?.trim()
     ? `${systemPrompt}\n\nCurrent context snapshot:\n${latestReminder.trim()}`
@@ -34,14 +35,28 @@ export const toLmStudioRequestMessages = (
     )
   }
   for (const [user, reply] of rounds.slice(boundary ?? 0)) {
-    if (!user.content.trim()) {
+    const images = imagesByMessageId?.get(user.id) ?? []
+    if (!user.content.trim() && images.length === 0) {
       continue
     }
     messages.push(
-      { role: 'user', content: user.content },
+      {
+        role: 'user',
+        content: user.content.trim()
+          ? user.content
+          : `Attached images: ${images.map((image) => image.name).join(', ')}`,
+        ...(images.length > 0 ? { images } : {}),
+      },
       { role: 'assistant', content: getReplyText(reply) }
     )
   }
-  messages.push({ role: 'user', content: question.content })
+  const questionImages = imagesByMessageId?.get(question.id) ?? []
+  messages.push({
+    role: 'user',
+    content: question.content.trim()
+      ? question.content
+      : `Attached images: ${questionImages.map((image) => image.name).join(', ')}`,
+    ...(questionImages.length > 0 ? { images: questionImages } : {}),
+  })
   return messages
 }

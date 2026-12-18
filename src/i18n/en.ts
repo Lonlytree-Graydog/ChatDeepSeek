@@ -234,11 +234,10 @@ export const en = {
     'Connect the DeepSeek API and manage greetings and attachment parsing that are used only with DeepSeek. The API Key stays in the local backend.',
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
-  lmStudioAttachmentsUnsupported: 'Attachments are not available in LM Studio text-only mode',
   lmStudioNotConfigured: 'Connect LM Studio in Settings first',
   lmStudioSettingsTitle: 'LM Studio local model',
   lmStudioSettingsDescription:
-    'Connect to the OpenAI-compatible service on this computer. This first version sends plain text only and does not pass DeepSeek thinking, tools, or attachments to the local model.',
+    'Connect to the OpenAI-compatible service on this computer. Send plain text, or enable PNG/JPEG input for a model with working vision support. DeepSeek thinking, tools, and attachment IDs are never sent to LM Studio.',
   lmStudioServerAddress: 'Server address',
   lmStudioServerAddressHint:
     'Only localhost, 127.0.0.1, or ::1 is supported, for example http://127.0.0.1:1234/v1.',
@@ -247,6 +246,16 @@ export const en = {
   lmStudioContextWindow: 'Context window',
   lmStudioContextWindowHint:
     'Enter the model’s actual context capacity for usage indicators and local history compaction.',
+  lmStudioSupportsImages: 'Accept image input',
+  lmStudioSupportsImagesHint:
+    'Enable only for a model with working vision input. The first version supports PNG and JPEG images.',
+  lmStudioImagesEnabled: 'Images',
+  lmStudioImagesUnsupported: 'Image input is not enabled for the selected LM Studio model',
+  lmStudioImageFormat: 'LM Studio supports PNG and JPEG images only',
+  lmStudioImageMaxSize: 'Each LM Studio image must be no larger than {size} MB',
+  lmStudioImageMaxCount: 'LM Studio accepts at most {count} images per message',
+  lmStudioImagesTotalSize: 'LM Studio images must total no more than {size} MB',
+  lmStudioImageUnavailable: 'Unable to read the original local image. Add it again.',
   lmStudioReadModels: 'Load models',
   lmStudioReadingModels: 'Loading...',
   lmStudioModelsFound: '{count} models loaded',
@@ -260,7 +269,7 @@ export const en = {
   lmStudioConfigureConnection: 'Configure connection',
   lmStudioConfigureTitle: 'LM Studio connection',
   lmStudioTextOnlyHint:
-    'Text only. Attachments are not uploaded, and DeepSeek search tools are not called.',
+    'Images go only from this computer to LM Studio: at most 4 images, 8 MB each, and 10 MB total per request. DeepSeek search and file services are not called.',
   settingsChatTabConversation: 'Chat & model',
   settingsChatTabConversationReady: '{providers} · configured',
   settingsChatTabConversationNeedsProvider: 'No text model connected',
@@ -321,7 +330,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpApiTitle: 'API and model settings',
   helpApiBody:
-    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Text chat can be switched manually between DeepSeek and a local LM Studio server. The first LM Studio version supports plain text only and does not receive attachments, search tools, or DeepSeek thinking data. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
+    'Models & chat is divided into Chat & model, Speech recognition, and Media generation. Text chat can be switched manually between DeepSeek and a local LM Studio server. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG images. It does not receive general documents, search tools, or DeepSeek attachment IDs. Speech recognition supports DeepSeek, an OpenAI-compatible cloud API, and local CapsWriter; API Keys stay in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
     'AI greetings are under DeepSeek text chat and cached by time period. Model-generated reply titles and the global prompt are under Shared chat behavior: reply titles use the DeepSeek or LM Studio model that produced each answer, while the global prompt applies to later requests from both providers and counts toward context.',

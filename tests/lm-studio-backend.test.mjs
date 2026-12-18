@@ -54,6 +54,18 @@ test('routes LM Studio text chat through the local backend', async (t) => {
       )
       return
     }
+    if (request.method === 'GET' && request.url === '/api/v0/models') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(
+        JSON.stringify({
+          data: [
+            { id: 'local-text-model', type: 'vlm' },
+            { id: 'another-local-model', type: 'llm' },
+          ],
+        })
+      )
+      return
+    }
     if (request.method === 'POST' && request.url === '/v1/chat/completions') {
       chatBody = await readBody(request)
       response.writeHead(200, {
@@ -103,6 +115,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     baseUrl: 'http://127.0.0.1:1234/v1',
     model: '',
     contextWindow: 8192,
+    supportsImages: false,
     configured: false,
   })
 
@@ -125,6 +138,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
       baseUrl: `http://127.0.0.1:${lmStudioPort}/v1/`,
       model: 'local-text-model',
       contextWindow: 16_384,
+      supportsImages: true,
     }),
   })
   assert.equal(saved.status, 200)
@@ -132,6 +146,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     baseUrl: `http://127.0.0.1:${lmStudioPort}/v1`,
     model: 'local-text-model',
     contextWindow: 16_384,
+    supportsImages: true,
     configured: true,
   })
 
@@ -143,6 +158,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
   assert.equal(models.status, 200)
   assert.deepEqual(await models.json(), {
     models: ['local-text-model', 'another-local-model'],
+    visionModels: ['local-text-model'],
   })
   assert.equal(modelsRequested, 1)
 
@@ -155,7 +171,19 @@ test('routes LM Studio text chat through the local backend', async (t) => {
       reasoningEffort: 'none',
       messages: [
         { role: 'system', content: 'You are a helpful assistant.' },
-        { role: 'user', content: '你好' },
+        {
+          role: 'user',
+          content: '你好',
+          images: [
+            {
+              name: 'pixel.png',
+              mimeType: 'image/png',
+              dataBase64: Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).toString(
+                'base64'
+              ),
+            },
+          ],
+        },
       ],
     }),
   })
@@ -196,6 +224,9 @@ test('routes LM Studio text chat through the local backend', async (t) => {
   )
   assert.equal('tools' in chatBody, false)
   assert.equal('safety_check' in chatBody, false)
+  assert.equal(Array.isArray(chatBody.messages[1].content), true)
+  assert.deepEqual(chatBody.messages[1].content[0], { type: 'text', text: '你好' })
+  assert.match(chatBody.messages[1].content[1].image_url.url, /^data:image\/png;base64,/)
 
   const stored = JSON.parse(await readFile(path.join(dataDir, 'settings.json'), 'utf8'))
   assert.equal(stored.apiKey, 'deepseek-key')
@@ -204,6 +235,7 @@ test('routes LM Studio text chat through the local backend', async (t) => {
     baseUrl: `http://127.0.0.1:${lmStudioPort}/v1`,
     model: 'local-text-model',
     contextWindow: 16_384,
+    supportsImages: true,
   })
 })
 

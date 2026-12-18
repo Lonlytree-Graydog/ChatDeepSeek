@@ -7,6 +7,7 @@ import {
   resolveMimeType,
   uploadAttachment,
   validateFiles,
+  validateLmStudioImages,
   type UploadTask,
 } from '../attachments.js'
 import type { FileAttachment } from './types.js'
@@ -56,15 +57,24 @@ const upload = (attachment: DraftAttachment) => {
   ).catch(() => {})
 }
 
-/** 整批校验通过后才创建预览和开始上传。 */
+/** 整批校验通过后创建预览并保存在本地；实际供应商上传推迟到发送时。 */
 export const addDraftFiles = (
   sessionId: string | null,
-  files: File[]
+  files: File[],
+  provider: 'deepseek' | 'lmStudio' = 'deepseek'
 ): TranslationMessage | null => {
   if (files.length === 0) {
     return null
   }
-  const error = validateFiles(files, getDraft(sessionId).attachments.length)
+  const current = getDraft(sessionId).attachments
+  const error =
+    provider === 'lmStudio'
+      ? validateLmStudioImages(
+          files,
+          current.length,
+          current.reduce((total, attachment) => total + attachment.file.size, 0)
+        )
+      : validateFiles(files, current.length)
   if (error) {
     return error
   }
@@ -78,7 +88,6 @@ export const addDraftFiles = (
     }
   })
   updateDraft(sessionId, (draft) => ({ ...draft, attachments: [...draft.attachments, ...added] }))
-  added.forEach(upload)
   return null
 }
 
@@ -89,21 +98,18 @@ export const retryDraftAttachment = (sessionId: string | null, attachmentId: str
   }
 }
 
-/** 发送按钮和实际提交共用规则：有内容，且全部附件已上传成功。 */
+/** 有内容即可提交；已完成的上传 id 可以复用，尚未上传的由发送路径处理。 */
 export const prepareDraftMessage = (draft: Draft, tasks: Record<string, UploadTask>) => {
   const text = draft.text.trim()
   if (!text && draft.attachments.length === 0) {
     return null
   }
-  const files: (FileAttachment & { serverId: string; blob: Blob })[] = []
+  const files: (FileAttachment & { blob: Blob })[] = []
   for (const attachment of draft.attachments) {
     const task = tasks[attachment.id]
-    if (task?.status !== 'done' || !task.serverId) {
-      return null
-    }
     files.push({
       id: attachment.id,
-      serverId: task.serverId,
+      serverId: task?.status === 'done' ? task.serverId : null,
       name: attachment.file.name,
       size: attachment.file.size,
       isImage: attachment.isImage,

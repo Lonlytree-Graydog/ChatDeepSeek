@@ -37,7 +37,12 @@ import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey, openSettings } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
 import { showToast } from '../base/toastState.js'
-import { ACCEPT, useUploads } from '../../services/attachments.js'
+import {
+  ACCEPT,
+  LM_STUDIO_IMAGE_ACCEPT,
+  useUploads,
+  validateLmStudioImages,
+} from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
 import { useVoiceInputShortcut } from './useVoiceInputShortcut.js'
@@ -141,6 +146,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         ? DEFAULT_DEEPSEEK_TARGET
         : newChatTarget
   const isLmStudio = chatTarget.provider === 'lmStudio'
+  const lmStudioSupportsImages =
+    chatTarget.provider === 'lmStudio' && Boolean(chatTarget.supportsImages)
   const systemPrompt = useMemo(
     () =>
       isLmStudio
@@ -175,20 +182,32 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   )
 
   useEffect(() => {
+    if (chatTarget.provider !== 'lmStudio' || !lmStudioConfig.configured || streaming) {
+      return
+    }
     if (
       sessionId === null &&
-      chatTarget.provider === 'lmStudio' &&
-      lmStudioConfig.configured &&
       (chatTarget.model !== lmStudioConfig.model ||
-        chatTarget.contextWindow !== lmStudioConfig.contextWindow)
+        chatTarget.contextWindow !== lmStudioConfig.contextWindow ||
+        Boolean(chatTarget.supportsImages) !== lmStudioConfig.supportsImages)
     ) {
       selectChatTarget(null, {
         provider: 'lmStudio',
         model: lmStudioConfig.model,
         contextWindow: lmStudioConfig.contextWindow,
+        supportsImages: lmStudioConfig.supportsImages,
+      })
+    } else if (
+      sessionId !== null &&
+      chatTarget.model === lmStudioConfig.model &&
+      Boolean(chatTarget.supportsImages) !== lmStudioConfig.supportsImages
+    ) {
+      selectChatTarget(sessionId, {
+        ...chatTarget,
+        supportsImages: lmStudioConfig.supportsImages,
       })
     }
-  }, [chatTarget, lmStudioConfig, sessionId])
+  }, [chatTarget, lmStudioConfig, sessionId, streaming])
 
   useLayoutEffect(() => {
     const toggles = togglesRef.current
@@ -221,13 +240,21 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       return
     }
     if (attachments.length > 0) {
-      showToast({ key: 'lmStudioAttachmentsUnsupported', type: 'error' })
-      return
+      if (!lmStudioConfig.supportsImages) {
+        showToast({ key: 'lmStudioImagesUnsupported', type: 'error' })
+        return
+      }
+      const error = validateLmStudioImages(attachments.map((attachment) => attachment.file))
+      if (error) {
+        showToast({ ...error, type: 'error' })
+        return
+      }
     }
     selectChatTarget(sessionId, {
       provider: 'lmStudio',
       model: lmStudioConfig.model,
       contextWindow: lmStudioConfig.contextWindow,
+      supportsImages: lmStudioConfig.supportsImages,
     })
   }
 
@@ -236,14 +263,17 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       showToast({ key: 'mediaAttachmentsUnsupported' })
       return
     }
-    if (isLmStudio) {
-      showToast({ key: 'lmStudioAttachmentsUnsupported', type: 'error' })
+    if (isLmStudio && !lmStudioSupportsImages) {
+      showToast({ key: 'lmStudioImagesUnsupported', type: 'error' })
       return
     }
-    if (files.length === 0 || useChatStore.getState().importingHistory || !ensureApiKey()) {
+    if (files.length === 0 || useChatStore.getState().importingHistory) {
       return
     }
-    const error = addDraftFiles(sessionId, files)
+    if (!isLmStudio && !ensureApiKey()) {
+      return
+    }
+    const error = addDraftFiles(sessionId, files, isLmStudio ? 'lmStudio' : 'deepseek')
     if (error) {
       showToast(error)
     }
@@ -348,7 +378,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         !streaming &&
         voice.status === 'idle' &&
         draftReady &&
-        (!isLmStudio || (lmStudioConfig.configured && attachments.length === 0))
+        (!isLmStudio ||
+          (lmStudioConfig.configured && (attachments.length === 0 || lmStudioSupportsImages)))
       : !importingHistory &&
         !streaming &&
         voice.status === 'idle' &&
@@ -428,11 +459,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
-    if (isLmStudio && (!lmStudioConfig.configured || attachments.length > 0)) {
+    if (
+      isLmStudio &&
+      (!lmStudioConfig.configured || (attachments.length > 0 && !lmStudioSupportsImages))
+    ) {
       showToast({
-        key: !lmStudioConfig.configured
-          ? 'lmStudioNotConfigured'
-          : 'lmStudioAttachmentsUnsupported',
+        key: !lmStudioConfig.configured ? 'lmStudioNotConfigured' : 'lmStudioImagesUnsupported',
         type: 'error',
       })
       return
@@ -605,16 +637,22 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 size="m"
                 tone="primary"
                 icon={<IconPaperclipOutline16 />}
-                tooltip={t(isLmStudio ? 'lmStudioAttachmentsUnsupported' : 'uploadFile')}
-                disabled={importingHistory || isLmStudio}
-                onClick={() => !isLmStudio && ensureApiKey() && fileInputRef.current?.click()}
+                tooltip={t(
+                  isLmStudio && !lmStudioSupportsImages ? 'lmStudioImagesUnsupported' : 'uploadFile'
+                )}
+                disabled={importingHistory || (isLmStudio && !lmStudioSupportsImages)}
+                onClick={() => {
+                  if (isLmStudio || ensureApiKey()) {
+                    fileInputRef.current?.click()
+                  }
+                }}
               />
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
                 hidden
-                accept={ACCEPT}
+                accept={isLmStudio ? LM_STUDIO_IMAGE_ACCEPT : ACCEPT}
                 onChange={(event) => {
                   acceptFiles(Array.from(event.target.files ?? []))
                   event.target.value = ''

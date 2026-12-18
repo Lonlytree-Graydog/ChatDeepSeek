@@ -12,6 +12,7 @@ import { Button } from '../base/Button.js'
 import { IconChevronDownOutline14, IconEditOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
 import { Modal } from '../base/Modal.js'
+import { Switch } from '../base/Switch.js'
 import { SettingsCollapsibleRegion } from './SettingsCollapsibleRegion.js'
 import styles from './Settings.module.css'
 
@@ -36,6 +37,7 @@ export const LmStudioSettings = ({
   const [baseUrl, setBaseUrl] = useState(config.baseUrl)
   const [model, setModel] = useState(config.model)
   const [contextWindow, setContextWindow] = useState(String(config.contextWindow))
+  const [supportsImages, setSupportsImages] = useState(config.supportsImages)
   const [models, setModels] = useState<string[]>([])
   const [busy, setBusy] = useState<'models' | 'save' | null>(null)
   const [status, setStatus] = useState<Status>(null)
@@ -75,6 +77,7 @@ export const LmStudioSettings = ({
       setBaseUrl(current.baseUrl)
       setModel(current.model)
       setContextWindow(String(current.contextWindow))
+      setSupportsImages(current.supportsImages)
       setModels([])
       setStatus(null)
       setEditing(true)
@@ -92,11 +95,11 @@ export const LmStudioSettings = ({
     setBusy('models')
     setStatus(null)
     try {
-      const available = await listLmStudioModels(baseUrl.trim())
+      const { models: available, visionModels } = await listLmStudioModels(baseUrl.trim())
       setModels(available)
-      if (!available.includes(model)) {
-        setModel(available[0] ?? '')
-      }
+      const nextModel = available.includes(model) ? model : (available[0] ?? '')
+      setModel(nextModel)
+      setSupportsImages(visionModels.includes(nextModel))
       setStatus({
         tone: available.length > 0 ? 'ready' : 'error',
         key: available.length > 0 ? 'lmStudioModelsFound' : 'lmStudioNoModels',
@@ -120,6 +123,7 @@ export const LmStudioSettings = ({
         baseUrl: baseUrl.trim(),
         model: model.trim(),
         contextWindow: Number(contextWindow),
+        supportsImages,
       })
       setEditing(false)
       setStatus(null)
@@ -178,6 +182,7 @@ export const LmStudioSettings = ({
                   {t('lmStudioSummaryContext', {
                     context: formatTokenCount(config.contextWindow),
                   })}
+                  {config.supportsImages ? ` · ${t('lmStudioImagesEnabled')}` : ''}
                 </div>
                 <div className={styles.mediaProviderUrl} title={config.baseUrl}>
                   {config.baseUrl}
@@ -281,6 +286,17 @@ export const LmStudioSettings = ({
               />
               <small>{t('lmStudioContextWindowHint')}</small>
             </label>
+            <div className={styles.lmStudioImageSupport}>
+              <div>
+                <span>{t('lmStudioSupportsImages')}</span>
+                <small>{t('lmStudioSupportsImagesHint')}</small>
+              </div>
+              <Switch
+                checked={supportsImages}
+                ariaLabel={t('lmStudioSupportsImages')}
+                onChange={setSupportsImages}
+              />
+            </div>
             <div className={styles.description}>{t('lmStudioTextOnlyHint')}</div>
             <div
               className={`${styles.lmStudioModalStatus} ${

@@ -295,6 +295,35 @@
   }
 }
 
+.lmStudioImageSupport {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  box-shadow: inset 0 1px 0 0 var(--dsw-alias-border-l2-darkmode-thin);
+
+  > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 13px;
+    line-height: 20px;
+  }
+
+  small {
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 11px;
+    line-height: 17px;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
+}
+
 .lmStudioModelRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

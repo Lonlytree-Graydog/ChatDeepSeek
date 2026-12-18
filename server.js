@@ -34,6 +34,9 @@ const LM_STUDIO_CHAT_PATH = '/api/chat/lm-studio/chat'
 const DEFAULT_CAPS_WRITER_URL = 'ws://127.0.0.1:6016'
 const MAX_JSON_BODY = 128 * 1024
 const MAX_CHAT_JSON_BODY = 16 * 1024 * 1024
+const MAX_LM_STUDIO_IMAGES = 4
+const MAX_LM_STUDIO_IMAGE_BYTES = 8 * 1024 * 1024
+const MAX_LM_STUDIO_IMAGES_TOTAL_BYTES = 10 * 1024 * 1024
 const MAX_SPEECH_BYTES = 8 * 1024 * 1024
 const MAX_MEDIA_BYTES = 64 * 1024 * 1024
 const MAX_VIDEO_BYTES = 256 * 1024 * 1024
@@ -180,6 +183,7 @@ const DEFAULT_LM_STUDIO_CONFIG = {
   baseUrl: DEFAULT_LM_STUDIO_ADDRESS,
   model: '',
   contextWindow: 8192,
+  supportsImages: false,
 }
 
 const normalizeLmStudioContextWindow = (value) => {
@@ -192,6 +196,20 @@ const normalizeLmStudioContextWindow = (value) => {
     )
   }
   return contextWindow
+}
+
+const normalizeLmStudioImageSupport = (value) => {
+  if (value === undefined) {
+    return false
+  }
+  if (typeof value !== 'boolean') {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio image support must be true or false',
+      'invalid_lm_studio_image_support'
+    )
+  }
+  return value
 }
 
 const normalizeLmStudioModel = (value) => {
@@ -255,7 +273,8 @@ const readLmStudioConfig = async () => {
     Number(stored.contextWindow) <= 2_000_000
       ? Number(stored.contextWindow)
       : DEFAULT_LM_STUDIO_CONFIG.contextWindow
-  return { baseUrl, model, contextWindow }
+  const supportsImages = stored.supportsImages === true
+  return { baseUrl, model, contextWindow, supportsImages }
 }
 
 const publicLmStudioConfig = (config) => ({
@@ -325,6 +344,7 @@ const handleLmStudioConfig = async (request, response, url) => {
           baseUrl: normalizeLmStudioBaseUrl(body.baseUrl),
           model: normalizeLmStudioModel(body.model),
           contextWindow: normalizeLmStudioContextWindow(body.contextWindow),
+          supportsImages: normalizeLmStudioImageSupport(body.supportsImages),
         }
         await saveLmStudioConfig(config)
         sendJson(response, 200, publicLmStudioConfig(config))
@@ -350,10 +370,75 @@ const handleLmStudioConfig = async (request, response, url) => {
       typeof body.baseUrl === 'string' && body.baseUrl.trim()
         ? body.baseUrl
         : (await readLmStudioConfig()).baseUrl
-    const models = await listLmStudioModels(baseUrl, controller.signal)
-    sendJson(response, 200, { models })
+    const modelList = await listLmStudioModels(baseUrl, controller.signal)
+    sendJson(response, 200, modelList)
   } catch (error) {
     sendLmStudioError(response, error)
+  }
+}
+
+const parseLmStudioImage = (value, totals) => {
+  if (
+    !value ||
+    typeof value !== 'object' ||
+    typeof value.name !== 'string' ||
+    !value.name.trim() ||
+    value.name.length > 300 ||
+    (value.mimeType !== 'image/png' && value.mimeType !== 'image/jpeg') ||
+    typeof value.dataBase64 !== 'string' ||
+    !value.dataBase64 ||
+    value.dataBase64.length % 4 !== 0 ||
+    !/^[A-Za-z0-9+/]+={0,2}$/.test(value.dataBase64)
+  ) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio images must be valid PNG or JPEG data',
+      'invalid_lm_studio_image'
+    )
+  }
+  const bytes = Buffer.from(value.dataBase64, 'base64')
+  const png = bytes
+    .subarray(0, 8)
+    .equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))
+  const jpeg = bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff
+  if (
+    !bytes.length ||
+    (value.mimeType === 'image/png' && !png) ||
+    (value.mimeType === 'image/jpeg' && !jpeg)
+  ) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio image data does not match its declared format',
+      'invalid_lm_studio_image'
+    )
+  }
+  if (bytes.length > MAX_LM_STUDIO_IMAGE_BYTES) {
+    throw new LmStudioRequestError(
+      413,
+      'Each LM Studio image must be 8 MB or smaller',
+      'lm_studio_image_too_large'
+    )
+  }
+  totals.count += 1
+  totals.bytes += bytes.length
+  if (totals.count > MAX_LM_STUDIO_IMAGES) {
+    throw new LmStudioRequestError(
+      400,
+      'LM Studio accepts at most 4 images per request',
+      'lm_studio_too_many_images'
+    )
+  }
+  if (totals.bytes > MAX_LM_STUDIO_IMAGES_TOTAL_BYTES) {
+    throw new LmStudioRequestError(
+      413,
+      'LM Studio images must total 10 MB or less',
+      'lm_studio_images_too_large'
+    )
+  }
+  return {
+    name: value.name.trim(),
+    mimeType: value.mimeType,
+    dataBase64: bytes.toString('base64'),
   }
 }
 
@@ -366,12 +451,15 @@ const parseLmStudioMessages = (value) => {
     )
   }
   let characters = 0
+  const imageTotals = { count: 0, bytes: 0 }
   const messages = value.map((message) => {
     if (
       !message ||
       typeof message !== 'object' ||
       !['system', 'user', 'assistant'].includes(message.role) ||
-      typeof message.content !== 'string'
+      typeof message.content !== 'string' ||
+      (message.images !== undefined && !Array.isArray(message.images)) ||
+      (message.images?.length > 0 && message.role !== 'user')
     ) {
       throw new LmStudioRequestError(
         400,
@@ -387,9 +475,22 @@ const parseLmStudioMessages = (value) => {
         'lm_studio_context_too_large'
       )
     }
-    return { role: message.role, content: message.content }
+    const images = Array.isArray(message.images)
+      ? message.images.map((image) => parseLmStudioImage(image, imageTotals))
+      : []
+    return {
+      role: message.role,
+      content: message.content,
+      ...(images.length > 0 ? { images } : {}),
+    }
   })
-  if (!messages.some((message) => message.role === 'user' && message.content.trim())) {
+  if (
+    !messages.some(
+      (message) =>
+        message.role === 'user' &&
+        (message.content.trim() || (message.images && message.images.length > 0))
+    )
+  ) {
     throw new LmStudioRequestError(
       400,
       'LM Studio chat requires a user message',
@@ -425,10 +526,18 @@ const handleLmStudioChat = async (request, response) => {
         'lm_studio_not_configured'
       )
     }
+    const messages = parseLmStudioMessages(body.messages)
+    if (!config.supportsImages && messages.some((message) => message.images?.length)) {
+      throw new LmStudioRequestError(
+        400,
+        'Image input is not enabled for the selected LM Studio model',
+        'lm_studio_images_not_enabled'
+      )
+    }
     stream = await openLmStudioChat({
       baseUrl: config.baseUrl,
       model: normalizeLmStudioModel(body.model),
-      messages: parseLmStudioMessages(body.messages),
+      messages,
       maxTokens: normalizeLmStudioMaxTokens(body.maxTokens),
       reasoningEffort: normalizeLmStudioReasoningEffort(body.reasoningEffort),
       signal: controller.signal,

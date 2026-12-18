@@ -7,6 +7,7 @@ test('round-trips the remembered LM Studio model selection', () => {
     provider: 'lmStudio',
     model: 'local/reasoning-model',
     contextWindow: 16_384,
+    supportsImages: true,
   }
   assert.deepEqual(decodeStoredChatTarget(encodeChatTarget(target)), target)
 })

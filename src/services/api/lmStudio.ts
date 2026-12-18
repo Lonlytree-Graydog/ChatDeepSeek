@@ -13,15 +13,20 @@ export type LmStudioConfig = {
   baseUrl: string
   model: string
   contextWindow: number
+  supportsImages: boolean
   configured: boolean
 }
 
-export type LmStudioConfigInput = Pick<LmStudioConfig, 'baseUrl' | 'model' | 'contextWindow'>
+export type LmStudioConfigInput = Pick<
+  LmStudioConfig,
+  'baseUrl' | 'model' | 'contextWindow' | 'supportsImages'
+>
 
 const DEFAULT_CONFIG: LmStudioConfig = {
   baseUrl: DEFAULT_LM_STUDIO_BASE_URL,
   model: '',
   contextWindow: DEFAULT_LM_STUDIO_CONTEXT_WINDOW,
+  supportsImages: false,
   configured: false,
 }
 
@@ -35,6 +40,8 @@ const readConfig = (value: unknown): LmStudioConfig => {
     typeof value.model !== 'string' ||
     !('contextWindow' in value) ||
     !Number.isSafeInteger(value.contextWindow) ||
+    !('supportsImages' in value) ||
+    typeof value.supportsImages !== 'boolean' ||
     !('configured' in value) ||
     typeof value.configured !== 'boolean'
   ) {
@@ -44,6 +51,7 @@ const readConfig = (value: unknown): LmStudioConfig => {
     baseUrl: value.baseUrl,
     model: value.model,
     contextWindow: value.contextWindow as number,
+    supportsImages: value.supportsImages,
     configured: value.configured,
   }
 }
@@ -69,7 +77,7 @@ export const saveLmStudioConfig = async (
 export const listLmStudioModels = async (
   baseUrl: string,
   signal?: AbortSignal
-): Promise<string[]> => {
+): Promise<{ models: string[]; visionModels: string[] }> => {
   const response = await request(MODELS_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -82,16 +90,29 @@ export const listLmStudioModels = async (
     body === null ||
     !('models' in body) ||
     !Array.isArray(body.models) ||
-    !body.models.every((model) => typeof model === 'string')
+    !body.models.every((model) => typeof model === 'string') ||
+    ('visionModels' in body &&
+      (!Array.isArray(body.visionModels) ||
+        !body.visionModels.every((model) => typeof model === 'string')))
   ) {
     throw new ApiError('protocol', 'Invalid LM Studio model list')
   }
-  return body.models
+  return {
+    models: body.models,
+    visionModels: 'visionModels' in body ? (body.visionModels as string[]) : [],
+  }
 }
 
 export type LmStudioChatMessage = {
   role: 'system' | 'user' | 'assistant'
   content: string
+  images?: LmStudioImageInput[]
+}
+
+export type LmStudioImageInput = {
+  name: string
+  mimeType: 'image/png' | 'image/jpeg'
+  dataBase64: string
 }
 
 export type LmStudioUsage = {

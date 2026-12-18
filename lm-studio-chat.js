@@ -139,6 +139,35 @@ const readLimitedResponse = async (response, limit) => {
   return Buffer.concat(chunks).toString('utf8')
 }
 
+const listLmStudioVisionModels = async (normalizedBaseUrl, signal) => {
+  try {
+    const nativeUrl = new URL(normalizedBaseUrl)
+    const apiRoot = nativeUrl.pathname.replace(/\/v1$/, '')
+    nativeUrl.pathname = `${apiRoot}/api/v0/models`
+    nativeUrl.search = ''
+    nativeUrl.hash = ''
+    const response = await fetchLmStudio(
+      nativeUrl.toString(),
+      { method: 'GET' },
+      signal,
+      REQUEST_TIMEOUT
+    )
+    if (!response.ok) {
+      return []
+    }
+    const body = JSON.parse(await readLimitedResponse(response, MAX_MODELS_RESPONSE_BYTES))
+    return Array.isArray(body?.data)
+      ? body.data
+          .filter((model) => model?.type === 'vlm' && typeof model.id === 'string')
+          .map((model) => model.id.trim())
+          .filter(Boolean)
+      : []
+  } catch {
+    // 原生模型接口是能力推断的可选增强，不能影响兼容模型列表。
+    return []
+  }
+}
+
 export const listLmStudioModels = async (baseUrl, signal) => {
   const normalized = normalizeLmStudioBaseUrl(baseUrl)
   const response = await fetchLmStudio(
@@ -175,7 +204,7 @@ export const listLmStudioModels = async (baseUrl, signal) => {
       'lm_studio_invalid_models'
     )
   }
-  return [
+  const models = [
     ...new Set(
       items
         .map((item) => (typeof item === 'string' ? item : item?.id))
@@ -183,6 +212,10 @@ export const listLmStudioModels = async (baseUrl, signal) => {
         .map((id) => id.trim())
     ),
   ]
+  return {
+    models,
+    visionModels: await listLmStudioVisionModels(normalized, signal),
+  }
 }
 
 class ServerSentEventDecoder {
@@ -446,6 +479,21 @@ export const openLmStudioChat = async ({
       'lm_studio_model_missing'
     )
   }
+  const wireMessages = messages.map((message) => {
+    if (!Array.isArray(message.images) || message.images.length === 0) {
+      return { role: message.role, content: message.content }
+    }
+    return {
+      role: message.role,
+      content: [
+        ...(message.content ? [{ type: 'text', text: message.content }] : []),
+        ...message.images.map((image) => ({
+          type: 'image_url',
+          image_url: { url: `data:${image.mimeType};base64,${image.dataBase64}` },
+        })),
+      ],
+    }
+  })
   const response = await fetchLmStudio(
     `${normalized}/chat/completions`,
     {
@@ -456,7 +504,7 @@ export const openLmStudioChat = async ({
       },
       body: JSON.stringify({
         model: model.trim(),
-        messages,
+        messages: wireMessages,
         stream: true,
         stream_options: { include_usage: true },
         ...(maxTokens === undefined ? {} : { max_tokens: maxTokens }),

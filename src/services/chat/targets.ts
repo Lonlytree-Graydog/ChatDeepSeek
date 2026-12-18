@@ -9,6 +9,8 @@ export type LmStudioChatTarget = {
   provider: 'lmStudio'
   model: string
   contextWindow: number
+  /** 旧会话没有该字段时按不支持图片处理。 */
+  supportsImages?: boolean
 }
 
 export type ChatTarget = DeepSeekChatTarget | LmStudioChatTarget
@@ -55,7 +57,9 @@ export const sameChatTarget = (left: ChatTarget, right: ChatTarget) =>
   left.provider === right.provider &&
   left.model === right.model &&
   (left.provider === 'deepseek' ||
-    (right.provider === 'lmStudio' && left.contextWindow === right.contextWindow))
+    (right.provider === 'lmStudio' &&
+      left.contextWindow === right.contextWindow &&
+      Boolean(left.supportsImages) === Boolean(right.supportsImages)))
 
 export const getReplyTarget = (reply: {
   target?: ChatTarget

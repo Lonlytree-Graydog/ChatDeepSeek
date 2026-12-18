@@ -89,7 +89,7 @@ In Settings → Models & chat → Media generation → ComfyUI compatibility lay
 
 - Multiple conversations with automatic titles, rename, pin, multi-select delete, message branches, edit, and regenerate; the sidebar collapses and `Ctrl+K` searches titles, content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations, with stop and eligible continue actions.
-- The chat composer can switch each conversation manually between DeepSeek and a local LM Studio server. The current selection is stored locally, carried into new conversations, and restored after restarting the app. The first LM Studio version supports plain text only and does not receive attachments, DeepSeek thinking data, or server-side search tools; failed requests do not switch providers automatically.
+- The chat composer can switch each conversation manually between DeepSeek and a local LM Studio server. The current selection is stored locally, carried into new conversations, and restored after restarting the app. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG image input. It does not receive general documents, DeepSeek thinking data, attachment IDs, or server-side search tools; failed requests do not switch providers automatically.
 - Optional 10–20 character time-based AI greetings, a global text prompt, model-generated reply titles, and configurable document parsing. Paid features disclose their extra API usage.
 - A live context ring tracks the next request for the selected text model and opens the Context dashboard. At 80%, older turns are compacted into a checkpoint while recent messages stay verbatim; LM Studio and failed DeepSeek summaries use local extraction.
 
