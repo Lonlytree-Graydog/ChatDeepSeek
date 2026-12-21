@@ -16,9 +16,12 @@ export const composeChatSystemPrompt = (customPrompt: string): string => {
 }
 
 /** 本地文本请求使用中性身份，并沿用用户明确设置的全局指令。 */
-export const composeLmStudioSystemPrompt = (customPrompt: string): string => {
+export const composeLocalChatSystemPrompt = (customPrompt: string): string => {
   const prompt = customPrompt.trim()
   return prompt
     ? `${LM_STUDIO_SYSTEM_PROMPT}\n\nUser-defined global instructions to follow in text chat:\n${prompt}`
     : LM_STUDIO_SYSTEM_PROMPT
 }
+
+/** 保留旧名称供既有调用方使用；所有本机 OpenAI 兼容引擎共用同一提示词边界。 */
+export const composeLmStudioSystemPrompt = composeLocalChatSystemPrompt

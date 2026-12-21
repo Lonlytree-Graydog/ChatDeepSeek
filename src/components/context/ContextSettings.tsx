@@ -12,9 +12,13 @@ import {
 } from '../../services/chat/context.js'
 import {
   composeChatSystemPrompt,
-  composeLmStudioSystemPrompt,
+  composeLocalChatSystemPrompt,
 } from '../../services/chat/systemPrompt.js'
-import { DEFAULT_DEEPSEEK_TARGET, isChatTarget } from '../../services/chat/targets.js'
+import {
+  DEFAULT_DEEPSEEK_TARGET,
+  isChatTarget,
+  isLocalChatTarget,
+} from '../../services/chat/targets.js'
 import { useChatStore } from '../../services/chat/store.js'
 import { useSettings } from '../../services/settings.js'
 import { ContextUsageRing } from './ContextUsageRing.js'
@@ -61,15 +65,15 @@ export const ContextSettings = () => {
       : session
         ? DEFAULT_DEEPSEEK_TARGET
         : newChatTarget
-  const isLmStudio = target.provider === 'lmStudio'
-  const contextWindow = target.provider === 'lmStudio' ? target.contextWindow : undefined
+  const isLocal = isLocalChatTarget(target)
+  const contextWindow = isLocal ? target.contextWindow : undefined
   const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
   const systemPrompt = useMemo(
     () =>
-      isLmStudio
-        ? composeLmStudioSystemPrompt(globalChatPrompt)
+      isLocal
+        ? composeLocalChatSystemPrompt(globalChatPrompt)
         : composeChatSystemPrompt(globalChatPrompt),
-    [globalChatPrompt, isLmStudio]
+    [globalChatPrompt, isLocal]
   )
   const usage = useMemo(
     () =>

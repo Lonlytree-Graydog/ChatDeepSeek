@@ -7,7 +7,7 @@ import {
   resolveMimeType,
   uploadAttachment,
   validateFiles,
-  validateLmStudioImages,
+  validateLocalChatImages,
   type UploadTask,
 } from '../attachments.js'
 import type { FileAttachment } from './types.js'
@@ -61,18 +61,19 @@ const upload = (attachment: DraftAttachment) => {
 export const addDraftFiles = (
   sessionId: string | null,
   files: File[],
-  provider: 'deepseek' | 'lmStudio' = 'deepseek'
+  provider: 'deepseek' | 'lmStudio' | 'strata' = 'deepseek'
 ): TranslationMessage | null => {
   if (files.length === 0) {
     return null
   }
   const current = getDraft(sessionId).attachments
   const error =
-    provider === 'lmStudio'
-      ? validateLmStudioImages(
+    provider !== 'deepseek'
+      ? validateLocalChatImages(
           files,
           current.length,
-          current.reduce((total, attachment) => total + attachment.file.size, 0)
+          current.reduce((total, attachment) => total + attachment.file.size, 0),
+          provider
         )
       : validateFiles(files, current.length)
   if (error) {

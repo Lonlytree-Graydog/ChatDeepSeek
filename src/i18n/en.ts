@@ -165,15 +165,15 @@ export const en = {
   settingsLocationRegion: 'Select country or region',
   settingsAiGreeting: 'AI greeting',
   settingsAiGreetingDescription:
-    'Creates a 10–20 character greeting from the time, season, and holidays with DeepSeek flash or the selected local LM Studio model, then caches it for the next period',
+    'Creates a 10–20 character greeting from the time, season, and holidays with DeepSeek flash or the selected local model, then caches it for the next period',
   settingsAiGreetingConfirmTitle: 'Turn on AI greetings?',
   settingsAiGreetingConfirmDescription:
-    'While the app is open, it can generate one greeting in each of four periods around 08:00, 12:00, 18:00, and 22:00, with up to four automatic generations per day. The source follows the provider selected for new chats: DeepSeek uses the flash model through its API, while LM Studio calls the selected local model. DeepSeek automatic and manual requests may incur API charges.',
+    'While the app is open, it can generate one greeting in each of four periods around 08:00, 12:00, 18:00, and 22:00, with up to four automatic generations per day. The source follows the provider selected for new chats: DeepSeek uses the flash model through its API, while LM Studio or Strata calls the selected local model. DeepSeek automatic and manual requests may incur API charges.',
   settingsAiGreetingRefresh: 'Regenerate the current greeting',
   settingsAiGreetingRefreshEnable: 'Turn on AI greetings to regenerate',
   settingsAiGreetingRefreshNeedsKey: 'Configure the DeepSeek API Key to regenerate',
   settingsAiGreetingRefreshNeedsLocalModel:
-    'Connect LM Studio and select an available local model first',
+    'Connect a local engine and select an available local model first',
   settingsAiGreetingRefreshing: 'Regenerating greeting',
   settingsAiGreetingRefreshed: 'AI greeting updated',
   settingsAiGreetingRefreshFailed: 'Unable to regenerate; the current greeting was kept',
@@ -182,7 +182,7 @@ export const en = {
     'Ask the model for a concise title for newly completed Markdown reply files; Show replies as files must also be on',
   settingsModelReplyFileNameConfirmTitle: 'Turn on model-generated reply titles?',
   settingsModelReplyFileNameConfirmDescription:
-    'Newly completed replies send the user question and a reply excerpt to the text model that produced the reply to generate a file name. DeepSeek replies incur an extra API request; LM Studio replies make one extra local-model request. Existing replies are not processed in bulk. This works only while Show replies as files is also on; failures keep the local name.',
+    'Newly completed replies send the user question and a reply excerpt to the text model that produced the reply to generate a file name. DeepSeek replies incur an extra API request; LM Studio or Strata replies make one extra local-model request. Existing replies are not processed in bulk. This works only while Show replies as files is also on; failures keep the local name.',
   settingsGlobalChatPrompt: 'Global prompt',
   settingsGlobalChatPromptDescription: 'Added to text requests and context usage',
   settingsGlobalChatPromptPlaceholder: 'For example: lead with the conclusion, then explain why',
@@ -286,6 +286,63 @@ export const en = {
   lmStudioConfigureTitle: 'LM Studio connection and models',
   lmStudioTextOnlyHint:
     'Images go only from this computer to LM Studio: at most 4 images, 8 MB each, and 10 MB total per request. DeepSeek search and file services are not called.',
+  strataNotConfigured: 'Connect Strata in Settings first',
+  strataModelNotConfigured:
+    'The selected Strata model is no longer configured. Choose another model.',
+  strataSettingsTitle: 'Strata local engine',
+  strataSettingsDescription:
+    'Connect to the OpenAI-compatible Strata service on this computer. Read each model’s context and image capability, switch between multiple local models, and optionally store an API Key in the local backend. DeepSeek tools and attachment IDs are never sent to Strata.',
+  strataServerAddress: 'Server address',
+  strataServerAddressHint:
+    'Only localhost, 127.0.0.1, or ::1 is supported. The default is http://127.0.0.1:8080/v1.',
+  strataApiKey: 'API Key (optional)',
+  strataApiKeyPlaceholder: 'Leave empty when Strata does not require a key',
+  strataApiKeySavedPlaceholder: 'Saved; leave empty to keep using it',
+  strataApiKeyHint:
+    'Enter this only when Strata has an access key. It is never returned to the interface or sent to DeepSeek.',
+  strataApiKeyStored: 'Strata API Key saved',
+  strataApiKeyStoredHint: 'Turn this on to remove the stored key when you save.',
+  strataApiKeyRemove: 'Remove the saved Strata API Key',
+  strataApiKeyConflict: 'Save a new key or remove the saved key, not both.',
+  strataModelPlaceholder: 'Enter a model ID, or load the Strata model list first',
+  strataModels: 'Strata models',
+  strataModelsHint:
+    'Loading models fills in context and image capability; both remain editable. Up to {max} models.',
+  strataModelIndex: 'Model {index}',
+  strataRemoveModel: 'Remove this model',
+  strataAddModel: 'Add model',
+  strataConfiguredModelCount: '{count} Strata models configured',
+  strataConfiguredModels: 'Configured Strata models',
+  strataModelContext: '{context} context',
+  strataTextOnly: 'Text only',
+  strataImagesEnabled: 'Images',
+  strataModelsInvalid:
+    'Each model ID must be unique and non-empty, with a whole-number context window from 1024 to 2000000.',
+  strataContextWindow: 'Context window',
+  strataSupportsImages: 'Accept image input',
+  strataSupportsImagesHint:
+    'Filled from Strata’s input modalities; enable only for a model with working vision input.',
+  strataSupportsImagesForModel: 'Strata model {model} accepts image input',
+  strataReadModels: 'Load models and capabilities',
+  strataReadingModels: 'Loading...',
+  strataModelsFound: '{count} Strata models loaded with their capabilities',
+  strataNoModels: 'Strata currently lists no available models',
+  strataSettingsLoadFailed: 'Could not load the Strata settings',
+  strataSettingsRequestFailed: 'Strata connection failed: {message}',
+  strataConnected: 'Strata connected',
+  strataNotConnected: 'Strata is not connected',
+  strataEditConnection: 'Edit the Strata connection and models',
+  strataOpeningSettings: 'Loading...',
+  strataConfigureConnection: 'Configure Strata connection',
+  strataConfigureTitle: 'Strata connection and models',
+  strataTextOnlyHint:
+    'Images go only from this computer to Strata: at most 4 images, 8 MB each, and 10 MB total per request. DeepSeek search and file services are not called. Strata MCP and computer tools are outside this chat path.',
+  strataImagesUnsupported: 'Image input is not enabled for the selected Strata model',
+  strataImageFormat: 'Strata local chat supports PNG and JPEG images only',
+  strataImageMaxSize: 'Each Strata image must be no larger than {size} MB',
+  strataImageMaxCount: 'Strata accepts at most {count} images per message',
+  strataImagesTotalSize: 'Strata images must total no more than {size} MB',
+  strataImageUnavailable: 'Unable to read the original local image. Add it again.',
   settingsChatTabConversation: 'Chat & model',
   settingsChatTabConversationReady: '{providers} · configured',
   settingsChatTabConversationNeedsProvider: 'No text model connected',
@@ -300,7 +357,7 @@ export const en = {
   settingsChatTabMediaEmpty: 'Not configured',
   settingsConversationBehaviorTitle: 'Shared chat behavior',
   settingsConversationBehaviorDescription:
-    'Control AI greetings, the global prompt, model-generated reply titles, and location context used by both DeepSeek and LM Studio.',
+    'Control AI greetings, the global prompt, model-generated reply titles, and location context used by DeepSeek, LM Studio, and Strata.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',
@@ -346,16 +403,16 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpTextModelsTitle: 'Choosing a text model',
   helpTextModelsBody:
-    'Configure DeepSeek and LM Studio under Models & chat → Chat & model. The model menu below the composer decides which model handles the next message: DeepSeek requires an API Key, while LM Studio uses the local service on this computer. Each conversation remembers its own selection, new conversations keep the last selection, and a failed request never switches providers automatically.',
-  helpLmStudioTitle: 'Local models with LM Studio',
+    'Configure DeepSeek, LM Studio, and Strata under Models & chat → Chat & model. The model menu below the composer decides which model handles the next message: DeepSeek requires an API Key, while LM Studio and Strata each use their own local service. Each conversation remembers its own selection, new conversations keep the last selection, and a failed request never switches providers automatically.',
+  helpLmStudioTitle: 'Local models with LM Studio and Strata',
   helpLmStudioBody:
-    'Enter the local address in LM Studio settings and load the model list. Discovered models are added automatically. Each model has its own context window and image-input setting, and the composer menu lists every configured model. The dot beside the title shows actual reachability: green means the service is reachable, while red means it is disconnected or the check failed. LM Studio never receives general documents, search tools, or DeepSeek attachment IDs; images stay with the local service.',
+    'The two engines have separate settings. LM Studio defaults to port 1234; Strata defaults to the OpenAI-compatible address http://127.0.0.1:8080/v1 and supports an optional API Key when its server requires authentication. Loading Strata models also fills in their context window and image-input modalities. Each model remains editable, and the composer lists every configured model. The dot beside a title shows actual reachability. Neither engine receives general documents, search tools, or DeepSeek attachment IDs; images stay with the selected local service.',
   helpModelServicesTitle: 'Speech and media models',
   helpModelServicesBody:
     'Speech recognition and media generation use their own providers. The text-model choice controls conversational answers and does not change the model used for speech or image, audio, and video generation. Speech recognition can use DeepSeek, an OpenAI-compatible cloud API, or local CapsWriter; media generation uses the providers configured under Media generation. API Keys stay only in the local backend.',
   helpPersonalizationTitle: 'Model helpers and global prompt',
   helpPersonalizationBody:
-    'AI greetings, model-generated reply titles, and the global prompt are under Shared chat behavior: greetings follow the provider selected for new chats, using DeepSeek flash or the selected local LM Studio model, and are cached by time period; reply titles use the model that produced each answer; and the global prompt applies to later requests from both providers and counts toward context.',
+    'AI greetings, model-generated reply titles, and the global prompt are under Shared chat behavior: greetings follow the provider selected for new chats, using DeepSeek flash or the selected local model, and are cached by time period; reply titles use the model that produced each answer; and the global prompt applies to later text requests and counts toward context.',
   helpComfyUITitle: 'ComfyUI setup',
   helpComfyUIBody:
     'ComfyUI is under Models & chat → Media generation → ComfyUI compatibility layer. After saving the address, the status badge beside the title periodically checks whether the service is reachable. Import an API-format JSON workflow exported from ComfyUI, then select ComfyUI and the workflow in image mode. This version supports text-to-image only; output dimensions, batch count, and other sampling parameters are controlled by the workflow itself.',
@@ -393,7 +450,7 @@ export const en = {
   settingsAboutPlatform: 'Platform',
   settingsAboutDataLocation: 'Data location',
   settingsAboutDescription:
-    'ChatDeepSeek is a desktop chat app built around the DeepSeek API. It can also connect manually to a local LM Studio server for plain-text chat, with cloud document parsing, streaming replies, and local history.',
+    'ChatDeepSeek is a desktop chat app built around the DeepSeek API. It can also connect manually to local LM Studio or Strata servers for text and supported image chat, with cloud document parsing, streaming replies, and local history.',
   mediaProviders: 'Media providers',
   mediaProvidersDescription:
     'Configure providers compatible with OpenAI Images, Audio Speech, or Videos APIs. Keys stay in the local backend.',

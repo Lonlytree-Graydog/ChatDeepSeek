@@ -1,6 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mergeDiscoveredLmStudioModels } from '../src/services/chat/lmStudioProfiles.ts'
+import {
+  mergeDiscoveredLocalModels,
+  mergeDiscoveredLmStudioModels,
+} from '../src/services/chat/lmStudioProfiles.ts'
 
 test('automatically adds every discovered LM Studio model without replacing existing settings', () => {
   const merged = mergeDiscoveredLmStudioModels({
@@ -42,4 +45,32 @@ test('does not exceed the configured LM Studio model limit', () => {
     merged.map((profile) => profile.model),
     ['one', 'two']
   )
+})
+
+test('Strata model discovery fills context and image capability without dropping configured models', () => {
+  const merged = mergeDiscoveredLocalModels({
+    profiles: [
+      { model: 'strata-existing', contextWindow: '8192', supportsImages: false },
+      { model: 'manual-only', contextWindow: '32768', supportsImages: true },
+    ],
+    discoveredModels: [
+      {
+        model: 'strata-existing',
+        contextWindow: 16_384,
+        supportsImages: true,
+      },
+      {
+        model: 'strata-text',
+        contextWindow: 8192,
+        supportsImages: false,
+      },
+    ],
+    defaultContextWindow: 8192,
+    maxModels: 32,
+  })
+  assert.deepEqual(merged, [
+    { model: 'strata-existing', contextWindow: '16384', supportsImages: true },
+    { model: 'manual-only', contextWindow: '32768', supportsImages: true },
+    { model: 'strata-text', contextWindow: '8192', supportsImages: false },
+  ])
 })

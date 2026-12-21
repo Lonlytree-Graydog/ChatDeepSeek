@@ -59,11 +59,13 @@ import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
 import { LmStudioSettings } from './LmStudioSettings.js'
+import { StrataSettings } from './StrataSettings.js'
 import { SettingsCollapsibleRegion } from './SettingsCollapsibleRegion.js'
 import { SpeechRecognitionSettings } from './SpeechRecognitionSettings.js'
 import { useMediaProviders } from '../../services/api/media.js'
 import { useSpeechRecognitionConfig } from '../../services/api/speech.js'
 import { useLmStudioConfig } from '../../services/api/lmStudio.js'
+import { useStrataConfig } from '../../services/api/strata.js'
 import { HelpSettings } from './HelpSettings.js'
 import { ShortcutSettings } from './ShortcutSettings.js'
 import { ContextSettings } from '../context/ContextSettings.js'
@@ -214,6 +216,7 @@ const ChatSettingsWorkspace = ({
   const area = useSettingsDialog((state) => state.chatArea)
   const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
   const lmStudioConfigured = useLmStudioConfig((state) => state.config.configured)
+  const strataConfigured = useStrataConfig((state) => state.config.configured)
   const speechProvider = useSpeechRecognitionConfig((state) => state.config.provider)
   const mediaProviders = useMediaProviders((state) => state.providers)
   const mediaLoading = useMediaProviders((state) => state.loading)
@@ -222,6 +225,7 @@ const ChatSettingsWorkspace = ({
   const [openGroups, setOpenGroups] = useState({
     deepseek: false,
     lmStudio: false,
+    strata: false,
     shared: false,
   })
 
@@ -240,14 +244,18 @@ const ChatSettingsWorkspace = ({
       value: 'conversation',
       label: t('settingsChatTabConversation'),
       status:
-        apiKeyConfigured || lmStudioConfigured
+        apiKeyConfigured || lmStudioConfigured || strataConfigured
           ? t('settingsChatTabConversationReady', {
-              providers: [apiKeyConfigured ? 'DeepSeek' : '', lmStudioConfigured ? 'LM Studio' : '']
+              providers: [
+                apiKeyConfigured ? 'DeepSeek' : '',
+                lmStudioConfigured ? 'LM Studio' : '',
+                strataConfigured ? 'Strata' : '',
+              ]
                 .filter(Boolean)
                 .join(' + '),
             })
           : t('settingsChatTabConversationNeedsProvider'),
-      tone: apiKeyConfigured || lmStudioConfigured ? 'ready' : 'needs',
+      tone: apiKeyConfigured || lmStudioConfigured || strataConfigured ? 'ready' : 'needs',
       icon: <IconThinkOutline16 />,
     },
     {
@@ -381,6 +389,7 @@ const ChatSettingsWorkspace = ({
           </SettingsCollapsibleRegion>
         </section>
         <LmStudioSettings expanded={openGroups.lmStudio} onToggle={() => toggleGroup('lmStudio')} />
+        <StrataSettings expanded={openGroups.strata} onToggle={() => toggleGroup('strata')} />
         <section
           className={clsx(styles.settingsGroup, styles.modelWorkspaceSubsection)}
           aria-labelledby="settings-conversation-behavior-title"
@@ -718,11 +727,14 @@ const AiGreetingSetting = () => {
   const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
   const chatTarget = useChatStore((state) => state.newChatTarget)
   const lmStudioConfig = useLmStudioConfig((state) => state.config)
+  const strataConfig = useStrataConfig((state) => state.config)
   const source = getGreetingSource(chatTarget)
   const sourceAvailable = isGreetingSourceAvailable(source, {
     apiKeyConfigured,
     lmStudioConfigured: lmStudioConfig.configured,
     lmStudioModels: lmStudioConfig.models.map((profile) => profile.model),
+    strataConfigured: strataConfig.configured,
+    strataModels: strataConfig.models.map((profile) => profile.model),
   })
   const [confirming, setConfirming] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
@@ -732,7 +744,7 @@ const AiGreetingSetting = () => {
       ? t('settingsAiGreetingRefreshEnable')
       : !sourceAvailable
         ? t(
-            chatTarget.provider === 'lmStudio'
+            chatTarget.provider === 'lmStudio' || chatTarget.provider === 'strata'
               ? 'settingsAiGreetingRefreshNeedsLocalModel'
               : 'settingsAiGreetingRefreshNeedsKey'
           )

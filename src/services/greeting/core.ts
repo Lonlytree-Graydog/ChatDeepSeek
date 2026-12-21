@@ -7,12 +7,14 @@ export const DEEPSEEK_GREETING_MODEL = 'deepseek-flash'
 
 export type GreetingSource =
   | { provider: 'deepseek'; model: typeof DEEPSEEK_GREETING_MODEL }
-  | { provider: 'lmStudio'; model: string }
+  | { provider: 'lmStudio' | 'strata'; model: string }
 
 export type GreetingSourceAvailability = {
   apiKeyConfigured: boolean
   lmStudioConfigured: boolean
   lmStudioModels: readonly string[]
+  strataConfigured?: boolean
+  strataModels?: readonly string[]
 }
 
 export type GreetingPeriod = 'morning' | 'noon' | 'evening' | 'late'
@@ -38,7 +40,7 @@ export const getGreetingSource = (target: ChatTarget): GreetingSource | null => 
     return { provider: 'deepseek', model: DEEPSEEK_GREETING_MODEL }
   }
   const model = target.model.trim()
-  return model ? { provider: 'lmStudio', model } : null
+  return model ? { provider: target.provider, model } : null
 }
 
 export const isGreetingSourceAvailable = (
@@ -51,10 +53,13 @@ export const isGreetingSourceAvailable = (
   if (source.provider === 'deepseek') {
     return availability.apiKeyConfigured
   }
-  return (
-    availability.lmStudioConfigured &&
-    availability.lmStudioModels.some((model) => model.trim() === source.model)
-  )
+  return source.provider === 'strata'
+    ? Boolean(
+        availability.strataConfigured &&
+        availability.strataModels?.some((model) => model.trim() === source.model)
+      )
+    : availability.lmStudioConfigured &&
+        availability.lmStudioModels.some((model) => model.trim() === source.model)
 }
 
 /**

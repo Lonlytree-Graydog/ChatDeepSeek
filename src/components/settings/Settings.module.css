@@ -373,6 +373,37 @@
   background-color: var(--dsw-alias-button-ghost-active-fill);
 }
 
+.strataApiKeySaved {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border-radius: 12px;
+  background-color: var(--dsw-alias-bg-layer-3);
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+
+  > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  small {
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 11px;
+    line-height: 17px;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
+}
+
 .lmStudioEmpty {
   display: flex;
   align-items: center;

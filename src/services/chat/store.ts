@@ -8,6 +8,7 @@ import {
   useLmStudioConfig,
   type LmStudioImageInput,
 } from '../api/lmStudio.js'
+import { getStrataModelProfile, streamStrataChat, useStrataConfig } from '../api/strata.js'
 import { extractFileIds, getFileErrorCode, isRetryableApiError } from '../api/errors.js'
 import {
   generateMedia,
@@ -63,15 +64,17 @@ import {
   generateLmStudioReplyFileTitle,
   generateLmStudioTitles,
 } from './lmStudioTitle.js'
-import { composeChatSystemPrompt, composeLmStudioSystemPrompt } from './systemPrompt.js'
+import { composeChatSystemPrompt, composeLocalChatSystemPrompt } from './systemPrompt.js'
 import {
   DEFAULT_DEEPSEEK_TARGET,
   decodeStoredChatTarget,
   encodeChatTarget,
   getReplyTarget,
+  isLocalChatTarget,
   isChatTarget,
   sameChatTarget,
   type ChatTarget,
+  type LocalChatTarget,
 } from './targets.js'
 import { buildReplyView } from './view.js'
 import {
@@ -346,19 +349,19 @@ export const bindChatPersistence = () => {
   }
 }
 
-/** 按所选目标和当前开关创建回复；LM Studio 首版不支持思考与搜索扩展。 */
+/** 按所选目标和当前开关创建回复；本机引擎首版不支持思考与搜索扩展。 */
 const createReply = (target: ChatTarget): AssistantMessage => {
   const { thinking, search } = useSettings.getState()
-  const isLmStudio = target.provider === 'lmStudio'
+  const isLocal = isLocalChatTarget(target)
   return {
     id: createId(),
     role: 'assistant',
     createdAt: Date.now(),
     model: target.model,
     target: { ...target },
-    thinking: isLmStudio ? undefined : thinking,
-    search: isLmStudio ? false : search,
-    prefix: !isLmStudio,
+    thinking: isLocal ? undefined : thinking,
+    search: isLocal ? false : search,
+    prefix: !isLocal,
     status: 'pending',
     blocks: [],
   }
@@ -368,8 +371,11 @@ const getSessionTarget = (session: Session): ChatTarget =>
   isChatTarget(session.chatTarget) ? session.chatTarget : DEFAULT_DEEPSEEK_TARGET
 
 const isConfiguredChatTarget = (target: ChatTarget) =>
-  target.provider !== 'lmStudio' ||
-  getLmStudioModelProfile(useLmStudioConfig.getState().config, target.model) !== undefined
+  target.provider === 'lmStudio'
+    ? getLmStudioModelProfile(useLmStudioConfig.getState().config, target.model) !== undefined
+    : target.provider === 'strata'
+      ? getStrataModelProfile(useStrataConfig.getState().config, target.model) !== undefined
+      : true
 
 const rememberCurrentChatTarget = (target: ChatTarget) => {
   set({ newChatTarget: { ...target } })
@@ -420,6 +426,7 @@ const appendLmStudioText = (
 
 const startLmStudioTitleTask = (
   sessionId: string,
+  provider: 'lmStudio' | 'strata',
   model: string,
   history: Message[],
   question: UserMessage,
@@ -464,6 +471,7 @@ const startLmStudioTitleTask = (
   const task =
     needsConversationTitle && needsReplyFileTitle
       ? generateLmStudioTitles({
+          provider,
           model,
           turns,
           replyFile,
@@ -471,6 +479,7 @@ const startLmStudioTitleTask = (
         })
       : needsConversationTitle
         ? generateLmStudioConversationTitle({
+            provider,
             model,
             turns,
             signal: controller.signal,
@@ -479,6 +488,7 @@ const startLmStudioTitleTask = (
             replyFileTitle: null,
           }))
         : generateLmStudioReplyFileTitle({
+            provider,
             model,
             ...replyFile,
             signal: controller.signal,
@@ -946,7 +956,7 @@ export const sendMessage = (targetSessionId: string | null) => {
   const target = existingSession ? getSessionTarget(existingSession) : get().newChatTarget
   if (
     !isChatTarget(target) ||
-    (target.provider === 'lmStudio' &&
+    (isLocalChatTarget(target) &&
       (!isConfiguredChatTarget(target) || (files.length > 0 && !target.supportsImages)))
   ) {
     return false
@@ -1634,27 +1644,45 @@ const blobToBase64 = async (blob: Blob) => {
 const prepareLmStudioImages = async (
   sessionId: string,
   request: Request,
-  target: Extract<ChatTarget, { provider: 'lmStudio' }>,
+  target: LocalChatTarget,
   compaction: ContextCompaction | undefined,
   signal: AbortSignal
 ) => {
+  const errorKeys =
+    target.provider === 'strata'
+      ? {
+          unsupported: 'strataImagesUnsupported' as const,
+          format: 'strataImageFormat' as const,
+          maxSize: 'strataImageMaxSize' as const,
+          maxCount: 'strataImageMaxCount' as const,
+          totalSize: 'strataImagesTotalSize' as const,
+          unavailable: 'strataImageUnavailable' as const,
+        }
+      : {
+          unsupported: 'lmStudioImagesUnsupported' as const,
+          format: 'lmStudioImageFormat' as const,
+          maxSize: 'lmStudioImageMaxSize' as const,
+          maxCount: 'lmStudioImageMaxCount' as const,
+          totalSize: 'lmStudioImagesTotalSize' as const,
+          unavailable: 'lmStudioImageUnavailable' as const,
+        }
   const images = new Map<string, LmStudioImageInput[]>()
   const currentFiles = request.question.files
   if (currentFiles.length > 0 && !target.supportsImages) {
-    throw new ApiError('protocol', { key: 'lmStudioImagesUnsupported' })
+    throw new ApiError('protocol', { key: errorKeys.unsupported })
   }
   if (currentFiles.some((file) => !isLmStudioImage(file.name, file.mimeType))) {
-    throw new ApiError('protocol', { key: 'lmStudioImageFormat' })
+    throw new ApiError('protocol', { key: errorKeys.format })
   }
   if (currentFiles.some((file) => file.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024)) {
     throw new ApiError('protocol', {
-      key: 'lmStudioImageMaxSize',
+      key: errorKeys.maxSize,
       params: { size: MAX_LM_STUDIO_IMAGE_MB },
     })
   }
   if (currentFiles.length > MAX_LM_STUDIO_IMAGES) {
     throw new ApiError('protocol', {
-      key: 'lmStudioImageMaxCount',
+      key: errorKeys.maxCount,
       params: { count: MAX_LM_STUDIO_IMAGES },
     })
   }
@@ -1663,7 +1691,7 @@ const prepareLmStudioImages = async (
     MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024
   ) {
     throw new ApiError('protocol', {
-      key: 'lmStudioImagesTotalSize',
+      key: errorKeys.totalSize,
       params: { size: MAX_LM_STUDIO_IMAGES_TOTAL_MB },
     })
   }
@@ -1684,7 +1712,7 @@ const prepareLmStudioImages = async (
       const blob = await loadLocalFileBlob(sessionId, file.id)
       if (!blob) {
         if (required) {
-          throw new ApiError('protocol', { key: 'lmStudioImageUnavailable' })
+          throw new ApiError('protocol', { key: errorKeys.unavailable })
         }
         continue
       }
@@ -1729,7 +1757,7 @@ const streamLmStudioReply = async (
   request: Request
 ) => {
   const target = getReplyTarget(initial)
-  if (target.provider !== 'lmStudio') {
+  if (!isLocalChatTarget(target)) {
     return
   }
   lmStudioTitleTasks.get(sessionId)?.abort()
@@ -1755,7 +1783,7 @@ const streamLmStudioReply = async (
     persist(sessionId)
     const currentSession = getSession(sessionId)
     const contextWindow = target.contextWindow
-    const systemPrompt = composeLmStudioSystemPrompt(useSettings.getState().globalChatPrompt)
+    const systemPrompt = composeLocalChatSystemPrompt(useSettings.getState().globalChatPrompt)
     const usage = getContextUsage({
       session: currentSession,
       history: request.history,
@@ -1822,10 +1850,8 @@ const streamLmStudioReply = async (
       compaction,
       images
     )
-    for await (const event of streamLmStudioChat(
-      { model: target.model, messages },
-      controller.signal
-    )) {
+    const stream = target.provider === 'strata' ? streamStrataChat : streamLmStudioChat
+    for await (const event of stream({ model: target.model, messages }, controller.signal)) {
       const now = Date.now()
       if (event.type === 'thinking') {
         reply = appendLmStudioThinking(reply, event.text, now)
@@ -1862,7 +1888,14 @@ const streamLmStudioReply = async (
       }
     }
     reply = settleReply(reply, 'done', Date.now())
-    startLmStudioTitleTask(sessionId, target.model, request.history, request.question, reply)
+    startLmStudioTitleTask(
+      sessionId,
+      target.provider,
+      target.model,
+      request.history,
+      request.question,
+      reply
+    )
   } catch (error) {
     if (controller.signal.aborted) {
       reply = settleReply(reply, 'stopped', Date.now())
@@ -1902,7 +1935,7 @@ const streamLmStudioReply = async (
  */
 const streamReply = async (sessionId: string, initial: AssistantMessage, request: Request) => {
   const target = getReplyTarget(initial)
-  if (target.provider === 'lmStudio') {
+  if (isLocalChatTarget(target)) {
     await streamLmStudioReply(sessionId, initial, request)
     return
   }

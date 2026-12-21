@@ -34,7 +34,7 @@ pnpm build
 pnpm start
 ```
 
-产物位于 `dist/`，打开 http://127.0.0.1:3000 。`server.js` 负责托管构建产物、在本地处理 LM Studio 路由、把其余 DeepSeek `/api/*` 请求代理到 `api.deepseek.com`，并把 API Key 保存到 `.data/settings.json`。如果没有本地配置，可改用 `DEEPSEEK_API_KEY` 环境变量。
+产物位于 `dist/`，打开 http://127.0.0.1:3000 。`server.js` 负责托管构建产物、在本地处理 LM Studio 与 Strata 路由、把其余 DeepSeek `/api/*` 请求代理到 `api.deepseek.com`，并把 API Key 保存到 `.data/settings.json`。如果没有本地配置，可改用 `DEEPSEEK_API_KEY` 环境变量。
 
 ## Windows 桌面版
 
@@ -74,7 +74,8 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 - 多会话、自动标题、重命名、置顶、多选删除、消息分支、编辑和重新生成；侧边栏可收起，`Ctrl K` 可搜索标题、正文和附件名。
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
 - LM Studio 可配置多个本地模型，并分别设置上下文窗口和图片能力；对话输入框可直接在 DeepSeek 和各本地模型之间切换，当前选择会保存在本地，新建对话继续使用同一选择，应用重启后也会恢复。LM Studio 设置标题旁的圆点会指示配置的服务是否可访问。LM Studio 支持普通文本，并可为视觉模型启用 PNG/JPEG 图片输入；不接收通用文档、DeepSeek 思考信息、附件 ID 或服务端搜索工具，也不会在请求失败后自动替接。
-- 可选 10–20 字分时 AI 问候语，跟随新对话当前选择的供应商，由 DeepSeek flash 或 LM Studio 本地模型生成；另提供全局文本提示词、模型生成回复标题和文档解析模式，均可按需启用并提示额外用量。
+- Strata 是独立的本地文本引擎，默认连接 `http://127.0.0.1:8080/v1`。读取模型时会带入 Strata 公布的上下文窗口和图片输入模态，模型仍可手动调整；服务启用认证时可保存可选 API Key，密钥只由本地后端持有且不会返回界面。Strata 连接、模型配置和会话选择与 LM Studio 分开保存，也不会接收 DeepSeek 工具、附件 ID 或服务端搜索数据。
+- 可选 10–20 字分时 AI 问候语，跟随新对话当前选择的供应商，由 DeepSeek flash 或所选 LM Studio / Strata 本地模型生成；另提供全局文本提示词、模型生成回复标题和文档解析模式，均可按需启用并提示额外用量。
 - 动态上下文环展示下一次所选文本请求的占用比例，点击打开上下文看板。达到 80% 时自动压缩较早轮次，保留最近原文；DeepSeek 摘要失败或使用 LM Studio 时改用本地摘要。
 
 ### 语音输入
@@ -117,7 +118,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 
 ## 数据
 
-DeepSeek、语音兼容云端 API 和媒体厂商的密钥只由本地后端保存，不写入浏览器存储；DeepSeek Key 也可通过 `DEEPSEEK_API_KEY` 提供。其他设置（包括当前 DeepSeek / LM Studio 模型选择）保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。只有发送 DeepSeek 请求时才上传附件；LM Studio 图片只会从本地后端发送到所配置的回环 LM Studio 服务，不使用 DeepSeek Files API。语音识别按所选方案发送到 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。
+DeepSeek、语音兼容云端 API、媒体厂商和 Strata 的可选 API Key 只由本地后端保存，不写入浏览器存储；DeepSeek Key 也可通过 `DEEPSEEK_API_KEY` 提供。其他设置（包括当前 DeepSeek / LM Studio / Strata 模型选择）保存在 localStorage，会话及附件原件保存在 IndexedDB，本地数据按浏览器用户配置和站点源（origin）隔离。只有发送 DeepSeek 请求时才上传附件；LM Studio 与 Strata 图片只会从本地后端发送到所配置的回环服务，不使用 DeepSeek Files API。语音识别按所选方案发送到 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。
 
 已保存的 DeepSeek API Key 可在“模型与对话”中编辑或直接删除。删除只会移除本地后端保存的 Key，不会移除对话、媒体厂商密钥或其他设置，也不会修改 `DEEPSEEK_API_KEY` 环境变量回退。
 
@@ -152,7 +153,7 @@ DeepSeek、语音兼容云端 API 和媒体厂商的密钥只由本地后端保�
 
 [rspack.config.ts](rspack.config.ts) 默认使用同源 `/api` 前缀，并在开发时代理到 `http://127.0.0.1:3000`。
 
-DeepSeek 对话默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；LM Studio 对话使用其 OpenAI 兼容 `/v1/chat/completions` 流和可选图片内容，不接收 DeepSeek 工具、附件 ID 或思考签名。语音识别按所选方案调用 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。DeepSeek 请求使用搜索、链接阅读、标题和 `latest_reminder` 等扩展，接入服务需支持相应能力；DeepSeek 附件格式由服务端校验，LM Studio 首期只允许 PNG/JPEG 图片。
+DeepSeek 对话默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；LM Studio 与 Strata 对话都使用本机服务的 OpenAI 兼容 `/v1/chat/completions` 流和可选图片内容，不接收 DeepSeek 工具、附件 ID 或思考签名。语音识别按所选方案调用 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。DeepSeek 请求使用搜索、链接阅读、标题和 `latest_reminder` 等扩展，接入服务需支持相应能力；DeepSeek 附件格式由服务端校验，本地引擎图片首期只允许 PNG/JPEG。
 
 ```text
 src/

@@ -241,29 +241,39 @@ export const isLmStudioImage = (name: string, mimeType: string) =>
   LM_STUDIO_IMAGE_EXTS.includes(getFileExt(name) as (typeof LM_STUDIO_IMAGE_EXTS)[number]) &&
   (mimeType === 'image/png' || mimeType === 'image/jpeg')
 
-export const validateLmStudioImages = (
+export const validateLocalChatImages = (
   files: File[],
   currentCount = 0,
-  currentBytes = 0
+  currentBytes = 0,
+  provider: 'lmStudio' | 'strata' = 'lmStudio'
 ): TranslationMessage | null => {
   if (files.some((file) => !isLmStudioImage(file.name, resolveMimeType(file)))) {
-    return { key: 'lmStudioImageFormat' }
+    return { key: provider === 'strata' ? 'strataImageFormat' : 'lmStudioImageFormat' }
   }
   if (files.some((file) => file.size > MAX_LM_STUDIO_IMAGE_MB * 1024 * 1024)) {
-    return { key: 'lmStudioImageMaxSize', params: { size: MAX_LM_STUDIO_IMAGE_MB } }
+    return {
+      key: provider === 'strata' ? 'strataImageMaxSize' : 'lmStudioImageMaxSize',
+      params: { size: MAX_LM_STUDIO_IMAGE_MB },
+    }
   }
   if (currentCount + files.length > MAX_LM_STUDIO_IMAGES) {
-    return { key: 'lmStudioImageMaxCount', params: { count: MAX_LM_STUDIO_IMAGES } }
+    return {
+      key: provider === 'strata' ? 'strataImageMaxCount' : 'lmStudioImageMaxCount',
+      params: { count: MAX_LM_STUDIO_IMAGES },
+    }
   }
   const totalBytes = currentBytes + files.reduce((total, file) => total + file.size, 0)
   if (totalBytes > MAX_LM_STUDIO_IMAGES_TOTAL_MB * 1024 * 1024) {
     return {
-      key: 'lmStudioImagesTotalSize',
+      key: provider === 'strata' ? 'strataImagesTotalSize' : 'lmStudioImagesTotalSize',
       params: { size: MAX_LM_STUDIO_IMAGES_TOTAL_MB },
     }
   }
   return null
 }
+
+export const validateLmStudioImages = (files: File[], currentCount = 0, currentBytes = 0) =>
+  validateLocalChatImages(files, currentCount, currentBytes, 'lmStudio')
 
 /** 文件扩展名（大写），用于卡片元信息 */
 export const getExtension = (name: string) => {

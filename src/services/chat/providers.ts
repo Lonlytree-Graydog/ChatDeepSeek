@@ -1,7 +1,9 @@
 export const hasConfiguredTextChatProvider = ({
   apiKeyConfigured,
   lmStudioConfigured,
+  strataConfigured = false,
 }: {
   apiKeyConfigured: boolean
   lmStudioConfigured: boolean
-}) => apiKeyConfigured || lmStudioConfigured
+  strataConfigured?: boolean
+}) => apiKeyConfigured || lmStudioConfigured || strataConfigured

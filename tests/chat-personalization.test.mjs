@@ -97,6 +97,23 @@ test('routes greetings through DeepSeek or the selected local LM Studio model', 
     false
   )
   assert.equal(getGreetingSource({ provider: 'lmStudio', model: '  ', contextWindow: 8192 }), null)
+
+  const strata = getGreetingSource({
+    provider: 'strata',
+    model: 'qwen4-35b-a3b',
+    contextWindow: 16_384,
+  })
+  assert.deepEqual(strata, { provider: 'strata', model: 'qwen4-35b-a3b' })
+  assert.equal(
+    isGreetingSourceAvailable(strata, {
+      apiKeyConfigured: false,
+      lmStudioConfigured: false,
+      lmStudioModels: [],
+      strataConfigured: true,
+      strataModels: ['qwen4-35b-a3b'],
+    }),
+    true
+  )
 })
 
 test('shares one greeting identity across DeepSeek and every local model', () => {

@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { streamMessage } from '../api/client.js'
 import { streamLmStudioChat, useLmStudioConfig } from '../api/lmStudio.js'
+import { streamStrataChat, useStrataConfig } from '../api/strata.js'
 import { createLatestReminder } from '../chat/latestReminder.js'
 import { useChatStore } from '../chat/store.js'
 import type { UserLocation } from '../location.js'
@@ -100,13 +101,17 @@ let initialized = false
 let unsubscribeSettings: (() => void) | null = null
 let unsubscribeChat: (() => void) | null = null
 let unsubscribeLmStudio: (() => void) | null = null
+let unsubscribeStrata: (() => void) | null = null
 
 const greetingSourceAvailable = (context: GreetingContext) => {
   const config = useLmStudioConfig.getState().config
+  const strataConfig = useStrataConfig.getState().config
   return isGreetingSourceAvailable(context.source, {
     apiKeyConfigured: useSettings.getState().apiKeyConfigured,
     lmStudioConfigured: config.configured,
     lmStudioModels: config.models.map((profile) => profile.model),
+    strataConfigured: strataConfig.configured,
+    strataModels: strataConfig.models.map((profile) => profile.model),
   })
 }
 
@@ -184,13 +189,15 @@ const readDeepSeekGreeting = async (input: string, signal: AbortSignal): Promise
   return text
 }
 
-const readLmStudioGreeting = async (
+const readLocalGreeting = async (
+  provider: 'lmStudio' | 'strata',
   model: string,
   input: string,
   signal: AbortSignal
 ): Promise<string> => {
   let text = ''
-  for await (const event of streamLmStudioChat(
+  const stream = provider === 'strata' ? streamStrataChat : streamLmStudioChat
+  for await (const event of stream(
     {
       model,
       maxTokens: 48,
@@ -215,8 +222,13 @@ const readGreetingMessage = async (
 ): Promise<string | null> => {
   const input = createGreetingInput(context)
   const text =
-    context.source.provider === 'lmStudio'
-      ? await readLmStudioGreeting(context.source.model, input, controller.signal)
+    context.source.provider !== 'deepseek'
+      ? await readLocalGreeting(
+          context.source.provider,
+          context.source.model,
+          input,
+          controller.signal
+        )
       : await readDeepSeekGreeting(input, controller.signal)
   return sanitizeGreetingText(text)
 }
@@ -234,7 +246,7 @@ const generateGreeting = async (
   activeRequest = { key, controller }
   const timeout = setTimeout(
     () => controller.abort(),
-    context.source.provider === 'lmStudio' ? LM_STUDIO_GREETING_TIMEOUT : DEEPSEEK_GREETING_TIMEOUT
+    context.source.provider !== 'deepseek' ? LM_STUDIO_GREETING_TIMEOUT : DEEPSEEK_GREETING_TIMEOUT
   )
 
   try {
@@ -382,6 +394,14 @@ export const initGreeting = () => {
       syncGreeting()
     }
   })
+  unsubscribeStrata = useStrataConfig.subscribe((state, previous) => {
+    if (
+      state.config.configured !== previous.config.configured ||
+      state.config.models !== previous.config.models
+    ) {
+      syncGreeting()
+    }
+  })
 
   const refresh = () => syncGreeting()
   const onVisibilityChange = () => {
@@ -400,6 +420,8 @@ export const initGreeting = () => {
     unsubscribeChat = null
     unsubscribeLmStudio?.()
     unsubscribeLmStudio = null
+    unsubscribeStrata?.()
+    unsubscribeStrata = null
     abortActiveRequest()
     if (boundaryTimer !== null) {
       clearTimeout(boundaryTimer)

@@ -12,6 +12,16 @@ test('round-trips the remembered LM Studio model selection', () => {
   assert.deepEqual(decodeStoredChatTarget(encodeChatTarget(target)), target)
 })
 
+test('round-trips an independent remembered Strata model selection', () => {
+  const target = {
+    provider: 'strata',
+    model: 'qwen4-35b-a3b',
+    contextWindow: 16_384,
+    supportsImages: false,
+  }
+  assert.deepEqual(decodeStoredChatTarget(encodeChatTarget(target)), target)
+})
+
 test('falls back to DeepSeek only when the remembered target is absent or invalid', () => {
   assert.deepEqual(decodeStoredChatTarget(null), {
     provider: 'deepseek',

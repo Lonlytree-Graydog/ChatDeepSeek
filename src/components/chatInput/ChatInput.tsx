@@ -41,7 +41,7 @@ import {
   ACCEPT,
   LM_STUDIO_IMAGE_ACCEPT,
   useUploads,
-  validateLmStudioImages,
+  validateLocalChatImages,
 } from '../../services/attachments.js'
 import { DraftAttachments } from './DraftAttachments.js'
 import { useVoiceInput } from './useVoiceInput.js'
@@ -60,6 +60,7 @@ import {
 import { useMediaProviders } from '../../services/api/media.js'
 import { COMFYUI_PROVIDER_ID, useComfyUI } from '../../services/api/comfyui.js'
 import { getLmStudioModelProfile, useLmStudioConfig } from '../../services/api/lmStudio.js'
+import { getStrataModelProfile, useStrataConfig } from '../../services/api/strata.js'
 import { getVisibleMessages } from '../../services/chat/branches.js'
 import {
   formatTokenCount,
@@ -68,10 +69,11 @@ import {
 } from '../../services/chat/context.js'
 import {
   composeChatSystemPrompt,
-  composeLmStudioSystemPrompt,
+  composeLocalChatSystemPrompt,
 } from '../../services/chat/systemPrompt.js'
 import {
   DEFAULT_DEEPSEEK_TARGET,
+  isLocalChatTarget,
   isChatTarget,
   type ChatTarget,
 } from '../../services/chat/targets.js'
@@ -135,6 +137,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   )
   const newChatTarget = useChatStore((state) => state.newChatTarget)
   const lmStudioConfig = useLmStudioConfig((state) => state.config)
+  const strataConfig = useStrataConfig((state) => state.config)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const history = useMemo(() => (session ? getVisibleMessages(session) : []), [session])
@@ -144,12 +147,14 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       : session
         ? DEFAULT_DEEPSEEK_TARGET
         : newChatTarget
-  const isLmStudio = chatTarget.provider === 'lmStudio'
-  const lmStudioProfile = isLmStudio
-    ? getLmStudioModelProfile(lmStudioConfig, chatTarget.model)
-    : undefined
-  const lmStudioSupportsImages =
-    chatTarget.provider === 'lmStudio' && Boolean(lmStudioProfile?.supportsImages)
+  const isLocal = isLocalChatTarget(chatTarget)
+  const localProfile =
+    chatTarget.provider === 'lmStudio'
+      ? getLmStudioModelProfile(lmStudioConfig, chatTarget.model)
+      : chatTarget.provider === 'strata'
+        ? getStrataModelProfile(strataConfig, chatTarget.model)
+        : undefined
+  const localSupportsImages = Boolean(localProfile?.supportsImages)
   const modelChoices: { value: string; label: string; target: ChatTarget }[] = [
     { value: 'deepseek', label: 'DeepSeek', target: DEFAULT_DEEPSEEK_TARGET },
     ...lmStudioConfig.models.map((profile) => ({
@@ -162,8 +167,18 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         supportsImages: profile.supportsImages,
       },
     })),
+    ...strataConfig.models.map((profile) => ({
+      value: `strata:${profile.model}`,
+      label: `Strata · ${profile.model}`,
+      target: {
+        provider: 'strata' as const,
+        model: profile.model,
+        contextWindow: profile.contextWindow,
+        supportsImages: profile.supportsImages,
+      },
+    })),
   ]
-  if (!isLmStudio && lmStudioConfig.models.length === 0) {
+  if (!isLocal && lmStudioConfig.models.length === 0) {
     modelChoices.push({
       value: 'lmStudio:configure',
       label: `LM Studio · ${t('chatModelLocal')}`,
@@ -175,23 +190,35 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       },
     })
   }
+  if (!isLocal && strataConfig.models.length === 0) {
+    modelChoices.push({
+      value: 'strata:configure',
+      label: `Strata · ${t('chatModelLocal')}`,
+      target: {
+        provider: 'strata',
+        model: '',
+        contextWindow: strataConfig.contextWindow,
+        supportsImages: false,
+      },
+    })
+  }
   if (
-    isLmStudio &&
-    !modelChoices.some((choice) => choice.value === `lmStudio:${chatTarget.model}`)
+    isLocal &&
+    !modelChoices.some((choice) => choice.value === `${chatTarget.provider}:${chatTarget.model}`)
   ) {
     modelChoices.push({
-      value: `lmStudio:${chatTarget.model}`,
-      label: `LM Studio · ${chatTarget.model}`,
+      value: `${chatTarget.provider}:${chatTarget.model}`,
+      label: `${chatTarget.provider === 'strata' ? 'Strata' : 'LM Studio'} · ${chatTarget.model}`,
       target: chatTarget,
     })
   }
-  const modelChoiceValue = isLmStudio ? `lmStudio:${chatTarget.model}` : 'deepseek'
+  const modelChoiceValue = isLocal ? `${chatTarget.provider}:${chatTarget.model}` : 'deepseek'
   const systemPrompt = useMemo(
     () =>
-      isLmStudio
-        ? composeLmStudioSystemPrompt(globalChatPrompt)
+      isLocal
+        ? composeLocalChatSystemPrompt(globalChatPrompt)
         : composeChatSystemPrompt(globalChatPrompt),
-    [globalChatPrompt, isLmStudio]
+    [globalChatPrompt, isLocal]
   )
   const draftFiles = useMemo(
     () =>
@@ -213,22 +240,28 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         draftText: text,
         draftFiles,
         systemPrompt,
-        contextWindow: chatTarget.provider === 'lmStudio' ? chatTarget.contextWindow : undefined,
+        contextWindow: isLocalChatTarget(chatTarget) ? chatTarget.contextWindow : undefined,
         target: chatTarget,
       }),
     [chatTarget, draftFiles, history, session, systemPrompt, text]
   )
 
   useEffect(() => {
-    if (chatTarget.provider !== 'lmStudio' || streaming) {
+    if (!isLocalChatTarget(chatTarget) || streaming) {
       return
     }
-    const profile =
-      getLmStudioModelProfile(lmStudioConfig, chatTarget.model) ??
-      (sessionId === null
-        ? (getLmStudioModelProfile(lmStudioConfig, lmStudioConfig.model) ??
-          lmStudioConfig.models[0])
-        : undefined)
+    const selectedProfile =
+      chatTarget.provider === 'strata'
+        ? getStrataModelProfile(strataConfig, chatTarget.model)
+        : getLmStudioModelProfile(lmStudioConfig, chatTarget.model)
+    const fallbackProfile =
+      sessionId === null
+        ? chatTarget.provider === 'strata'
+          ? (getStrataModelProfile(strataConfig, strataConfig.model) ?? strataConfig.models[0])
+          : (getLmStudioModelProfile(lmStudioConfig, lmStudioConfig.model) ??
+            lmStudioConfig.models[0])
+        : undefined
+    const profile = selectedProfile ?? fallbackProfile
     if (
       profile &&
       (chatTarget.model !== profile.model ||
@@ -236,17 +269,20 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         Boolean(chatTarget.supportsImages) !== profile.supportsImages)
     ) {
       selectChatTarget(sessionId, {
-        provider: 'lmStudio',
+        provider: chatTarget.provider,
         model: profile.model,
         contextWindow: profile.contextWindow,
         supportsImages: profile.supportsImages,
       })
     }
-  }, [chatTarget, lmStudioConfig, sessionId, streaming])
+  }, [chatTarget, lmStudioConfig, sessionId, strataConfig, streaming])
 
   const changeChatTarget = (value: string) => {
-    if (value === 'lmStudio:configure') {
-      showToast({ key: 'lmStudioNotConfigured', type: 'error' })
+    if (value === 'lmStudio:configure' || value === 'strata:configure') {
+      showToast({
+        key: value === 'strata:configure' ? 'strataNotConfigured' : 'lmStudioNotConfigured',
+        type: 'error',
+      })
       openSettings('chat', 'conversation')
       return
     }
@@ -254,20 +290,43 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     if (!choice || streaming || importingHistory) {
       return
     }
-    if (
-      choice.target.provider === 'lmStudio' &&
-      !getLmStudioModelProfile(lmStudioConfig, choice.target.model)
-    ) {
-      showToast({ key: 'lmStudioModelNotConfigured', type: 'error' })
+    const configured =
+      choice.target.provider === 'lmStudio'
+        ? Boolean(getLmStudioModelProfile(lmStudioConfig, choice.target.model))
+        : choice.target.provider === 'strata'
+          ? Boolean(getStrataModelProfile(strataConfig, choice.target.model))
+          : true
+    if (!configured) {
+      showToast({
+        key:
+          choice.target.provider === 'strata'
+            ? 'strataModelNotConfigured'
+            : 'lmStudioModelNotConfigured',
+        type: 'error',
+      })
       openSettings('chat', 'conversation')
       return
     }
-    if (choice.target.provider === 'lmStudio' && attachments.length > 0) {
+    if (
+      (choice.target.provider === 'lmStudio' || choice.target.provider === 'strata') &&
+      attachments.length > 0
+    ) {
       if (!choice.target.supportsImages) {
-        showToast({ key: 'lmStudioImagesUnsupported', type: 'error' })
+        showToast({
+          key:
+            choice.target.provider === 'strata'
+              ? 'strataImagesUnsupported'
+              : 'lmStudioImagesUnsupported',
+          type: 'error',
+        })
         return
       }
-      const error = validateLmStudioImages(attachments.map((attachment) => attachment.file))
+      const error = validateLocalChatImages(
+        attachments.map((attachment) => attachment.file),
+        0,
+        0,
+        choice.target.provider
+      )
       if (error) {
         showToast({ ...error, type: 'error' })
         return
@@ -281,28 +340,42 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       showToast({ key: 'mediaAttachmentsUnsupported' })
       return
     }
-    if (isLmStudio && !lmStudioSupportsImages) {
-      showToast({ key: 'lmStudioImagesUnsupported', type: 'error' })
+    if (isLocal && !localSupportsImages) {
+      showToast({
+        key:
+          chatTarget.provider === 'strata'
+            ? 'strataImagesUnsupported'
+            : 'lmStudioImagesUnsupported',
+        type: 'error',
+      })
       return
     }
     if (files.length === 0 || useChatStore.getState().importingHistory) {
       return
     }
-    if (!isLmStudio && !ensureApiKey()) {
+    if (!isLocal && !ensureApiKey()) {
       return
     }
-    const error = addDraftFiles(sessionId, files, isLmStudio ? 'lmStudio' : 'deepseek')
+    const error = addDraftFiles(
+      sessionId,
+      files,
+      chatTarget.provider === 'strata'
+        ? 'strata'
+        : chatTarget.provider === 'lmStudio'
+          ? 'lmStudio'
+          : 'deepseek'
+    )
     if (error) {
       showToast(error)
     }
   }
   const retryFile = useCallback(
     (id: string) => {
-      if (!useChatStore.getState().importingHistory && !isLmStudio && ensureApiKey()) {
+      if (!useChatStore.getState().importingHistory && !isLocal && ensureApiKey()) {
         retryDraftAttachment(sessionId, id)
       }
     },
-    [isLmStudio, sessionId]
+    [isLocal, sessionId]
   )
   const removeFile = useCallback(
     (id: string) => {
@@ -396,8 +469,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         !streaming &&
         voice.status === 'idle' &&
         draftReady &&
-        (!isLmStudio ||
-          (Boolean(lmStudioProfile) && (attachments.length === 0 || lmStudioSupportsImages)))
+        (!isLocal || (Boolean(localProfile) && (attachments.length === 0 || localSupportsImages)))
       : !importingHistory &&
         !streaming &&
         voice.status === 'idle' &&
@@ -477,14 +549,20 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       return
     }
     // 文本与上传完成态由提交动作读取最新快照，不使用上一次渲染的草稿。
-    if (isLmStudio && (!lmStudioProfile || (attachments.length > 0 && !lmStudioSupportsImages))) {
+    if (isLocal && (!localProfile || (attachments.length > 0 && !localSupportsImages))) {
       showToast({
-        key: !lmStudioProfile ? 'lmStudioModelNotConfigured' : 'lmStudioImagesUnsupported',
+        key: !localProfile
+          ? chatTarget.provider === 'strata'
+            ? 'strataModelNotConfigured'
+            : 'lmStudioModelNotConfigured'
+          : chatTarget.provider === 'strata'
+            ? 'strataImagesUnsupported'
+            : 'lmStudioImagesUnsupported',
         type: 'error',
       })
       return
     }
-    if ((!isLmStudio && !ensureApiKey()) || !sendMessage(sessionId)) {
+    if ((!isLocal && !ensureApiKey()) || !sendMessage(sessionId)) {
       return
     }
     stopReadAloud()
@@ -583,7 +661,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 options={modelChoices.map(({ value, label }) => ({ value, label }))}
                 onChange={changeChatTarget}
               />
-              {!isLmStudio ? (
+              {!isLocal ? (
                 <div className={styles.toggles}>
                   <Tooltip content={t('deactivatedThinkTooltip')}>
                     <button
@@ -645,11 +723,15 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 tone="primary"
                 icon={<IconPaperclipOutline16 />}
                 tooltip={t(
-                  isLmStudio && !lmStudioSupportsImages ? 'lmStudioImagesUnsupported' : 'uploadFile'
+                  isLocal && !localSupportsImages
+                    ? chatTarget.provider === 'strata'
+                      ? 'strataImagesUnsupported'
+                      : 'lmStudioImagesUnsupported'
+                    : 'uploadFile'
                 )}
-                disabled={importingHistory || (isLmStudio && !lmStudioSupportsImages)}
+                disabled={importingHistory || (isLocal && !localSupportsImages)}
                 onClick={() => {
-                  if (isLmStudio || ensureApiKey()) {
+                  if (isLocal || ensureApiKey()) {
                     fileInputRef.current?.click()
                   }
                 }}
@@ -659,7 +741,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 type="file"
                 multiple
                 hidden
-                accept={isLmStudio ? LM_STUDIO_IMAGE_ACCEPT : ACCEPT}
+                accept={isLocal ? LM_STUDIO_IMAGE_ACCEPT : ACCEPT}
                 onChange={(event) => {
                   acceptFiles(Array.from(event.target.files ?? []))
                   event.target.value = ''

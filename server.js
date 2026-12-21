@@ -18,6 +18,13 @@ import {
   normalizeLmStudioBaseUrl,
   openLmStudioChat,
 } from './lm-studio-chat.js'
+import {
+  DEFAULT_STRATA_ADDRESS,
+  listStrataModels,
+  normalizeStrataBaseUrl,
+  openStrataChat,
+} from './strata-chat.js'
+import { createLocalLlmServer } from './local-llm-server.js'
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url))
 const DEFAULT_DIST_DIR = path.join(ROOT, 'dist')
@@ -31,6 +38,9 @@ const SPEECH_TRANSCRIBE_PATH = '/api/speech/transcribe'
 const LM_STUDIO_CONFIG_PATH = '/api/chat/lm-studio/config'
 const LM_STUDIO_MODELS_PATH = '/api/chat/lm-studio/models'
 const LM_STUDIO_CHAT_PATH = '/api/chat/lm-studio/chat'
+const STRATA_CONFIG_PATH = '/api/chat/strata/config'
+const STRATA_MODELS_PATH = '/api/chat/strata/models'
+const STRATA_CHAT_PATH = '/api/chat/strata/chat'
 const DEFAULT_CAPS_WRITER_URL = 'ws://127.0.0.1:6016'
 const MAX_JSON_BODY = 128 * 1024
 const MAX_CHAT_JSON_BODY = 16 * 1024 * 1024
@@ -689,6 +699,29 @@ const handleLmStudioChat = async (request, response) => {
     }
   }
 }
+
+const strataServer = createLocalLlmServer(
+  {
+    storageKey: 'strata',
+    label: 'Strata',
+    codePrefix: 'strata',
+    defaultConfig: {
+      baseUrl: DEFAULT_STRATA_ADDRESS,
+      contextWindow: 8192,
+    },
+    normalizeBaseUrl: normalizeStrataBaseUrl,
+    listModels: (baseUrl, apiKey, signal) => listStrataModels(baseUrl, apiKey, signal),
+    openChat: (options) => openStrataChat(options),
+    supportsApiKey: true,
+  },
+  {
+    readJsonBody,
+    readStoredConfig,
+    sendError,
+    sendJson,
+    writeStoredConfig,
+  }
+)
 
 const normalizeSpeechCloudBaseUrl = (value) => {
   if (!value) {
@@ -2227,6 +2260,18 @@ const createChatServer = () =>
       }
       if (url.pathname === LM_STUDIO_CHAT_PATH) {
         await handleLmStudioChat(request, response)
+        return
+      }
+      if (url.pathname === STRATA_CONFIG_PATH) {
+        await strataServer.handleConfig(request, response, 'config')
+        return
+      }
+      if (url.pathname === STRATA_MODELS_PATH) {
+        await strataServer.handleConfig(request, response, 'models')
+        return
+      }
+      if (url.pathname === STRATA_CHAT_PATH) {
+        await strataServer.handleChat(request, response)
         return
       }
       if (

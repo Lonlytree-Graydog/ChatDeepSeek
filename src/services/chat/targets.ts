@@ -13,7 +13,18 @@ export type LmStudioChatTarget = {
   supportsImages?: boolean
 }
 
-export type ChatTarget = DeepSeekChatTarget | LmStudioChatTarget
+export type StrataChatTarget = {
+  provider: 'strata'
+  model: string
+  contextWindow: number
+  supportsImages?: boolean
+}
+
+export type LocalChatTarget = LmStudioChatTarget | StrataChatTarget
+export type ChatTarget = DeepSeekChatTarget | LocalChatTarget
+
+export const isLocalChatTarget = (target: ChatTarget): target is LocalChatTarget =>
+  target.provider === 'lmStudio' || target.provider === 'strata'
 
 export const DEFAULT_DEEPSEEK_TARGET: DeepSeekChatTarget = {
   provider: 'deepseek',
@@ -28,14 +39,15 @@ export const isChatTarget = (value: unknown): value is ChatTarget => {
   if (target.provider === 'deepseek') {
     return target.model === 'deepseek-flash' || target.model === 'deepseek-v4-pro'
   }
+  const local = target as Partial<LocalChatTarget>
   return (
-    target.provider === 'lmStudio' &&
-    typeof target.model === 'string' &&
-    target.model.trim().length > 0 &&
-    typeof target.contextWindow === 'number' &&
-    Number.isSafeInteger(target.contextWindow) &&
-    target.contextWindow >= 1024 &&
-    target.contextWindow <= 2_000_000
+    (local.provider === 'lmStudio' || local.provider === 'strata') &&
+    typeof local.model === 'string' &&
+    local.model.trim().length > 0 &&
+    typeof local.contextWindow === 'number' &&
+    Number.isSafeInteger(local.contextWindow) &&
+    local.contextWindow >= 1024 &&
+    local.contextWindow <= 2_000_000
   )
 }
 
@@ -57,7 +69,7 @@ export const sameChatTarget = (left: ChatTarget, right: ChatTarget) =>
   left.provider === right.provider &&
   left.model === right.model &&
   (left.provider === 'deepseek' ||
-    (right.provider === 'lmStudio' &&
+    (isLocalChatTarget(right) &&
       left.contextWindow === right.contextWindow &&
       Boolean(left.supportsImages) === Boolean(right.supportsImages)))
 

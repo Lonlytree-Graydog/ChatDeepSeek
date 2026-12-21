@@ -24,4 +24,12 @@ test('requires at least one configured text-chat provider at startup', () => {
     }),
     true
   )
+  assert.equal(
+    hasConfiguredTextChatProvider({
+      apiKeyConfigured: false,
+      lmStudioConfigured: false,
+      strataConfigured: true,
+    }),
+    true
+  )
 })

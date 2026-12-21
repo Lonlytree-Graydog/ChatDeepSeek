@@ -19,6 +19,7 @@ import { initApiKey, openSettings } from '../components/settings/settingsDialogS
 import { hasConfiguredTextChatProvider } from '../services/chat/providers.js'
 import { loadSpeechRecognitionConfig } from '../services/api/speech.js'
 import { checkLmStudioConnection, loadLmStudioConfig } from '../services/api/lmStudio.js'
+import { checkStrataConnection, loadStrataConfig } from '../services/api/strata.js'
 import { SettingsDialog } from '../components/settings/SettingsDialog.js'
 import { Toast } from '../components/base/Toast.js'
 import { showToast } from '../components/base/toastState.js'
@@ -158,11 +159,18 @@ export const App = () => {
           return config
         })
         .catch(() => null),
-    ]).then(([apiKeyConfigured, lmStudioConfig]) => {
+      loadStrataConfig()
+        .then((config) => {
+          void checkStrataConnection(config)
+          return config
+        })
+        .catch(() => null),
+    ]).then(([apiKeyConfigured, lmStudioConfig, strataConfig]) => {
       if (
         !hasConfiguredTextChatProvider({
           apiKeyConfigured,
           lmStudioConfigured: lmStudioConfig?.configured === true,
+          strataConfigured: strataConfig?.configured === true,
         })
       ) {
         openSettings('chat')
