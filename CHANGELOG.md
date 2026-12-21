@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 0.9.12 - 2026-12-21
+
 - Added Strata as an independent local text-chat engine. Its settings discover model context windows and image support from Strata, accept an optional server API Key without exposing it to the interface, and keep its connection, models, and chat history separate from LM Studio.
 
 ## 0.9.11 - 2026-12-18
