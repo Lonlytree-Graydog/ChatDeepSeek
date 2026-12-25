@@ -38,6 +38,7 @@ type Settings = {
   replyAsMarkdownFile: boolean
   modelReplyFileName: boolean
   collapseThinkingProcess: boolean
+  deepSeekProSwitchNoticeEnabled: boolean
   siderCollapsed: boolean
   aiGreetingEnabled: boolean
   globalChatPrompt: string
@@ -58,6 +59,7 @@ const KEYS = {
   replyAsMarkdownFile: 'chat-demo:reply-as-markdown-file',
   modelReplyFileName: 'chat-demo:model-reply-file-name',
   collapseThinkingProcess: 'chat-demo:collapse-thinking-process',
+  deepSeekProSwitchNoticeEnabled: 'chat-demo:deepseek-pro-switch-notice',
   siderCollapsed: 'chat-demo:sider-collapsed',
   aiGreetingEnabled: 'chat-demo:ai-greeting-enabled',
   globalChatPrompt: 'chat-demo:global-chat-prompt',
@@ -152,6 +154,7 @@ export const useSettings = create<Settings>(() => ({
   replyAsMarkdownFile: read(KEYS.replyAsMarkdownFile) === 'true',
   modelReplyFileName: read(KEYS.modelReplyFileName) === 'true',
   collapseThinkingProcess: read(KEYS.collapseThinkingProcess) === 'true',
+  deepSeekProSwitchNoticeEnabled: read(KEYS.deepSeekProSwitchNoticeEnabled) !== 'false',
   siderCollapsed: read(KEYS.siderCollapsed) === 'true',
   aiGreetingEnabled: read(KEYS.aiGreetingEnabled) === 'true',
   globalChatPrompt: read(KEYS.globalChatPrompt) ?? '',
@@ -225,6 +228,11 @@ export const setReplyAsMarkdownFile = (replyAsMarkdownFile: boolean) => {
 export const setModelReplyFileName = (modelReplyFileName: boolean) => {
   write(KEYS.modelReplyFileName, String(modelReplyFileName))
   useSettings.setState({ modelReplyFileName })
+}
+
+export const setDeepSeekProSwitchNoticeEnabled = (deepSeekProSwitchNoticeEnabled: boolean) => {
+  write(KEYS.deepSeekProSwitchNoticeEnabled, String(deepSeekProSwitchNoticeEnabled))
+  useSettings.setState({ deepSeekProSwitchNoticeEnabled })
 }
 
 export const setCollapseThinkingProcess = (collapseThinkingProcess: boolean) => {

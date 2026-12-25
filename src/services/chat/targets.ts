@@ -94,6 +94,16 @@ export const getUnsupportedDeepSeekModelCapabilities = (
 ): DeepSeekModelCapability[] =>
   DEEPSEEK_MODEL_CAPABILITIES.filter((capability) => !profile.capabilities[capability])
 
+export const requiresDeepSeekProSwitchNotice = (
+  current: ChatTarget,
+  next: ChatTarget,
+  enabled: boolean
+) =>
+  enabled &&
+  next.provider === 'deepseek' &&
+  next.model === 'deepseek-v4-pro' &&
+  !(current.provider === 'deepseek' && current.model === 'deepseek-v4-pro')
+
 export const getChatTargetSupportsImages = (target: ChatTarget) =>
   target.provider === 'deepseek'
     ? Boolean(getDeepSeekModelProfile(target.model)?.capabilities.images)

@@ -1,20 +1,13 @@
 import { useState } from 'react'
-import { useTranslate, type TranslationKey } from '../../i18n/index.js'
+import { useTranslate } from '../../i18n/index.js'
+import { deepSeekCapabilityMessageKeys } from '../../i18n/deepSeekModelCapabilities.js'
 import {
   getDeepSeekModelProfile,
   getUnsupportedDeepSeekModelCapabilities,
-  type DeepSeekModelCapability,
 } from '../../services/chat/targets.js'
 import { useSettings } from '../../services/settings.js'
 import { IconSearchOutline16 } from '../base/icons.js'
 import styles from './Settings.module.css'
-
-const capabilityMessageKeys: Record<DeepSeekModelCapability, TranslationKey> = {
-  images: 'helpDeepSeekCapabilityImages',
-  serverTools: 'helpDeepSeekCapabilityServerTools',
-  inlineTitle: 'helpDeepSeekCapabilityInlineTitle',
-  latestReminder: 'helpDeepSeekCapabilityLatestReminder',
-}
 
 export const HelpSettings = () => {
   const t = useTranslate()
@@ -27,7 +20,9 @@ export const HelpSettings = () => {
   const unsupportedLabel = new Intl.ListFormat(locale, {
     style: 'long',
     type: 'conjunction',
-  }).format(unsupportedCapabilities.map((capability) => t(capabilityMessageKeys[capability])))
+  }).format(
+    unsupportedCapabilities.map((capability) => t(deepSeekCapabilityMessageKeys[capability]))
+  )
   const textModelsBody =
     t('helpTextModelsBody') +
     (unsupportedLabel

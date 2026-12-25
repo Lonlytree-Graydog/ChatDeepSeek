@@ -33,6 +33,7 @@ import {
   setAiGreetingEnabled,
   setCollapseThinkingProcess,
   setContextRingShowsValue,
+  setDeepSeekProSwitchNoticeEnabled,
   setDocumentParseMode,
   setGlobalChatPrompt,
   setMediaLabelsExpanded,
@@ -429,6 +430,7 @@ const ChatSettingsWorkspace = ({
             <AiGreetingSetting />
             <GlobalChatPromptSetting />
             <ModelReplyFileNameSetting />
+            <DeepSeekProSwitchNoticeSetting />
             <LocationSetting />
           </SettingsCollapsibleRegion>
         </section>
@@ -827,6 +829,28 @@ const AiGreetingSetting = () => {
         </Modal>
       ) : null}
     </>
+  )
+}
+
+const DeepSeekProSwitchNoticeSetting = () => {
+  const t = useTranslate()
+  const enabled = useSettings((state) => state.deepSeekProSwitchNoticeEnabled)
+  return (
+    <SettingCell
+      className={styles.switchCell}
+      label={t('settingsDeepSeekProSwitchNotice')}
+      description={t('settingsDeepSeekProSwitchNoticeDescription')}
+      status={null}
+      action={
+        <div className={styles.switchField}>
+          <Switch
+            checked={enabled}
+            ariaLabel={t('settingsDeepSeekProSwitchNotice')}
+            onChange={setDeepSeekProSwitchNoticeEnabled}
+          />
+        </div>
+      }
+    />
   )
 }
 

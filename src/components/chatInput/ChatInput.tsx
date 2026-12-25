@@ -11,7 +11,12 @@ import {
   IconThinkOutline14,
   IconVideoOutline16,
 } from '../base/icons.js'
-import { setSearch, setThinking, useSettings } from '../../services/settings.js'
+import {
+  setDeepSeekProSwitchNoticeEnabled,
+  setSearch,
+  setThinking,
+  useSettings,
+} from '../../services/settings.js'
 import { useIsMobile } from '../../app/viewport.js'
 import {
   sendMediaMessage,
@@ -36,6 +41,7 @@ import { IconButton } from '../base/IconButton.js'
 import { Tooltip } from '../base/Tooltip.js'
 import { ensureApiKey, openSettings } from '../settings/settingsDialogState.js'
 import { DragMask, useFileDrop } from './DragMask.js'
+import { DeepSeekProNotice } from './DeepSeekProNotice.js'
 import { showToast } from '../base/toastState.js'
 import {
   ACCEPT,
@@ -80,6 +86,7 @@ import {
   getDeepSeekModelProfile,
   isLocalChatTarget,
   isChatTarget,
+  requiresDeepSeekProSwitchNotice,
   type ChatTarget,
 } from '../../services/chat/targets.js'
 import { ContextUsageRing } from '../context/ContextUsageRing.js'
@@ -104,6 +111,7 @@ export const ChatInput = memo(function ChatInput({ sessionId }: { sessionId: str
 
 const Input = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
+  const [pendingDeepSeekProTarget, setPendingDeepSeekProTarget] = useState<ChatTarget | null>(null)
   const draft = useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
   const { text, attachments } = draft
   const imageAttachments = attachments.filter((attachment) => attachment.isImage)
@@ -113,6 +121,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     (state) => sessionId !== null && Object.hasOwn(state.streaming, sessionId)
   )
   const thinking = useSettings((state) => state.thinking)
+  const deepSeekProSwitchNoticeEnabled = useSettings(
+    (state) => state.deepSeekProSwitchNoticeEnabled
+  )
   const apiKeyConfigured = useSettings((state) => state.apiKeyConfigured)
   const contextRingShowsValue = useSettings((state) => state.contextRingShowsValue)
   const importingHistory = useChatStore((state) => state.importingHistory)
@@ -294,6 +305,22 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
     }
   }, [chatTarget, lmStudioConfig, sessionId, strataConfig, streaming])
 
+  const applyChatTarget = (target: ChatTarget) => {
+    if (!selectChatTarget(sessionId, target)) {
+      return
+    }
+    const historyHasImages = history.some(
+      (message) => message.role === 'user' && message.files.some((file) => file.isImage)
+    )
+    if (
+      historyHasImages &&
+      target.provider === 'deepseek' &&
+      !getChatTargetSupportsImages(target)
+    ) {
+      showToast({ key: 'chatModelHistoryImagesUnsupported' })
+    }
+  }
+
   const changeChatTarget = (value: string) => {
     if (value === 'lmStudio:configure' || value === 'strata:configure') {
       showToast({
@@ -351,18 +378,26 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         return
       }
     }
-    if (selectChatTarget(sessionId, choice.target)) {
-      const historyHasImages = history.some(
-        (message) => message.role === 'user' && message.files.some((file) => file.isImage)
-      )
-      if (
-        historyHasImages &&
-        choice.target.provider === 'deepseek' &&
-        !getChatTargetSupportsImages(choice.target)
-      ) {
-        showToast({ key: 'chatModelHistoryImagesUnsupported' })
-      }
+    if (
+      requiresDeepSeekProSwitchNotice(chatTarget, choice.target, deepSeekProSwitchNoticeEnabled) &&
+      pendingDeepSeekProTarget === null
+    ) {
+      setPendingDeepSeekProTarget(choice.target)
+      return
     }
+    applyChatTarget(choice.target)
+  }
+
+  const confirmDeepSeekProSwitch = (dontRemind: boolean) => {
+    const target = pendingDeepSeekProTarget
+    setPendingDeepSeekProTarget(null)
+    if (!target) {
+      return
+    }
+    if (dontRemind) {
+      setDeepSeekProSwitchNoticeEnabled(false)
+    }
+    applyChatTarget(target)
   }
 
   const acceptFiles = (files: File[]) => {
@@ -866,6 +901,12 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       </div>
       <MediaHarness />
       {dragging ? <DragMask /> : null}
+      {pendingDeepSeekProTarget ? (
+        <DeepSeekProNotice
+          onCancel={() => setPendingDeepSeekProTarget(null)}
+          onConfirm={confirmDeepSeekProSwitch}
+        />
+      ) : null}
     </div>
   )
 }

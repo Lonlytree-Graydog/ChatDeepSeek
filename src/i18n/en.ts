@@ -244,6 +244,20 @@ export const en = {
     'The selected model does not currently support web search or link reading',
   chatModelHistoryImagesUnsupported:
     'Earlier images in this conversation will not be understood by the selected DeepSeek model',
+  deepSeekProNoticeTitle: 'Switch to DeepSeek V4 Pro?',
+  deepSeekProNoticeDescription:
+    'V4 Pro is suited to more complex work, but its cost and available features differ from Flash.',
+  deepSeekProNoticeCostTitle: 'Higher cost',
+  deepSeekProNoticeCostDescription:
+    'V4 Pro input and output prices are higher than Flash. Actual charges follow DeepSeek’s current pricing and your usage.',
+  deepSeekProNoticeLimitationsTitle: 'Current limitations',
+  deepSeekProNoticeSuppress: 'Don’t remind me again',
+  deepSeekProNoticeSuppressDescription:
+    'Future switches will apply directly. You can turn reminders back on under Shared chat behavior.',
+  deepSeekProNoticeConfirm: 'Switch to V4 Pro',
+  settingsDeepSeekProSwitchNotice: 'Warn before switching to V4 Pro',
+  settingsDeepSeekProSwitchNoticeDescription:
+    'Show V4 Pro pricing guidance and current capability limitations',
   settingsDeepSeekBalance: 'Account balance',
   settingsDeepSeekBalanceLoading: 'Checking balance...',
   settingsDeepSeekBalanceRefresh: 'Refresh balance',
@@ -382,7 +396,7 @@ export const en = {
   settingsChatTabMediaEmpty: 'Not configured',
   settingsConversationBehaviorTitle: 'Shared chat behavior',
   settingsConversationBehaviorDescription:
-    'Control AI greetings, the global prompt, model-generated reply titles, and location context used by DeepSeek, LM Studio, and Strata.',
+    'Control AI greetings, the global prompt, model-generated reply titles, location context, and the warning shown before switching to V4 Pro.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',

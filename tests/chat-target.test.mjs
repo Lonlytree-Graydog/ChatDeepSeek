@@ -6,6 +6,7 @@ import {
   encodeChatTarget,
   getChatTargetSupportsImages,
   getUnsupportedDeepSeekModelCapabilities,
+  requiresDeepSeekProSwitchNotice,
 } from '../src/services/chat/targets.ts'
 
 test('exposes both DeepSeek models with their image-input capabilities', () => {
@@ -82,4 +83,20 @@ test('falls back to DeepSeek only when the remembered target is absent or invali
 test('round-trips the remembered DeepSeek V4 Pro selection', () => {
   const target = { provider: 'deepseek', model: 'deepseek-v4-pro' }
   assert.deepEqual(decodeStoredChatTarget(encodeChatTarget(target)), target)
+})
+
+test('shows the DeepSeek V4 Pro notice only when entering Pro with reminders enabled', () => {
+  const flash = { provider: 'deepseek', model: 'deepseek-flash' }
+  const pro = { provider: 'deepseek', model: 'deepseek-v4-pro' }
+  const local = {
+    provider: 'lmStudio',
+    model: 'local-model',
+    contextWindow: 8192,
+    supportsImages: false,
+  }
+  assert.equal(requiresDeepSeekProSwitchNotice(flash, pro, true), true)
+  assert.equal(requiresDeepSeekProSwitchNotice(local, pro, true), true)
+  assert.equal(requiresDeepSeekProSwitchNotice(pro, pro, true), false)
+  assert.equal(requiresDeepSeekProSwitchNotice(pro, flash, true), false)
+  assert.equal(requiresDeepSeekProSwitchNotice(flash, pro, false), false)
 })
