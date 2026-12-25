@@ -73,14 +73,15 @@ Git tag v<version>
 
 1. 确认 `main` 与目标 remote 已同步，CI 全绿。
 2. 检查 `## Unreleased`，删除内部重构细节，保留用户可理解的结果。
-3. 运行 `pnpm version:bump patch|minor|major`。
-4. 运行 `pnpm verify && pnpm build`。
-5. 运行 `pnpm desktop:pack`；正式安装器候选再运行 `pnpm desktop:installer`。
-6. 检查 EXE 名称、图标、版本、数据目录升级、启动和退出。
-7. 审查 diff 后提交 `chore(release): prepare vX.Y.Z`。
-8. 合入 `main`，在最终发布提交上创建 annotated tag。
-9. 推送 `main` 和标签；将安装器及校验和发布到 GitHub Release，校验和也可写入发布说明。
-10. 若发布后发现缺陷，不移动标签；修复后发布新的 patch。
+3. 在运行任何打包或安装器命令前，明确询问用户是否更新版本号以及采用 `patch`、`minor` 还是 `major`；用户已明确版本决定时直接按决定执行，不得默认沿用旧版本。
+4. 运行 `pnpm version:bump patch|minor|major`。
+5. 运行 `pnpm verify && pnpm build`。
+6. 运行 `pnpm desktop:pack`；正式安装器候选再运行 `pnpm desktop:installer`。
+7. 检查 EXE 名称、图标、版本、数据目录升级、启动和退出。
+8. 审查 diff 后提交 `chore(release): prepare vX.Y.Z`。
+9. 合入 `main`，在最终发布提交上创建 annotated tag。
+10. 推送 `main` 和标签；将安装器及校验和发布到 GitHub Release，校验和也可写入发布说明。
+11. 若发布后发现缺陷，不移动标签；修复后发布新的 patch。
 
 ```sh
 git tag -a vX.Y.Z -m "ChatDeepSeek vX.Y.Z"

@@ -104,6 +104,8 @@ pnpm build
 - 桌面发布候选：运行 `pnpm desktop:pack`，必要时运行 `pnpm desktop:installer`。
 - 数据格式：用旧版本数据或现有导出归档做导入/升级验证。
 
+执行 `pnpm desktop*`、`electron-builder` 或生成安装包前，必须询问用户是否更新版本号及采用 `patch`、`minor` 还是 `major`。用户已在当前请求中给出明确版本决定时可以直接执行；不得默认沿用旧版本覆盖有代码变化的安装包。Windows 打包、证书错误处理和本机覆盖安装流程见项目技能 `.agents/skills/windows-desktop-packaging/SKILL.md`。
+
 Pull Request 必须填写变更摘要、验证证据、风险和数据迁移影响。PR 标题也使用 Conventional Commits 格式，便于生成清晰历史。
 
 ## 版本与发布

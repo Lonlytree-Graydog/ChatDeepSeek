@@ -24,7 +24,8 @@
 2. 从最新 `main` 创建描述性分支：`feat/`、`fix/`、`refactor/`、`docs/`、`test/`、`build/`、`ci/` 或 `chore/`。
 3. 保持改动聚焦；用户已有未提交文件若与任务重叠，先理解并在其基础上增量修改。
 4. 为用户可见变化补充 Changelog；只在版本发布任务中修改 `package.json` 版本。
-5. 运行 `pnpm verify`。涉及构建、Electron、持久化或 UI 时，再运行对应验证：
+5. 每次执行桌面打包或生成安装包前，必须询问用户是否更新版本号以及采用 `patch`、`minor` 还是 `major`。用户已在当前请求中明确版本决定时无需重复询问；不得默认沿用旧版本静默覆盖安装包。
+6. 运行 `pnpm verify`。涉及构建、Electron、持久化或 UI 时，再运行对应验证：
 
 ```sh
 pnpm build
@@ -32,7 +33,7 @@ pnpm desktop
 pnpm desktop:pack
 ```
 
-6. 审查 `git diff`，只暂存本次相关文件，并使用 Conventional Commits 提交。
+7. 审查 `git diff`，只暂存本次相关文件，并使用 Conventional Commits 提交。
 
 ## 完成标准
 

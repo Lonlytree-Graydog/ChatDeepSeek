@@ -1,0 +1,3 @@
+interface:
+  display_name: 'Windows Desktop Packaging'
+  short_description: 'Package, version, and install Windows desktop builds safely'
