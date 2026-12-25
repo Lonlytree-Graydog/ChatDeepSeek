@@ -1,5 +1,6 @@
 .toast {
-  position: fixed;
+  /* App 的 main 是右侧工作区，提示会随侧栏和分屏区域变化保持居中。 */
+  position: absolute;
   top: calc(40px + env(safe-area-inset-top));
   right: 0;
   left: 0;

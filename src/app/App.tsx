@@ -249,6 +249,7 @@ export const App = () => {
               <Welcome />
             )}
           </div>
+          <Toast />
         </main>
         {filePreviewOpen && !searchOpen ? (
           <FilePreviewPane onResize={(width) => setPreviewWidth(clampPreviewWidth(width))} />
@@ -260,7 +261,6 @@ export const App = () => {
       <SettingsDialog />
       <MediaLibrary />
       <SessionSearch />
-      <Toast />
     </>
   )
 }
