@@ -51,7 +51,11 @@ export const DeepSeekProNotice = ({
           <strong>{t('deepSeekProNoticeLimitationsTitle')}</strong>
           <ul>
             {limitations.map((capability) => (
-              <li key={capability}>{t(deepSeekCapabilityMessageKeys[capability])}</li>
+              <li key={capability}>
+                {t('deepSeekProNoticeUnsupportedItem', {
+                  feature: t(deepSeekCapabilityMessageKeys[capability]),
+                })}
+              </li>
             ))}
           </ul>
         </section>

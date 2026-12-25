@@ -251,6 +251,7 @@ export const en = {
   deepSeekProNoticeCostDescription:
     'V4 Pro input and output prices are higher than Flash. Actual charges follow DeepSeek’s current pricing and your usage.',
   deepSeekProNoticeLimitationsTitle: 'Current limitations',
+  deepSeekProNoticeUnsupportedItem: 'Does not support {feature}',
   deepSeekProNoticeSuppress: 'Don’t remind me again',
   deepSeekProNoticeSuppressDescription:
     'Future switches will apply directly. You can turn reminders back on under Shared chat behavior.',

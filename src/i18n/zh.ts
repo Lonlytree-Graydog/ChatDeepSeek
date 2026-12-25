@@ -233,6 +233,7 @@ export const zh = {
   deepSeekProNoticeCostDescription:
     'V4 Pro 的输入和输出单价均高于 Flash，实际费用按 DeepSeek 当前计费规则和用量计算。',
   deepSeekProNoticeLimitationsTitle: '当前限制',
+  deepSeekProNoticeUnsupportedItem: '不支持{feature}',
   deepSeekProNoticeSuppress: '不再提醒',
   deepSeekProNoticeSuppressDescription: '以后切换时直接生效，可在“通用对话行为”中重新开启。',
   deepSeekProNoticeConfirm: '切换到 V4 Pro',
