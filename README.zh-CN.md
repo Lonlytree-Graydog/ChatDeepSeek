@@ -12,6 +12,17 @@ ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows �
 
 项目最初基于 [DeepSeek 官方聊天示例](https://deepseek-ai.github.io/chat-demo/)扩展，目前已经维护独立的桌面产品代码与发布历史。
 
+## 当前版本：v0.9.13
+
+[ChatDeepSeek v0.9.13](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v0.9.13) 新增：
+
+- 按会话切换 DeepSeek Flash 与 DeepSeek V4 Pro；切换前显示费用和当前能力限制，可选择不再提醒，并可在 DeepSeek 文本对话设置中重新开启。
+- V4 Pro 请求按模型能力表过滤：不支持时不会发送图片、服务端工具、内联标题或 `latest_reminder` 上下文快照，普通对话不再被服务端拒绝。
+- DeepSeek 账户余额面板，显示可用状态、赠金、充值余额、更新时间、旧数据提示，并支持手动刷新。
+- 顶部临时提示会随侧栏、搜索面板和分屏预览改变后的右侧聊天区域重新居中。
+
+下载文件名和 SHA-256 见[中文版 v0.9.13 发布说明](docs/releases/v0.9.13.md)。
+
 ## 快速开始
 
 无需从源码构建时，请打开 [GitHub 最新版本](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/latest)，下载 Windows 安装器。
@@ -38,7 +49,7 @@ pnpm start
 
 ## Windows 桌面版
 
-预构建的 Windows x64 安装器可从 [GitHub Releases](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases) 下载。当前版本提供安装器，并在发布说明中列出 SHA-256。
+预构建的 Windows x64 安装器和便携版可从 [GitHub Releases](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases) 下载。当前版本同时提供两个文件，并在发布说明中列出 SHA-256。当前本地构建未配置 Authenticode 代码签名，Windows 可能显示“未知发布者”提示。
 
 从源码启动桌面版：
 
@@ -72,7 +83,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 ### 对话与上下文
 
 - 多会话、自动标题、重命名、置顶、多选删除、消息分支、编辑和重新生成；侧边栏可收起，`Ctrl K` 可搜索标题、正文和附件名。
-- 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。
+- 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。DeepSeek Flash 开启完整联网工具；V4 Pro 请求会根据能力表过滤，并禁用当前不支持的入口。
 - LM Studio 可配置多个本地模型，并分别设置上下文窗口和图片能力；对话输入框可直接在 DeepSeek 和各本地模型之间切换，当前选择会保存在本地，新建对话继续使用同一选择，应用重启后也会恢复。LM Studio 设置标题旁的圆点会指示配置的服务是否可访问。LM Studio 支持普通文本，并可为视觉模型启用 PNG/JPEG 图片输入；不接收通用文档、DeepSeek 思考信息、附件 ID 或服务端搜索工具，也不会在请求失败后自动替接。
 - Strata 是独立的本地文本引擎，默认连接 `http://127.0.0.1:8080/v1`。读取模型时会带入 Strata 公布的上下文窗口和图片输入模态，模型仍可手动调整；服务启用认证时可保存可选 API Key，密钥只由本地后端持有且不会返回界面。Strata 连接、模型配置和会话选择与 LM Studio 分开保存，也不会接收 DeepSeek 工具、附件 ID 或服务端搜索数据。
 - 可选 10–20 字分时 AI 问候语，跟随新对话当前选择的供应商，由 DeepSeek flash 或所选 LM Studio / Strata 本地模型生成；另提供全局文本提示词、模型生成回复标题和文档解析模式，均可按需启用并提示额外用量。
@@ -153,7 +164,7 @@ DeepSeek、语音兼容云端 API、媒体厂商和 Strata 的可选 API Key 只
 
 [rspack.config.ts](rspack.config.ts) 默认使用同源 `/api` 前缀，并在开发时代理到 `http://127.0.0.1:3000`。
 
-DeepSeek 对话默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；LM Studio 与 Strata 对话都使用本机服务的 OpenAI 兼容 `/v1/chat/completions` 流和可选图片内容，不接收 DeepSeek 工具、附件 ID 或思考签名。语音识别按所选方案调用 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。DeepSeek 请求使用搜索、链接阅读、标题和 `latest_reminder` 等扩展，接入服务需支持相应能力；DeepSeek 附件格式由服务端校验，本地引擎图片首期只允许 PNG/JPEG。
+DeepSeek 对话默认使用 `deepseek-flash`，通过 Anthropic 兼容的 Messages / Files API 通信；LM Studio 与 Strata 对话都使用本机服务的 OpenAI 兼容 `/v1/chat/completions` 流和可选图片内容，不接收 DeepSeek 工具、附件 ID 或思考签名。语音识别按所选方案调用 DeepSeek、兼容 API 或本机 CapsWriter，朗读使用 DeepSeek TTS。DeepSeek 的图片、搜索、链接阅读、标题和 `latest_reminder` 等请求扩展，只会在当前模型能力允许时发送。DeepSeek 附件格式由服务端校验，本地引擎图片首期只允许 PNG/JPEG。
 
 ```text
 src/
