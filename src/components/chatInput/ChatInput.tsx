@@ -75,8 +75,8 @@ import {
 } from '../../services/chat/systemPrompt.js'
 import {
   DEEPSEEK_CHAT_MODELS,
-  DEFAULT_DEEPSEEK_TARGET,
   getChatTargetSupportsImages,
+  DEFAULT_DEEPSEEK_TARGET,
   getDeepSeekModelProfile,
   isLocalChatTarget,
   isChatTarget,
@@ -164,13 +164,11 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const targetSupportsImages = getChatTargetSupportsImages(chatTarget)
   const targetSupportsServerTools =
     chatTarget.provider === 'deepseek' &&
-    Boolean(getDeepSeekModelProfile(chatTarget.model)?.supportsServerTools)
+    Boolean(getDeepSeekModelProfile(chatTarget.model)?.capabilities.serverTools)
   const modelChoices: { value: string; label: string; target: ChatTarget }[] = [
     ...DEEPSEEK_CHAT_MODELS.map((profile) => ({
       value: `deepseek:${profile.model}`,
-      label: t(
-        profile.model === 'deepseek-flash' ? 'chatModelDeepSeekFlash' : 'chatModelDeepSeekPro'
-      ),
+      label: t(profile.labelKey),
       target: {
         provider: 'deepseek' as const,
         model: profile.model,
@@ -330,7 +328,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       showToast({
         key:
           choice.target.provider === 'deepseek'
-            ? 'chatModelDeepSeekProImagesUnsupported'
+            ? 'chatModelImagesUnsupported'
             : choice.target.provider === 'strata'
               ? 'strataImagesUnsupported'
               : 'lmStudioImagesUnsupported',
@@ -362,7 +360,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         choice.target.provider === 'deepseek' &&
         !getChatTargetSupportsImages(choice.target)
       ) {
-        showToast({ key: 'chatModelDeepSeekProHistoryImages' })
+        showToast({ key: 'chatModelHistoryImagesUnsupported' })
       }
     }
   }
@@ -387,7 +385,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       !targetSupportsImages &&
       files.some((file) => isImage(resolveMimeType(file)))
     ) {
-      showToast({ key: 'chatModelDeepSeekProImagesUnsupported', type: 'error' })
+      showToast({ key: 'chatModelImagesUnsupported', type: 'error' })
       return
     }
     if (files.length === 0 || useChatStore.getState().importingHistory) {
@@ -719,7 +717,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                     content={t(
                       targetSupportsServerTools
                         ? 'deactivatedSearchTooltip'
-                        : 'chatModelDeepSeekProServerToolsUnsupported'
+                        : 'chatModelServerToolsUnsupported'
                     )}
                   >
                     <button

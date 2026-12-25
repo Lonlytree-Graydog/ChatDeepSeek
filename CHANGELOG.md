@@ -5,7 +5,7 @@
 - DeepSeek conversations can now switch between Flash and V4 Pro. Flash remains the default and supports images; V4 Pro is available for more complex work, with its higher cost and missing image-input support explained in the app and images blocked consistently.
 - DeepSeek settings now show the current account balance, available status, granted and topped-up balances, and a manual refresh action. Balance data stays in memory and the API Key remains in the local backend.
 - Transient notifications now stay centered over the active chat and model workspace when the sidebar, search panel, or a split preview changes the available width.
-- Fixed ordinary DeepSeek V4 Pro messages being rejected by Flash-only server tools, inline titles, and `latest_reminder` context snapshots. Pro requests now omit those fields, and the composer explains why search is unavailable for that model.
+- Fixed ordinary DeepSeek V4 Pro messages being rejected by Flash-only server tools, inline titles, and `latest_reminder` context snapshots. Pro requests now omit those fields, the composer explains why search is unavailable for that model, and Help derives its limitation list from the same model-capability configuration.
 
 ## 0.9.12 - 2026-12-21
 

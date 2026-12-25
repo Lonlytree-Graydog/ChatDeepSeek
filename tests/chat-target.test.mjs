@@ -5,24 +5,37 @@ import {
   decodeStoredChatTarget,
   encodeChatTarget,
   getChatTargetSupportsImages,
+  getUnsupportedDeepSeekModelCapabilities,
 } from '../src/services/chat/targets.ts'
 
 test('exposes both DeepSeek models with their image-input capabilities', () => {
   assert.deepEqual(DEEPSEEK_CHAT_MODELS, [
     {
       model: 'deepseek-flash',
-      supportsImages: true,
-      supportsServerTools: true,
-      supportsInlineTitle: true,
-      supportsLatestReminder: true,
+      labelKey: 'chatModelDeepSeekFlash',
+      capabilities: {
+        images: true,
+        serverTools: true,
+        inlineTitle: true,
+        latestReminder: true,
+      },
     },
     {
       model: 'deepseek-v4-pro',
-      supportsImages: false,
-      supportsServerTools: false,
-      supportsInlineTitle: false,
-      supportsLatestReminder: false,
+      labelKey: 'chatModelDeepSeekPro',
+      capabilities: {
+        images: false,
+        serverTools: false,
+        inlineTitle: false,
+        latestReminder: false,
+      },
     },
+  ])
+  assert.deepEqual(getUnsupportedDeepSeekModelCapabilities(DEEPSEEK_CHAT_MODELS[1]), [
+    'images',
+    'serverTools',
+    'inlineTitle',
+    'latestReminder',
   ])
   assert.equal(getChatTargetSupportsImages({ provider: 'deepseek', model: 'deepseek-flash' }), true)
   assert.equal(

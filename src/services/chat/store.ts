@@ -1932,7 +1932,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
   }
   const modelProfile = getDeepSeekModelProfile(target.model)
   const controller = new AbortController()
-  if (modelProfile?.supportsInlineTitle && !getSession(sessionId)?.title) {
+  if (modelProfile?.capabilities.inlineTitle && !getSession(sessionId)?.title) {
     titleRequests.add(controller)
   }
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
@@ -1957,7 +1957,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const prepared = await prepareFiles(sessionId, request, controller.signal)
         preparing = false
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
-        const latestReminder = modelProfile?.supportsLatestReminder
+        const latestReminder = modelProfile?.capabilities.latestReminder
           ? prepared.prefix
             ? prepared.prefix.latestReminder
             : createLatestReminder(useSettings.getState())
@@ -2035,7 +2035,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           initial.thinking ?? false,
           latestReminder,
           compaction,
-          Boolean(modelProfile?.supportsLatestReminder)
+          Boolean(modelProfile?.capabilities.latestReminder)
         )
         const events = streamMessage(
           {

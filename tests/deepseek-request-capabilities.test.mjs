@@ -43,3 +43,29 @@ test('omits Flash-only server tools and inline titles from every V4 Pro request'
     {}
   )
 })
+
+test('restores request extensions when a model profile enables their capabilities', () => {
+  assert.ok(pro)
+  const updatedPro = {
+    ...pro,
+    capabilities: {
+      ...pro.capabilities,
+      serverTools: true,
+      inlineTitle: true,
+    },
+  }
+  assert.deepEqual(
+    getDeepSeekRequestOptions({
+      profile: updatedPro,
+      search: true,
+      includeTitle: true,
+    }),
+    {
+      tools: [
+        { type: 'deepseek_read_url', name: 'deepseek_read_url' },
+        { type: 'deepseek_web_search', name: 'deepseek_web_search' },
+      ],
+      title: { enabled: true },
+    }
+  )
+})

@@ -12,8 +12,7 @@ const serverTools = (search: boolean): DeepSeekServerTool[] => {
 }
 
 /**
- * 只返回当前 DeepSeek 模型实际支持的扩展字段。V4 Pro 当前不接受服务端工具和内联标题，
- * 因此普通对话、搜索状态或未命名会话都不能把 Flash 的字段带入它的请求体。
+ * 只返回模型能力表允许的扩展字段，避免搜索状态、历史配置或未命名会话把不支持的字段带入请求体。
  */
 export const getDeepSeekRequestOptions = ({
   profile,
@@ -25,10 +24,10 @@ export const getDeepSeekRequestOptions = ({
   includeTitle: boolean
 }): Pick<CreateMessageRequest, 'tools' | 'title'> => {
   const options: Pick<CreateMessageRequest, 'tools' | 'title'> = {}
-  if (profile?.supportsServerTools) {
+  if (profile?.capabilities.serverTools) {
     options.tools = serverTools(search)
   }
-  if (includeTitle && profile?.supportsInlineTitle) {
+  if (includeTitle && profile?.capabilities.inlineTitle) {
     options.title = { enabled: true }
   }
   return options

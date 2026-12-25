@@ -5,12 +5,16 @@ export type DeepSeekChatTarget = {
   model: ChatModel
 }
 
+export type DeepSeekModelCapability = 'images' | 'serverTools' | 'inlineTitle' | 'latestReminder'
+
+export type DeepSeekModelCapabilities = Readonly<Record<DeepSeekModelCapability, boolean>>
+
+export type DeepSeekModelLabelKey = 'chatModelDeepSeekFlash' | 'chatModelDeepSeekPro'
+
 export type DeepSeekModelProfile = {
   model: ChatModel
-  supportsImages: boolean
-  supportsServerTools: boolean
-  supportsInlineTitle: boolean
-  supportsLatestReminder: boolean
+  labelKey: DeepSeekModelLabelKey
+  capabilities: DeepSeekModelCapabilities
 }
 
 export type LmStudioChatTarget = {
@@ -39,30 +43,60 @@ export const DEFAULT_DEEPSEEK_TARGET: DeepSeekChatTarget = {
   model: 'deepseek-flash',
 }
 
-/** DeepSeek 文本模型的稳定 API ID 与输入能力；默认顺序也是模型菜单的展示顺序。 */
+const DEEPSEEK_FULL_CAPABILITIES: DeepSeekModelCapabilities = {
+  images: true,
+  serverTools: true,
+  inlineTitle: true,
+  latestReminder: true,
+}
+
+/**
+ * DeepSeek 模型扩展能力的唯一配置点。
+ *
+ * 请求字段、图片上传、搜索按钮和历史提醒过滤都读取这些开关。官方以后为 V4 Pro 开放某项能力时，
+ * 只需把对应值改为 true，并更新交互验证；不需要修改请求构造或界面分支。
+ * 维护说明见 docs/deepseek-model-capabilities.md。
+ */
+const DEEPSEEK_V4_PRO_CAPABILITIES: DeepSeekModelCapabilities = {
+  ...DEEPSEEK_FULL_CAPABILITIES,
+  images: false,
+  serverTools: false,
+  inlineTitle: false,
+  latestReminder: false,
+}
+
+/** 稳定 API ID、能力表和模型菜单顺序。新增 DeepSeek 模型时在这里追加一项。 */
 export const DEEPSEEK_CHAT_MODELS = [
   {
     model: 'deepseek-flash',
-    supportsImages: true,
-    supportsServerTools: true,
-    supportsInlineTitle: true,
-    supportsLatestReminder: true,
+    labelKey: 'chatModelDeepSeekFlash',
+    capabilities: DEEPSEEK_FULL_CAPABILITIES,
   },
   {
     model: 'deepseek-v4-pro',
-    supportsImages: false,
-    supportsServerTools: false,
-    supportsInlineTitle: false,
-    supportsLatestReminder: false,
+    labelKey: 'chatModelDeepSeekPro',
+    capabilities: DEEPSEEK_V4_PRO_CAPABILITIES,
   },
 ] as const satisfies readonly DeepSeekModelProfile[]
 
 export const getDeepSeekModelProfile = (model: string): DeepSeekModelProfile | undefined =>
   DEEPSEEK_CHAT_MODELS.find((profile) => profile.model === model)
 
+const DEEPSEEK_MODEL_CAPABILITIES: readonly DeepSeekModelCapability[] = [
+  'images',
+  'serverTools',
+  'inlineTitle',
+  'latestReminder',
+]
+
+export const getUnsupportedDeepSeekModelCapabilities = (
+  profile: DeepSeekModelProfile
+): DeepSeekModelCapability[] =>
+  DEEPSEEK_MODEL_CAPABILITIES.filter((capability) => !profile.capabilities[capability])
+
 export const getChatTargetSupportsImages = (target: ChatTarget) =>
   target.provider === 'deepseek'
-    ? Boolean(getDeepSeekModelProfile(target.model)?.supportsImages)
+    ? Boolean(getDeepSeekModelProfile(target.model)?.capabilities.images)
     : Boolean(target.supportsImages)
 
 export const isChatTarget = (value: unknown): value is ChatTarget => {
