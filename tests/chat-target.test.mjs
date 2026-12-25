@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { decodeStoredChatTarget, encodeChatTarget } from '../src/services/chat/targets.ts'
+import {
+  DEEPSEEK_CHAT_MODELS,
+  decodeStoredChatTarget,
+  encodeChatTarget,
+  getChatTargetSupportsImages,
+} from '../src/services/chat/targets.ts'
+
+test('exposes both DeepSeek models with their image-input capabilities', () => {
+  assert.deepEqual(DEEPSEEK_CHAT_MODELS, [
+    { model: 'deepseek-flash', supportsImages: true },
+    { model: 'deepseek-v4-pro', supportsImages: false },
+  ])
+  assert.equal(getChatTargetSupportsImages({ provider: 'deepseek', model: 'deepseek-flash' }), true)
+  assert.equal(
+    getChatTargetSupportsImages({ provider: 'deepseek', model: 'deepseek-v4-pro' }),
+    false
+  )
+})
 
 test('round-trips the remembered LM Studio model selection', () => {
   const target = {
@@ -35,4 +52,9 @@ test('falls back to DeepSeek only when the remembered target is absent or invali
     provider: 'deepseek',
     model: 'deepseek-flash',
   })
+})
+
+test('round-trips the remembered DeepSeek V4 Pro selection', () => {
+  const target = { provider: 'deepseek', model: 'deepseek-v4-pro' }
+  assert.deepEqual(decodeStoredChatTarget(encodeChatTarget(target)), target)
 })

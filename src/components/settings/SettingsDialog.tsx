@@ -57,6 +57,7 @@ import { Select } from '../base/Select.js'
 import { Switch } from '../base/Switch.js'
 import { showToast } from '../base/toastState.js'
 import { ApiKeyConfirm, ApiKeyField, useApiKeyEditor } from './ApiKeyField.js'
+import { DeepSeekBalancePanel } from './DeepSeekBalancePanel.js'
 import { MediaProviderSettings } from './MediaProviderSettings.js'
 import { LmStudioSettings } from './LmStudioSettings.js'
 import { StrataSettings } from './StrataSettings.js'
@@ -385,6 +386,11 @@ const ChatSettingsWorkspace = ({
           <SettingsCollapsibleRegion id="settings-deepseek-content" expanded={openGroups.deepseek}>
             <ApiKeyField editor={apiKeyEditor} />
             {isMobile ? <ApiKeyConfirm editor={apiKeyEditor} /> : null}
+            <DeepSeekBalancePanel
+              configured={apiKeyConfigured}
+              expanded={openGroups.deepseek}
+              keyRevision={apiKeyEditor.revision}
+            />
             <DocumentParseModeSetting />
           </SettingsCollapsibleRegion>
         </section>

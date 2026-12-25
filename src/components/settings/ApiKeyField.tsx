@@ -15,7 +15,11 @@ export const useApiKeyEditor = () => {
   const [editing, setEditing] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-  const form = useApiKeyForm(() => setEditing(false))
+  const [revision, setRevision] = useState(0)
+  const form = useApiKeyForm(() => {
+    setEditing(false)
+    setRevision((current) => current + 1)
+  })
   const { reset } = form
 
   const remove = async () => {
@@ -28,6 +32,7 @@ export const useApiKeyEditor = () => {
       setApiKeyConfigured(await deleteApiKey())
       reset()
       setEditing(false)
+      setRevision((current) => current + 1)
     } catch {
       setDeleteError(t('apiKeyDeleteFailed'))
     } finally {
@@ -44,6 +49,7 @@ export const useApiKeyEditor = () => {
     remove,
     form,
     showInput: !configured || editing,
+    revision,
   }
 }
 

@@ -5,6 +5,11 @@ export type DeepSeekChatTarget = {
   model: ChatModel
 }
 
+export type DeepSeekModelProfile = {
+  model: ChatModel
+  supportsImages: boolean
+}
+
 export type LmStudioChatTarget = {
   provider: 'lmStudio'
   model: string
@@ -31,13 +36,27 @@ export const DEFAULT_DEEPSEEK_TARGET: DeepSeekChatTarget = {
   model: 'deepseek-flash',
 }
 
+/** DeepSeek 文本模型的稳定 API ID 与输入能力；默认顺序也是模型菜单的展示顺序。 */
+export const DEEPSEEK_CHAT_MODELS = [
+  { model: 'deepseek-flash', supportsImages: true },
+  { model: 'deepseek-v4-pro', supportsImages: false },
+] as const satisfies readonly DeepSeekModelProfile[]
+
+export const getDeepSeekModelProfile = (model: string): DeepSeekModelProfile | undefined =>
+  DEEPSEEK_CHAT_MODELS.find((profile) => profile.model === model)
+
+export const getChatTargetSupportsImages = (target: ChatTarget) =>
+  target.provider === 'deepseek'
+    ? Boolean(getDeepSeekModelProfile(target.model)?.supportsImages)
+    : Boolean(target.supportsImages)
+
 export const isChatTarget = (value: unknown): value is ChatTarget => {
   if (!value || typeof value !== 'object') {
     return false
   }
   const target = value as Partial<ChatTarget>
   if (target.provider === 'deepseek') {
-    return target.model === 'deepseek-flash' || target.model === 'deepseek-v4-pro'
+    return typeof target.model === 'string' && Boolean(getDeepSeekModelProfile(target.model))
   }
   const local = target as Partial<LocalChatTarget>
   return (

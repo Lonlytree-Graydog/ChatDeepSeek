@@ -233,9 +233,32 @@ export const en = {
   shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'DeepSeek text chat',
   settingsTextChatDescription:
-    'Connect the DeepSeek API and manage attachment parsing that is used only with DeepSeek. The API Key stays in the local backend.',
+    'Connect the DeepSeek API, switch between Flash and V4 Pro, and check the current account balance and attachment parsing settings. The API Key stays in the local backend.',
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
+  chatModelDeepSeekFlash: 'DeepSeek Flash',
+  chatModelDeepSeekPro: 'DeepSeek V4 Pro',
+  chatModelDeepSeekProImagesUnsupported:
+    'DeepSeek V4 Pro does not support images. Switch to Flash or remove the image.',
+  chatModelDeepSeekProHistoryImages:
+    'Earlier images in this conversation will not be understood by DeepSeek V4 Pro',
+  settingsDeepSeekBalance: 'Account balance',
+  settingsDeepSeekBalanceLoading: 'Checking balance...',
+  settingsDeepSeekBalanceRefresh: 'Refresh balance',
+  settingsDeepSeekBalanceRefreshing: 'Refreshing balance',
+  settingsDeepSeekBalanceUpdatedAt: 'Updated {time}',
+  settingsDeepSeekBalanceAvailable: 'This account can use the API',
+  settingsDeepSeekBalanceUnavailable:
+    'The current balance is not enough to call the API. Top up and try again.',
+  settingsDeepSeekBalanceGranted: 'Granted',
+  settingsDeepSeekBalanceToppedUp: 'Top-up',
+  settingsDeepSeekBalanceInvalidKey: 'The API Key is no longer valid. Update it and try again.',
+  settingsDeepSeekBalanceNetworkError: 'Unable to reach DeepSeek. Check the network and try again.',
+  settingsDeepSeekBalanceServiceUnavailable:
+    'The balance service is temporarily unavailable. Try again later.',
+  settingsDeepSeekBalanceLoadFailed: 'Unable to load the account balance',
+  settingsDeepSeekBalanceStale: 'Refresh failed. Showing the last result: {reason}',
+  settingsDeepSeekBalanceNoInfo: 'The balance response did not include an amount to display',
   lmStudioNotConfigured: 'Connect LM Studio in Settings first',
   lmStudioModelNotConfigured:
     'The selected local model is no longer configured. Choose another model.',
@@ -403,7 +426,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpTextModelsTitle: 'Choosing a text model',
   helpTextModelsBody:
-    'Configure DeepSeek, LM Studio, and Strata under Models & chat → Chat & model. The model menu below the composer decides which model handles the next message: DeepSeek requires an API Key, while LM Studio and Strata each use their own local service. Each conversation remembers its own selection, new conversations keep the last selection, and a failed request never switches providers automatically.',
+    'Configure DeepSeek, LM Studio, and Strata under Models & chat → Chat & model. The model menu below the composer decides which model handles the next message: DeepSeek switches between Flash and V4 Pro. Flash supports images; V4 Pro handles more complex work but does not support images and costs more. LM Studio and Strata use their own local services. Each conversation remembers its own selection, new conversations keep the last selection, a failed request never switches providers automatically, and the balance in Settings belongs to the current DeepSeek API Key.',
   helpLmStudioTitle: 'Local models with LM Studio and Strata',
   helpLmStudioBody:
     'The two engines have separate settings. LM Studio defaults to port 1234; Strata defaults to the OpenAI-compatible address http://127.0.0.1:8080/v1 and supports an optional API Key when its server requires authentication. Loading Strata models also fills in their context window and image-input modalities. Each model remains editable, and the composer lists every configured model. The dot beside a title shows actual reachability. Neither engine receives general documents, search tools, or DeepSeek attachment IDs; images stay with the selected local service.',

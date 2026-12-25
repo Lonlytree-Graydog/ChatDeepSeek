@@ -69,6 +69,7 @@ import {
   DEFAULT_DEEPSEEK_TARGET,
   decodeStoredChatTarget,
   encodeChatTarget,
+  getChatTargetSupportsImages,
   getReplyTarget,
   isLocalChatTarget,
   isChatTarget,
@@ -956,8 +957,8 @@ export const sendMessage = (targetSessionId: string | null) => {
   const target = existingSession ? getSessionTarget(existingSession) : get().newChatTarget
   if (
     !isChatTarget(target) ||
-    (isLocalChatTarget(target) &&
-      (!isConfiguredChatTarget(target) || (files.length > 0 && !target.supportsImages)))
+    (isLocalChatTarget(target) && !isConfiguredChatTarget(target)) ||
+    (files.some((file) => file.isImage) && !getChatTargetSupportsImages(target))
   ) {
     return false
   }

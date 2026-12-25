@@ -2385,6 +2385,231 @@
   }
 }
 
+.balancePanel {
+  margin: 4px 0 10px;
+  padding: 13px 14px 12px;
+  border: 1px solid var(--dsw-alias-border-l2-darkmode-thin);
+  border-radius: 14px;
+  background-color: var(--dsw-alias-bg-layer-3);
+}
+
+.balancePanelWarning {
+  border-color: color-mix(
+    in srgb,
+    var(--dsw-alias-state-warning-primary, #c88a2e) 32%,
+    var(--dsw-alias-border-l2-darkmode-thin)
+  );
+  background-color: color-mix(
+    in srgb,
+    var(--dsw-alias-state-warning-primary, #c88a2e) 7%,
+    var(--dsw-alias-bg-layer-3)
+  );
+}
+
+.balanceHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.balanceHeading {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  color: var(--dsw-alias-label-secondary);
+  font-size: 12px;
+  line-height: 18px;
+  font-weight: 500;
+}
+
+.balanceUpdated {
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 17px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.balanceRefresh {
+  flex-shrink: 0;
+  color: var(--dsw-alias-label-tertiary);
+}
+
+.balanceRefreshSpinning svg {
+  animation: balance-refresh-spin 0.8s linear infinite;
+}
+
+.balanceBody {
+  display: flex;
+  min-height: 52px;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.balanceStatus,
+.balanceError {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 12px;
+  line-height: 18px;
+
+  svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+}
+
+.balanceStatus > svg {
+  color: var(--dsw-alias-brand-primary);
+}
+
+.balanceStatusWarning,
+.balanceStatusWarning > svg {
+  color: var(--dsw-alias-state-warning-primary, #c88a2e);
+}
+
+.balanceAmounts {
+  display: grid;
+  gap: 12px;
+}
+
+.balanceAmountRow {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px 20px;
+  min-width: 0;
+
+  & + & {
+    padding-top: 12px;
+    box-shadow: inset 0 1px 0 var(--dsw-alias-border-l2-darkmode-thin);
+  }
+}
+
+.balanceAmount {
+  min-width: 0;
+  color: var(--dsw-alias-label-primary);
+  font-size: 26px;
+  line-height: 32px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.balanceBreakdown {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(2, minmax(72px, auto));
+  gap: 14px;
+  margin: 0;
+
+  > div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 1px;
+  }
+
+  dt {
+    color: var(--dsw-alias-label-tertiary);
+    font-size: 11px;
+    line-height: 16px;
+  }
+
+  dd {
+    margin: 0;
+    color: var(--dsw-alias-label-secondary);
+    font-size: 12px;
+    line-height: 18px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}
+
+.balanceLoading {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 7px;
+  color: var(--dsw-alias-label-tertiary);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+.balanceLoadingAmount,
+.balanceLoadingDetail {
+  display: block;
+  border-radius: 6px;
+  background-color: var(--dsw-alias-border-l2-darkmode-thin);
+  animation: balance-loading-pulse 1.4s ease-in-out infinite;
+}
+
+.balanceLoadingAmount {
+  width: 118px;
+  height: 26px;
+}
+
+.balanceLoadingDetail {
+  width: 176px;
+  height: 10px;
+  animation-delay: 120ms;
+}
+
+.balanceError {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+.balanceInlineError {
+  color: var(--dsw-alias-state-error-primary);
+  font-size: 11px;
+  line-height: 17px;
+}
+
+@keyframes balance-refresh-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes balance-loading-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+@media (max-width: 767px) {
+  .balancePanel {
+    padding: 12px;
+  }
+
+  .balanceAmountRow {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .balanceAmount {
+    font-size: 24px;
+    line-height: 30px;
+  }
+
+  .balanceBreakdown {
+    width: 100%;
+
+    > div {
+      align-items: flex-start;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .greetingRefreshSpinning svg {
     animation: none;
@@ -2396,6 +2621,12 @@
 
   .settingsCollapsibleRegion {
     transition: none;
+  }
+
+  .balanceRefreshSpinning svg,
+  .balanceLoadingAmount,
+  .balanceLoadingDetail {
+    animation: none;
   }
 }
 

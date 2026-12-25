@@ -40,6 +40,8 @@ import { showToast } from '../base/toastState.js'
 import {
   ACCEPT,
   LM_STUDIO_IMAGE_ACCEPT,
+  isImage,
+  resolveMimeType,
   useUploads,
   validateLocalChatImages,
 } from '../../services/attachments.js'
@@ -72,7 +74,9 @@ import {
   composeLocalChatSystemPrompt,
 } from '../../services/chat/systemPrompt.js'
 import {
+  DEEPSEEK_CHAT_MODELS,
   DEFAULT_DEEPSEEK_TARGET,
+  getChatTargetSupportsImages,
   isLocalChatTarget,
   isChatTarget,
   type ChatTarget,
@@ -101,6 +105,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
   const t = useTranslate()
   const draft = useDrafts((state) => state.drafts.get(sessionId) ?? EMPTY_DRAFT)
   const { text, attachments } = draft
+  const imageAttachments = attachments.filter((attachment) => attachment.isImage)
   const setText = (value: string) => setDraftText(sessionId, value)
   const draftReady = useUploads((state) => prepareDraftMessage(draft, state.tasks) !== null)
   const streaming = useChatStore(
@@ -155,8 +160,18 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         ? getStrataModelProfile(strataConfig, chatTarget.model)
         : undefined
   const localSupportsImages = Boolean(localProfile?.supportsImages)
+  const targetSupportsImages = getChatTargetSupportsImages(chatTarget)
   const modelChoices: { value: string; label: string; target: ChatTarget }[] = [
-    { value: 'deepseek', label: 'DeepSeek', target: DEFAULT_DEEPSEEK_TARGET },
+    ...DEEPSEEK_CHAT_MODELS.map((profile) => ({
+      value: `deepseek:${profile.model}`,
+      label: t(
+        profile.model === 'deepseek-flash' ? 'chatModelDeepSeekFlash' : 'chatModelDeepSeekPro'
+      ),
+      target: {
+        provider: 'deepseek' as const,
+        model: profile.model,
+      },
+    })),
     ...lmStudioConfig.models.map((profile) => ({
       value: `lmStudio:${profile.model}`,
       label: `LM Studio · ${profile.model}`,
@@ -212,7 +227,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       target: chatTarget,
     })
   }
-  const modelChoiceValue = isLocal ? `${chatTarget.provider}:${chatTarget.model}` : 'deepseek'
+  const modelChoiceValue = `${chatTarget.provider}:${chatTarget.model}`
   const systemPrompt = useMemo(
     () =>
       isLocal
@@ -307,20 +322,22 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       openSettings('chat', 'conversation')
       return
     }
+    if (imageAttachments.length > 0 && !getChatTargetSupportsImages(choice.target)) {
+      showToast({
+        key:
+          choice.target.provider === 'deepseek'
+            ? 'chatModelDeepSeekProImagesUnsupported'
+            : choice.target.provider === 'strata'
+              ? 'strataImagesUnsupported'
+              : 'lmStudioImagesUnsupported',
+        type: 'error',
+      })
+      return
+    }
     if (
       (choice.target.provider === 'lmStudio' || choice.target.provider === 'strata') &&
       attachments.length > 0
     ) {
-      if (!choice.target.supportsImages) {
-        showToast({
-          key:
-            choice.target.provider === 'strata'
-              ? 'strataImagesUnsupported'
-              : 'lmStudioImagesUnsupported',
-          type: 'error',
-        })
-        return
-      }
       const error = validateLocalChatImages(
         attachments.map((attachment) => attachment.file),
         0,
@@ -332,7 +349,18 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         return
       }
     }
-    selectChatTarget(sessionId, choice.target)
+    if (selectChatTarget(sessionId, choice.target)) {
+      const historyHasImages = history.some(
+        (message) => message.role === 'user' && message.files.some((file) => file.isImage)
+      )
+      if (
+        historyHasImages &&
+        choice.target.provider === 'deepseek' &&
+        !getChatTargetSupportsImages(choice.target)
+      ) {
+        showToast({ key: 'chatModelDeepSeekProHistoryImages' })
+      }
+    }
   }
 
   const acceptFiles = (files: File[]) => {
@@ -340,7 +368,7 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
       showToast({ key: 'mediaAttachmentsUnsupported' })
       return
     }
-    if (isLocal && !localSupportsImages) {
+    if (isLocal && !targetSupportsImages) {
       showToast({
         key:
           chatTarget.provider === 'strata'
@@ -348,6 +376,14 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
             : 'lmStudioImagesUnsupported',
         type: 'error',
       })
+      return
+    }
+    if (
+      chatTarget.provider === 'deepseek' &&
+      !targetSupportsImages &&
+      files.some((file) => isImage(resolveMimeType(file)))
+    ) {
+      showToast({ key: 'chatModelDeepSeekProImagesUnsupported', type: 'error' })
       return
     }
     if (files.length === 0 || useChatStore.getState().importingHistory) {
@@ -469,7 +505,8 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         !streaming &&
         voice.status === 'idle' &&
         draftReady &&
-        (!isLocal || (Boolean(localProfile) && (attachments.length === 0 || localSupportsImages)))
+        (!isLocal || Boolean(localProfile)) &&
+        (imageAttachments.length === 0 || targetSupportsImages)
       : !importingHistory &&
         !streaming &&
         voice.status === 'idle' &&
@@ -723,13 +760,13 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                 tone="primary"
                 icon={<IconPaperclipOutline16 />}
                 tooltip={t(
-                  isLocal && !localSupportsImages
+                  isLocal && !targetSupportsImages
                     ? chatTarget.provider === 'strata'
                       ? 'strataImagesUnsupported'
                       : 'lmStudioImagesUnsupported'
                     : 'uploadFile'
                 )}
-                disabled={importingHistory || (isLocal && !localSupportsImages)}
+                disabled={importingHistory || (isLocal && !targetSupportsImages)}
                 onClick={() => {
                   if (isLocal || ensureApiKey()) {
                     fileInputRef.current?.click()
