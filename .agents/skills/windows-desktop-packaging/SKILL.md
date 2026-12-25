@@ -52,6 +52,8 @@ pnpm desktop:installer
 
 This setting is scoped to the current PowerShell process and does not change repository configuration. Keep TLS verification enabled. Never use `NODE_TLS_REJECT_UNAUTHORIZED=0`, `strict-ssl=false`, or certificate checking bypasses. If the system-CA retry still fails, the required root CA must be installed in the Windows Trusted Root store with the appropriate user or administrator process.
 
+`no code signing certificate configured` is a separate condition: packaging succeeds, but the EXE is not Authenticode-signed. It does not mean the TLS chain failed and does not justify disabling verification. If publisher signing is required, configure signing credentials through secure CI secrets or the local certificate store and never commit them.
+
 ## Local overwrite installation
 
 Only install locally when the user requested it.
