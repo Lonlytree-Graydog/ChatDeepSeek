@@ -219,7 +219,7 @@ export const zh = {
   shortcutModeSwitched: '已切换到{mode}',
   settingsTextChatTitle: 'DeepSeek 文本对话',
   settingsTextChatDescription:
-    '连接 DeepSeek API，在 Flash 与 V4 Pro 之间切换，并查看当前账户余额与附件解析设置。API Key 仅保存在本地后端。',
+    '连接 DeepSeek API，在 Flash 与 V4 Pro 之间切换，并管理切换提醒、账户余额与附件解析设置。API Key 仅保存在本地后端。',
   chatModelSelector: '对话模型',
   chatModelLocal: '本地模型',
   chatModelDeepSeekFlash: 'DeepSeek Flash',
@@ -235,7 +235,7 @@ export const zh = {
   deepSeekProNoticeLimitationsTitle: '当前限制',
   deepSeekProNoticeUnsupportedItem: '不支持{feature}',
   deepSeekProNoticeSuppress: '不再提醒',
-  deepSeekProNoticeSuppressDescription: '以后切换时直接生效，可在“通用对话行为”中重新开启。',
+  deepSeekProNoticeSuppressDescription: '以后切换时直接生效，可在“DeepSeek 文本对话”中重新开启。',
   deepSeekProNoticeConfirm: '切换到 V4 Pro',
   settingsDeepSeekProSwitchNotice: '切换 V4 Pro 前提醒',
   settingsDeepSeekProSwitchNoticeDescription: '显示 V4 Pro 的费用说明和当前能力限制',
@@ -365,7 +365,7 @@ export const zh = {
   settingsChatTabMediaEmpty: '尚未配置',
   settingsConversationBehaviorTitle: '通用对话行为',
   settingsConversationBehaviorDescription:
-    '控制适用于 DeepSeek、LM Studio 和 Strata 的 AI 问候语、全局提示词、模型生成回复标题、位置上下文，以及切换 V4 Pro 前的提醒。',
+    '控制适用于 DeepSeek、LM Studio 和 Strata 的 AI 问候语、全局提示词、模型生成回复标题与位置上下文。',
   contextUsageTitle: '上下文用量',
   contextUsageTooltip: '上下文 {percent}% · 约 {used} / {total} token。点击查看详情',
   contextUsageCompacting: '正在压缩较早对话 · 当前约 {percent}%',

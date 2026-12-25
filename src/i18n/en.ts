@@ -233,7 +233,7 @@ export const en = {
   shortcutModeSwitched: 'Switched to {mode}',
   settingsTextChatTitle: 'DeepSeek text chat',
   settingsTextChatDescription:
-    'Connect the DeepSeek API, switch between Flash and V4 Pro, and check the current account balance and attachment parsing settings. The API Key stays in the local backend.',
+    'Connect the DeepSeek API, switch between Flash and V4 Pro, and manage switch warnings, the account balance, and attachment parsing settings. The API Key stays in the local backend.',
   chatModelSelector: 'Chat model',
   chatModelLocal: 'Local model',
   chatModelDeepSeekFlash: 'DeepSeek Flash',
@@ -254,7 +254,7 @@ export const en = {
   deepSeekProNoticeUnsupportedItem: 'Does not support {feature}',
   deepSeekProNoticeSuppress: 'Don’t remind me again',
   deepSeekProNoticeSuppressDescription:
-    'Future switches will apply directly. You can turn reminders back on under Shared chat behavior.',
+    'Future switches will apply directly. You can turn reminders back on under DeepSeek text chat.',
   deepSeekProNoticeConfirm: 'Switch to V4 Pro',
   settingsDeepSeekProSwitchNotice: 'Warn before switching to V4 Pro',
   settingsDeepSeekProSwitchNoticeDescription:
@@ -397,7 +397,7 @@ export const en = {
   settingsChatTabMediaEmpty: 'Not configured',
   settingsConversationBehaviorTitle: 'Shared chat behavior',
   settingsConversationBehaviorDescription:
-    'Control AI greetings, the global prompt, model-generated reply titles, location context, and the warning shown before switching to V4 Pro.',
+    'Control AI greetings, the global prompt, model-generated reply titles, and location context used by DeepSeek, LM Studio, and Strata.',
   contextUsageTitle: 'Context usage',
   contextUsageTooltip: 'Context {percent}% · about {used} / {total} tokens. Click for details.',
   contextUsageCompacting: 'Compacting earlier messages · currently about {percent}%',

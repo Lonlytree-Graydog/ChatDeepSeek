@@ -393,6 +393,7 @@ const ChatSettingsWorkspace = ({
               keyRevision={apiKeyEditor.revision}
             />
             <DocumentParseModeSetting />
+            <DeepSeekProSwitchNoticeSetting />
           </SettingsCollapsibleRegion>
         </section>
         <LmStudioSettings expanded={openGroups.lmStudio} onToggle={() => toggleGroup('lmStudio')} />
@@ -430,7 +431,6 @@ const ChatSettingsWorkspace = ({
             <AiGreetingSetting />
             <GlobalChatPromptSetting />
             <ModelReplyFileNameSetting />
-            <DeepSeekProSwitchNoticeSetting />
             <LocationSetting />
           </SettingsCollapsibleRegion>
         </section>
