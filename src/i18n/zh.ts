@@ -225,6 +225,7 @@ export const zh = {
   chatModelDeepSeekFlash: 'DeepSeek Flash',
   chatModelDeepSeekPro: 'DeepSeek V4 Pro',
   chatModelDeepSeekProImagesUnsupported: 'DeepSeek V4 Pro 不支持图片输入，请切换到 Flash 后再上传',
+  chatModelDeepSeekProServerToolsUnsupported: 'DeepSeek V4 Pro 暂不支持联网搜索和链接读取',
   chatModelDeepSeekProHistoryImages: '当前会话较早的图片不会被 DeepSeek V4 Pro 理解',
   settingsDeepSeekBalance: '账户余额',
   settingsDeepSeekBalanceLoading: '正在查询余额...',
@@ -395,7 +396,7 @@ export const zh = {
     '输入框底部可切换对话、生成图片、音频和视频，语音按钮在四种模式下可用；语音识别和媒体厂商位于“模型与对话”的不同分类。上下文圆环达到 80% 时自动压缩较早对话。',
   helpTextModelsTitle: '文本模型怎么选',
   helpTextModelsBody:
-    '在“模型与对话 → 对话与模型”中配置 DeepSeek、LM Studio 和 Strata。输入框底部的模型菜单决定下一条消息使用哪个模型：DeepSeek 可在 Flash 与 V4 Pro 间切换，Flash 支持图片，V4 Pro 适合复杂任务但不支持图片且费用更高；LM Studio 与 Strata 使用各自的本机服务。每个会话会记住自己的选择，新对话沿用上次选择；请求失败时不会自动切换供应商。设置中的账户余额来自当前 DeepSeek API Key。',
+    '在“模型与对话 → 对话与模型”中配置 DeepSeek、LM Studio 和 Strata。输入框底部的模型菜单决定下一条消息使用哪个模型：DeepSeek 可在 Flash 与 V4 Pro 间切换，Flash 支持图片与联网能力，V4 Pro 适合复杂任务但不支持图片、联网搜索或链接读取，且费用更高；LM Studio 与 Strata 使用各自的本机服务。每个会话会记住自己的选择，新对话沿用上次选择；请求失败时不会自动切换供应商。设置中的账户余额来自当前 DeepSeek API Key。',
   helpLmStudioTitle: 'LM Studio 与 Strata 本地模型',
   helpLmStudioBody:
     '两个引擎使用独立设置。LM Studio 默认端口为 1234；Strata 默认 OpenAI 兼容地址为 http://127.0.0.1:8080/v1，并可在服务启用认证时保存可选 API Key。读取模型后，Strata 还会带入上下文窗口与图片输入模态。每个模型可单独调整，输入框菜单会列出全部已配置模型。标题旁的圆点显示实际连接状态。两个引擎都不接收通用文档、搜索工具或 DeepSeek 附件 ID，图片只通过对应本机服务处理。',

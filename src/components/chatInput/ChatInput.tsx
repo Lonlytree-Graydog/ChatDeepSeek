@@ -77,6 +77,7 @@ import {
   DEEPSEEK_CHAT_MODELS,
   DEFAULT_DEEPSEEK_TARGET,
   getChatTargetSupportsImages,
+  getDeepSeekModelProfile,
   isLocalChatTarget,
   isChatTarget,
   type ChatTarget,
@@ -161,6 +162,9 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
         : undefined
   const localSupportsImages = Boolean(localProfile?.supportsImages)
   const targetSupportsImages = getChatTargetSupportsImages(chatTarget)
+  const targetSupportsServerTools =
+    chatTarget.provider === 'deepseek' &&
+    Boolean(getDeepSeekModelProfile(chatTarget.model)?.supportsServerTools)
   const modelChoices: { value: string; label: string; target: ChatTarget }[] = [
     ...DEEPSEEK_CHAT_MODELS.map((profile) => ({
       value: `deepseek:${profile.model}`,
@@ -711,13 +715,27 @@ const Input = ({ sessionId }: { sessionId: string | null }) => {
                       <IconThinkOutline14 />
                     </button>
                   </Tooltip>
-                  <Tooltip content={t('deactivatedSearchTooltip')}>
+                  <Tooltip
+                    content={t(
+                      targetSupportsServerTools
+                        ? 'deactivatedSearchTooltip'
+                        : 'chatModelDeepSeekProServerToolsUnsupported'
+                    )}
+                  >
                     <button
                       type="button"
-                      className={clsx(styles.toggle, search && styles.selected)}
+                      className={clsx(
+                        styles.toggle,
+                        targetSupportsServerTools && search && styles.selected
+                      )}
                       aria-label={t('search')}
-                      aria-pressed={search}
-                      onClick={() => setSearch(!search)}
+                      aria-pressed={targetSupportsServerTools && search}
+                      disabled={!targetSupportsServerTools}
+                      onClick={() => {
+                        if (targetSupportsServerTools) {
+                          setSearch(!search)
+                        }
+                      }}
                     >
                       <IconGlobeLanguageOutline14 />
                     </button>

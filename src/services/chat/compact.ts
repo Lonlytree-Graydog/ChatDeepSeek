@@ -94,7 +94,6 @@ const requestSummary = async (
       },
     ],
     thinking: { type: 'disabled' },
-    tools: [],
     safety_check: { level: 'high' },
   }
   let summary = ''

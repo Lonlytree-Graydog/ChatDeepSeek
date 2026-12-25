@@ -9,8 +9,18 @@ import {
 
 test('exposes both DeepSeek models with their image-input capabilities', () => {
   assert.deepEqual(DEEPSEEK_CHAT_MODELS, [
-    { model: 'deepseek-flash', supportsImages: true },
-    { model: 'deepseek-v4-pro', supportsImages: false },
+    {
+      model: 'deepseek-flash',
+      supportsImages: true,
+      supportsServerTools: true,
+      supportsInlineTitle: true,
+    },
+    {
+      model: 'deepseek-v4-pro',
+      supportsImages: false,
+      supportsServerTools: false,
+      supportsInlineTitle: false,
+    },
   ])
   assert.equal(getChatTargetSupportsImages({ provider: 'deepseek', model: 'deepseek-flash' }), true)
   assert.equal(

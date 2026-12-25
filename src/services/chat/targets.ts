@@ -8,6 +8,8 @@ export type DeepSeekChatTarget = {
 export type DeepSeekModelProfile = {
   model: ChatModel
   supportsImages: boolean
+  supportsServerTools: boolean
+  supportsInlineTitle: boolean
 }
 
 export type LmStudioChatTarget = {
@@ -38,8 +40,18 @@ export const DEFAULT_DEEPSEEK_TARGET: DeepSeekChatTarget = {
 
 /** DeepSeek 文本模型的稳定 API ID 与输入能力；默认顺序也是模型菜单的展示顺序。 */
 export const DEEPSEEK_CHAT_MODELS = [
-  { model: 'deepseek-flash', supportsImages: true },
-  { model: 'deepseek-v4-pro', supportsImages: false },
+  {
+    model: 'deepseek-flash',
+    supportsImages: true,
+    supportsServerTools: true,
+    supportsInlineTitle: true,
+  },
+  {
+    model: 'deepseek-v4-pro',
+    supportsImages: false,
+    supportsServerTools: false,
+    supportsInlineTitle: false,
+  },
 ] as const satisfies readonly DeepSeekModelProfile[]
 
 export const getDeepSeekModelProfile = (model: string): DeepSeekModelProfile | undefined =>

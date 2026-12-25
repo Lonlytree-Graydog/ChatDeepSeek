@@ -240,6 +240,8 @@ export const en = {
   chatModelDeepSeekPro: 'DeepSeek V4 Pro',
   chatModelDeepSeekProImagesUnsupported:
     'DeepSeek V4 Pro does not support images. Switch to Flash before uploading.',
+  chatModelDeepSeekProServerToolsUnsupported:
+    'DeepSeek V4 Pro does not currently support web search or link reading',
   chatModelDeepSeekProHistoryImages:
     'Earlier images in this conversation will not be understood by DeepSeek V4 Pro',
   settingsDeepSeekBalance: 'Account balance',
@@ -426,7 +428,7 @@ export const en = {
     'Use the harness below the composer to switch between chat, image, audio, and video generation; voice input works in all four modes. Speech recognition and media providers live in separate sections under Models & chat. The context ring compacts earlier turns at 80%.',
   helpTextModelsTitle: 'Choosing a text model',
   helpTextModelsBody:
-    'Configure DeepSeek, LM Studio, and Strata under Models & chat → Chat & model. The model menu below the composer decides which model handles the next message: DeepSeek switches between Flash and V4 Pro. Flash supports images; V4 Pro handles more complex work but does not support images and costs more. LM Studio and Strata use their own local services. Each conversation remembers its own selection, new conversations keep the last selection, a failed request never switches providers automatically, and the balance in Settings belongs to the current DeepSeek API Key.',
+    'Configure DeepSeek, LM Studio, and Strata under Models & chat → Chat & model. The model menu below the composer decides which model handles the next message: DeepSeek switches between Flash and V4 Pro. Flash supports images and web tools; V4 Pro handles more complex work but does not support images, web search, or link reading, and costs more. LM Studio and Strata use their own local services. Each conversation remembers its own selection, new conversations keep the last selection, a failed request never switches providers automatically, and the balance in Settings belongs to the current DeepSeek API Key.',
   helpLmStudioTitle: 'Local models with LM Studio and Strata',
   helpLmStudioBody:
     'The two engines have separate settings. LM Studio defaults to port 1234; Strata defaults to the OpenAI-compatible address http://127.0.0.1:8080/v1 and supports an optional API Key when its server requires authentication. Loading Strata models also fills in their context window and image-input modalities. Each model remains editable, and the composer lists every configured model. The dot beside a title shows actual reachability. Neither engine receives general documents, search tools, or DeepSeek attachment IDs; images stay with the selected local service.',

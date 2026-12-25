@@ -1,7 +1,6 @@
 import { create } from 'zustand'
 import { createId } from '../../utils/id.js'
 import { ApiError, streamMessage } from '../api/client.js'
-import type { CreateMessageRequest } from '../api/types.js'
 import {
   getLmStudioModelProfile,
   streamLmStudioChat,
@@ -41,6 +40,7 @@ import {
   prepareDraftMessage,
 } from './drafts.js'
 import { createLatestReminder } from './latestReminder.js'
+import { getDeepSeekRequestOptions } from './requestCapabilities.js'
 import {
   applyEvent,
   canContinueReply,
@@ -70,6 +70,7 @@ import {
   decodeStoredChatTarget,
   encodeChatTarget,
   getChatTargetSupportsImages,
+  getDeepSeekModelProfile,
   getReplyTarget,
   isLocalChatTarget,
   isChatTarget,
@@ -119,17 +120,6 @@ const rememberChatTarget = (target: ChatTarget) => {
   } catch {
     // 浏览器存储不可用时仍保留本次页面生命周期的选择。
   }
-}
-
-/** 阅读链接始终开启，智能搜索开关控制是否另行声明搜索工具（含边想边搜）。 */
-const serverTools = (search: boolean): CreateMessageRequest['tools'] => {
-  const tools: CreateMessageRequest['tools'] = [
-    { type: 'deepseek_read_url', name: 'deepseek_read_url' },
-  ]
-  if (search) {
-    tools.push({ type: 'deepseek_web_search', name: 'deepseek_web_search' })
-  }
-  return tools
 }
 
 /** 允许自动补标题的请求；手动重命名后取消本轮标题写入，包含主动清空标题的情况。 */
@@ -2050,8 +2040,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             messages,
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
-            tools: serverTools(initial.search ?? false),
-            ...(titleRequests.has(controller) ? { title: { enabled: true } } : {}),
+            ...getDeepSeekRequestOptions({
+              profile: getDeepSeekModelProfile(target.model),
+              search: initial.search ?? false,
+              includeTitle: titleRequests.has(controller),
+            }),
           },
           controller.signal
         )
