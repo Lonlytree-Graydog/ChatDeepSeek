@@ -10,6 +10,7 @@ export type DeepSeekModelProfile = {
   supportsImages: boolean
   supportsServerTools: boolean
   supportsInlineTitle: boolean
+  supportsLatestReminder: boolean
 }
 
 export type LmStudioChatTarget = {
@@ -45,12 +46,14 @@ export const DEEPSEEK_CHAT_MODELS = [
     supportsImages: true,
     supportsServerTools: true,
     supportsInlineTitle: true,
+    supportsLatestReminder: true,
   },
   {
     model: 'deepseek-v4-pro',
     supportsImages: false,
     supportsServerTools: false,
     supportsInlineTitle: false,
+    supportsLatestReminder: false,
   },
 ] as const satisfies readonly DeepSeekModelProfile[]
 

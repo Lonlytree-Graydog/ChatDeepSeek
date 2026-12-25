@@ -321,7 +321,8 @@ export const toRequestMessages = (
   prefix?: AssistantMessage,
   thinking = prefix?.thinking ?? false,
   latestReminder?: string,
-  compaction?: ContextCompaction
+  compaction?: ContextCompaction,
+  includeLatestReminder = true
 ): MessageParam[] => {
   const messages: MessageParam[] = []
   const rounds = getContextRounds(history)
@@ -347,6 +348,9 @@ export const toRequestMessages = (
   }
   let previousReminder: string | undefined
   const appendReminder = (reminder: string | undefined) => {
+    if (!includeLatestReminder) {
+      return
+    }
     // 仅在当前分支首次出现或内容变化时插入快照；缺少快照的消息保持原有内容。
     if (reminder && reminder !== previousReminder) {
       messages.push({ role: 'latest_reminder', content: reminder })

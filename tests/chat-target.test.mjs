@@ -14,12 +14,14 @@ test('exposes both DeepSeek models with their image-input capabilities', () => {
       supportsImages: true,
       supportsServerTools: true,
       supportsInlineTitle: true,
+      supportsLatestReminder: true,
     },
     {
       model: 'deepseek-v4-pro',
       supportsImages: false,
       supportsServerTools: false,
       supportsInlineTitle: false,
+      supportsLatestReminder: false,
     },
   ])
   assert.equal(getChatTargetSupportsImages({ provider: 'deepseek', model: 'deepseek-flash' }), true)

@@ -1930,8 +1930,9 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
     await streamLmStudioReply(sessionId, initial, request)
     return
   }
+  const modelProfile = getDeepSeekModelProfile(target.model)
   const controller = new AbortController()
-  if (!getSession(sessionId)?.title) {
+  if (modelProfile?.supportsInlineTitle && !getSession(sessionId)?.title) {
     titleRequests.add(controller)
   }
   set((state) => ({ streaming: { ...state.streaming, [sessionId]: controller } }))
@@ -1956,9 +1957,11 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
         const prepared = await prepareFiles(sessionId, request, controller.signal)
         preparing = false
         // 附件就绪后获取本轮信息；续写沿用原回答快照，重新生成的快照独立保存。
-        const latestReminder = prepared.prefix
-          ? prepared.prefix.latestReminder
-          : createLatestReminder(useSettings.getState())
+        const latestReminder = modelProfile?.supportsLatestReminder
+          ? prepared.prefix
+            ? prepared.prefix.latestReminder
+            : createLatestReminder(useSettings.getState())
+          : undefined
         reply = { ...reply, latestReminder }
         updateReply(sessionId, reply)
         persist(sessionId)
@@ -2031,7 +2034,8 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
           prepared.prefix,
           initial.thinking ?? false,
           latestReminder,
-          compaction
+          compaction,
+          Boolean(modelProfile?.supportsLatestReminder)
         )
         const events = streamMessage(
           {
@@ -2041,7 +2045,7 @@ const streamReply = async (sessionId: string, initial: AssistantMessage, request
             thinking: { type: initial.thinking ? 'enabled' : 'disabled' },
             safety_check: SAFETY_CHECK,
             ...getDeepSeekRequestOptions({
-              profile: getDeepSeekModelProfile(target.model),
+              profile: modelProfile,
               search: initial.search ?? false,
               includeTitle: titleRequests.has(controller),
             }),
