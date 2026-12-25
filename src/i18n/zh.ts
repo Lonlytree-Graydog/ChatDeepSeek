@@ -224,8 +224,7 @@ export const zh = {
   chatModelLocal: '本地模型',
   chatModelDeepSeekFlash: 'DeepSeek Flash',
   chatModelDeepSeekPro: 'DeepSeek V4 Pro',
-  chatModelDeepSeekProImagesUnsupported:
-    'DeepSeek V4 Pro 不支持图片输入，请切换到 Flash 或移除图片',
+  chatModelDeepSeekProImagesUnsupported: 'DeepSeek V4 Pro 不支持图片输入，请切换到 Flash 后再上传',
   chatModelDeepSeekProHistoryImages: '当前会话较早的图片不会被 DeepSeek V4 Pro 理解',
   settingsDeepSeekBalance: '账户余额',
   settingsDeepSeekBalanceLoading: '正在查询余额...',

@@ -239,7 +239,7 @@ export const en = {
   chatModelDeepSeekFlash: 'DeepSeek Flash',
   chatModelDeepSeekPro: 'DeepSeek V4 Pro',
   chatModelDeepSeekProImagesUnsupported:
-    'DeepSeek V4 Pro does not support images. Switch to Flash or remove the image.',
+    'DeepSeek V4 Pro does not support images. Switch to Flash before uploading.',
   chatModelDeepSeekProHistoryImages:
     'Earlier images in this conversation will not be understood by DeepSeek V4 Pro',
   settingsDeepSeekBalance: 'Account balance',
