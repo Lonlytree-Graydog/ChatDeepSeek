@@ -20,6 +20,7 @@ import {
 import { useSettings } from '../../services/settings.js'
 import { IconButton } from '../base/IconButton.js'
 import { IconChevronLeftOutline14, IconCloseOutline16 } from '../base/icons.js'
+import { HtmlPreviewFrame } from '../markdown/HtmlPreviewFrame.js'
 import { Markdown } from '../markdown/Markdown.js'
 import { HtmlPreviewContext, type HtmlPreviewHandler } from '../markdown/htmlPreviewContext.js'
 import { DocumentFilePreview } from './DocumentFilePreview.js'
@@ -162,12 +163,10 @@ const MarkdownFilePreview = ({
               </button>
               <span className={styles.nestedHtmlTitle}>{t('htmlPreviewTitle')}</span>
             </div>
-            <iframe
+            <HtmlPreviewFrame
               className={styles.nestedHtmlFrame}
               title={`${t('htmlPreviewTitle')} - ${file.name}`}
-              srcDoc={htmlPreview.code}
-              sandbox="allow-scripts allow-forms allow-modals allow-popups"
-              referrerPolicy="no-referrer"
+              code={htmlPreview.code}
             />
           </div>
         ) : null}

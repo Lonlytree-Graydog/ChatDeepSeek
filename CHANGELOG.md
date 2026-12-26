@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Fixed bracketed TeX display formulas (`\[…\]`) so they render as equations in replies and HTML previews instead of appearing as literal source.
 
 ## 0.9.13 - 2026-12-25
 

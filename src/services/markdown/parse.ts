@@ -6,6 +6,7 @@ import { mathFromMarkdown } from 'mdast-util-math'
 import { gfm } from 'micromark-extension-gfm'
 import { math } from 'micromark-extension-llm-math'
 import type { Source } from '../chat/view.js'
+import { displayTexMathMdast, displayTexMathSyntax } from './displayMath.js'
 
 /** 正文里的 [citation:N]，已换成对应来源 */
 export interface CitationNode extends MdAstNode {
@@ -52,9 +53,11 @@ export function toMdAst(
       // codeIndented 语法导致有前导空格的列表无法正常渲染
       { ...gfm(), disable: { null: ['codeIndented'] } },
       math({ singleDollarTextMath: true }),
+      // 后注册的同字符构造先匹配，让 `\[...\]` 在文本上下文中保持显示公式语义。
+      displayTexMathSyntax,
       { attentionMarkers: { null: CJK_FRIENDLY_ATTENTION_MARKERS } },
     ],
-    mdastExtensions: [gfmFromMarkdown(), mathFromMarkdown()],
+    mdastExtensions: [gfmFromMarkdown(), displayTexMathMdast, mathFromMarkdown()],
   })
   if (sources) {
     const sourcesByIndex = new Map(sources.map((source) => [source.index, source]))

@@ -54,8 +54,14 @@ export const createConfig = ({
     parser: { 'css/module': { namedExports: false } },
     generator: { 'css/module': { localIdentName: '[local]-[hash:6]' } },
     rules: [
-      { test: /\.module\.css$/, type: 'css/module', use: [cssLoader] },
-      { test: /\.css$/, exclude: /\.module\.css$/, type: 'css', use: [cssLoader] },
+      {
+        test: /\.css$/,
+        oneOf: [
+          { resourceQuery: /[?&]raw(?:&|$)/, type: 'asset/source' },
+          { test: /\.module\.css$/, type: 'css/module', use: [cssLoader] },
+          { type: 'css', use: [cssLoader] },
+        ],
+      },
       {
         test: /\.(j|t)sx?$/,
         exclude: /[\\/]node_modules[\\/]/,
@@ -70,7 +76,14 @@ export const createConfig = ({
         },
         type: 'javascript/auto',
       },
-      { test: /\.(woff2?|ttf)$/, type: 'asset/resource' },
+      {
+        test: /\.woff2$/,
+        oneOf: [
+          { resourceQuery: /[?&]inline(?:&|$)/, type: 'asset/inline' },
+          { type: 'asset/resource' },
+        ],
+      },
+      { test: /\.(woff|ttf)$/, type: 'asset/resource' },
     ],
   },
   plugins: [

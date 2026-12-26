@@ -8,10 +8,13 @@ import type {
   Root,
   Table as TableNode,
 } from 'mdast'
+import type { Math as MathNode } from 'mdast-util-math'
 import { CitationLink } from '../search/CitationLink.js'
 import { CodeBlock } from './CodeBlock.js'
 import { ImageAsLink, Link } from './Link.js'
 import { InlineMath, MathBlock } from './MathFormula.js'
+
+type MarkdownPhrasingNode = PhrasingContent | MathNode
 
 const Html = memo(function Html({ value }: { value: string }) {
   if (/^<br\s*\/?>$/i.test(value)) {
@@ -90,7 +93,7 @@ const Table = memo(function Table({ node }: { node: TableNode }) {
 const MarkdownPhrasingContent = memo(function MarkdownPhrasingContent({
   nodes,
 }: {
-  nodes: PhrasingContent[]
+  nodes: MarkdownPhrasingNode[]
 }) {
   return (
     <>
@@ -104,11 +107,14 @@ const MarkdownPhrasingContent = memo(function MarkdownPhrasingContent({
 const MarkdownPhrasingContentItem = memo(function MarkdownPhrasingContentItem({
   node,
 }: {
-  node: PhrasingContent
+  node: MarkdownPhrasingNode
 }) {
   switch (node.type) {
     case 'inlineMath':
       return <InlineMath value={node.value} />
+    case 'displayMath':
+    case 'math':
+      return <MathBlock value={node.value} />
     case 'break':
       return <br />
     case 'emphasis':

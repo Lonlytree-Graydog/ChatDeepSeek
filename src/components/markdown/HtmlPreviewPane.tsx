@@ -7,6 +7,7 @@ import {
 import { useTranslate } from '../../i18n/index.js'
 import { IconCloseOutline16 } from '../base/icons.js'
 import { IconButton } from '../base/IconButton.js'
+import { HtmlPreviewFrame } from './HtmlPreviewFrame.js'
 import { closeHtmlPreview, useHtmlPreview } from './htmlPreviewState.js'
 import styles from './HtmlPreviewPane.module.css'
 
@@ -130,12 +131,10 @@ export const HtmlPreviewPane = ({ onResize }: { onResize: (width: number) => voi
           />
         </div>
       </div>
-      <iframe
+      <HtmlPreviewFrame
         className={styles.frame}
         title={t('htmlPreviewTitle')}
-        srcDoc={preview.code}
-        sandbox="allow-scripts allow-forms allow-modals allow-popups"
-        referrerPolicy="no-referrer"
+        code={preview.code}
       />
     </aside>
   )
