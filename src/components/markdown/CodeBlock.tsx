@@ -1,11 +1,13 @@
 import { useTranslate } from '../../i18n/index.js'
-import { memo, useEffect, useId, useMemo, useReducer, useState } from 'react'
+import { memo, useEffect, useId, useMemo, useReducer, useRef, useState } from 'react'
 import Prism from 'prismjs'
 import {
   getHighlightLang,
   isHighlightLoaded,
   loadHighlight,
 } from '../../services/markdown/highlight.js'
+import { prepareHtmlMath } from '../../services/markdown/htmlMath.js'
+import { preparePreviewWithFallback } from '../../services/markdown/previewPreparation.js'
 import { IconCheckOutline16, IconCopyOutline16, IconDownloadOutline16 } from '../base/icons.js'
 import { showToast } from '../base/toastState.js'
 import { ZoomablePreview } from '../base/ZoomablePreview.js'
@@ -154,6 +156,7 @@ export const CodeBlock = memo(function CodeBlock({
   const [showDiagram, setShowDiagram] = useState(true)
   const [mermaidSvg, setMermaidSvg] = useState<string | null>(null)
   const [mermaidPreviewOpen, setMermaidPreviewOpen] = useState(false)
+  const pendingHtmlPreviewRef = useRef<symbol | null>(null)
   const htmlActionsDisabled = loading || code.trim().length === 0
   // 语言包注册在全局 Prism 上，每次渲染直接判断；加载完成后触发一次重渲染
   const rerender = useReducer((n: number) => n + 1, 0)[1]
@@ -181,6 +184,7 @@ export const CodeBlock = memo(function CodeBlock({
   }, [code, previewId])
   useEffect(
     () => () => {
+      pendingHtmlPreviewRef.current = null
       if (useHtmlPreview.getState().preview?.id === previewId) {
         closeHtmlPreview()
       }
@@ -201,6 +205,24 @@ export const CodeBlock = memo(function CodeBlock({
     const name = lang !== null && loaded ? lang : 'plaintext'
     return Prism.highlight(code, Prism.languages[name], name)
   }, [code, lang, loaded])
+  const openPreparedHtmlPreview = async () => {
+    if (htmlActionsDisabled || pendingHtmlPreviewRef.current) {
+      return
+    }
+    const request = Symbol()
+    pendingHtmlPreviewRef.current = request
+    closeSearchPanel()
+    const previewCode = await preparePreviewWithFallback(code, prepareHtmlMath)
+    if (pendingHtmlPreviewRef.current !== request) {
+      return
+    }
+    pendingHtmlPreviewRef.current = null
+    if (nestedHtmlPreview) {
+      nestedHtmlPreview(previewId, previewCode)
+    } else {
+      openHtmlPreview(previewId, previewCode)
+    }
+  }
   return (
     <div className="md-code-block">
       <div className="md-code-block-banner">
@@ -209,21 +231,7 @@ export const CodeBlock = memo(function CodeBlock({
           infostring={infostring}
           showDiagram={showDiagram}
           onToggleDiagram={isMermaid ? () => setShowDiagram((show) => !show) : undefined}
-          onPreviewHtml={
-            isHtml
-              ? () => {
-                  if (htmlActionsDisabled) {
-                    return
-                  }
-                  closeSearchPanel()
-                  if (nestedHtmlPreview) {
-                    nestedHtmlPreview(previewId, code)
-                  } else {
-                    openHtmlPreview(previewId, code)
-                  }
-                }
-              : undefined
-          }
+          onPreviewHtml={isHtml ? openPreparedHtmlPreview : undefined}
           onDownloadHtml={
             isHtml
               ? () => {
