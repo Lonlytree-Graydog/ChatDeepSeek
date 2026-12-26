@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- No unreleased changes.
+
+## 1.9.15 - 2026-12-26
+
 - Fixed intermittent blank HTML previews by completing optional formula preparation before the preview iframe opens.
 
 ## 1.9.14 - 2026-12-26

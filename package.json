@@ -1,7 +1,7 @@
 {
   "name": "chatdeepseek",
   "productName": "ChatDeepSeek",
-  "version": "1.9.14",
+  "version": "1.9.15",
   "description": "ChatDeepSeek 桌面聊天应用。",
   "author": "ChatDeepSeek",
   "main": "electron/main.js",

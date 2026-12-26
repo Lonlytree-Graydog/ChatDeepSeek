@@ -12,15 +12,16 @@ ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows �
 
 项目最初基于 [DeepSeek 官方聊天示例](https://deepseek-ai.github.io/chat-demo/)扩展，目前已经维护独立的桌面产品代码与发布历史。
 
-## 当前版本：v1.9.14
+## 当前版本：v1.9.15
 
-[ChatDeepSeek v1.9.14](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.14) 修复：
+[ChatDeepSeek v1.9.15](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.15) 修复：
 
-- 带 `\[ … \]` 定界符的 TeX 行间公式现在可在回复中正常渲染，包括与正文混排、位于嵌套 Markdown、多行输入以及闭合定界符后紧跟标点的公式。
-- HTML 预览现在使用同一规则并通过 KaTeX 渲染公式，同时不会改动脚本、样式、预格式化文本和代码元素中的字面示例。
-- 含公式的预览会内嵌 KaTeX 样式和字体以支持离线显示；准备失败时仍保留原始 HTML。
+- 修复可选公式准备较慢、不可用或被中断时机率性出现 HTML 预览白屏的问题。
+- 含公式的 HTML 会在预览 iframe 打开前完成准备，查看器不会再先加载空文档。
+- 准备失败或在限定时间内未完成时，会回退到完整的原始 HTML。
+- 回归测试覆盖准备顺序、失败回退和超时回退。
 
-下载文件名和 SHA-256 见 [v1.9.14 双语发布说明](docs/releases/v1.9.14.md)。
+下载文件名和 SHA-256 见 [v1.9.15 双语发布说明](docs/releases/v1.9.15.md)。
 
 ## 快速开始
 
@@ -64,7 +65,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-1.9.14-x64.exe`，安装器为 `ChatDeepSeek-Setup-1.9.14-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-1.9.15-x64.exe`，安装器为 `ChatDeepSeek-Setup-1.9.15-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 
