@@ -12,16 +12,15 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
-## Current release: v0.9.13
+## Current release: v1.9.14
 
-[ChatDeepSeek v0.9.13](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v0.9.13) adds:
+[ChatDeepSeek v1.9.14](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.14) fixes:
 
-- Per-conversation switching between DeepSeek Flash and DeepSeek V4 Pro, with a cost and capability notice that can be suppressed and later re-enabled under DeepSeek text chat settings.
-- Capability-aware V4 Pro requests: unsupported images, server tools, inline titles, and `latest_reminder` context snapshots are omitted so ordinary conversations are no longer rejected.
-- A DeepSeek account balance panel with availability, granted balance, topped-up balance, update time, stale-data handling, and manual refresh.
-- Transient notifications centered over the active chat workspace as the sidebar, search panel, or split preview changes the available width.
+- `\[ … \]`-delimited TeX display formulas now render correctly in replies, including formulas embedded in surrounding text, nested Markdown, multiline input, and formulas followed by punctuation.
+- HTML previews now render the same delimiter style through KaTeX while leaving literal examples in scripts, styles, preformatted text, and code elements untouched.
+- KaTeX styles and fonts are bundled inside formula-enabled previews for offline use, with the original HTML preserved if preparation fails.
 
-See the [bilingual v0.9.13 release notes](docs/releases/v0.9.13.md) for download names and SHA-256 values.
+See the [bilingual v1.9.14 release notes](docs/releases/v1.9.14.md) for download names and SHA-256 values.
 
 ## Quick start
 
@@ -65,7 +64,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-0.9.13-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-0.9.13-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-1.9.14-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-1.9.14-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 
