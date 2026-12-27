@@ -8,6 +8,17 @@
   cursor: pointer;
 }
 
+.cardWithThumbnail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 88px;
+  gap: 12px;
+  align-items: start;
+}
+
+.body {
+  min-width: 0;
+}
+
 .meta {
   display: flex;
   align-items: center;
@@ -63,4 +74,32 @@
   line-clamp: 2;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
+}
+
+.thumbnailFrame {
+  box-sizing: border-box;
+  width: 88px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-interactive-bg-hover);
+}
+
+.thumbnail {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+@media (max-width: 520px) {
+  .cardWithThumbnail {
+    grid-template-columns: minmax(0, 1fr) 76px;
+    gap: 10px;
+  }
+
+  .thumbnailFrame {
+    width: 76px;
+  }
 }

@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Search results now stay in one vertical list: image entries pair the usual source text with a compact thumbnail on the right, and citation hover highlighting and smooth scrolling also apply to results without images.
 
 ## 1.9.16 - 2026-12-27
 
