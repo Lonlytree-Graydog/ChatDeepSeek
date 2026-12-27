@@ -12,16 +12,16 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
-## Current release: v1.9.16
+## Current release: v1.9.17
 
-[ChatDeepSeek v1.9.16](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.16) improves image search:
+[ChatDeepSeek v1.9.17](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.17) refines search results:
 
-- Image-search results open as a compact thumbnail grid in the existing search-results panel, with a single-column layout on narrow screens.
-- Hovering a citation marker highlights the matching image card and smoothly scrolls off-screen results into view while respecting reduced-motion settings.
-- Unavailable thumbnails fall back to ordinary source cards, and non-image web searches keep their existing list layout.
-- Image-search status text now reports the number of images found instead of referring to web pages.
+- Search results now share one compact vertical list; entries with images keep their source text on the left and place the thumbnail on the right.
+- Each thumbnail frame follows the image's intrinsic aspect ratio instead of reserving a fixed landscape frame, with a little extra height for portrait images.
+- Citation-marker hover now highlights and smoothly reveals both image and non-image results while respecting reduced-motion settings.
+- Unavailable thumbnails disappear cleanly and leave the normal source-card layout.
 
-See the [bilingual v1.9.16 release notes](docs/releases/v1.9.16.md) for download names and SHA-256 values.
+See the [bilingual v1.9.17 release notes](docs/releases/v1.9.17.md) for download names and SHA-256 values.
 
 ## Quick start
 
@@ -65,7 +65,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-1.9.16-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-1.9.16-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-1.9.17-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-1.9.17-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 

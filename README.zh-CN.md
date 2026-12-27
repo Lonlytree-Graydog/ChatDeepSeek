@@ -12,16 +12,16 @@ ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows �
 
 项目最初基于 [DeepSeek 官方聊天示例](https://deepseek-ai.github.io/chat-demo/)扩展，目前已经维护独立的桌面产品代码与发布历史。
 
-## 当前版本：v1.9.16
+## 当前版本：v1.9.17
 
-[ChatDeepSeek v1.9.16](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.16) 改进了图片搜索：
+[ChatDeepSeek v1.9.17](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.17) 优化了搜索结果：
 
-- 图片搜索结果会在现有搜索结果面板中以紧凑缩略图网格展示，窄屏自动切换为单列。
-- 悬停正文引用小上标时，对应图片卡片会同步高亮；目标位于滚动区域外时会平滑滚动到可见位置，并尊重系统的减少动态效果设置。
-- 无法显示的缩略图会回退为普通来源卡片，非图片联网搜索继续使用原有列表布局。
-- 图片搜索状态文案现在显示找到的图片数量，不再误称为网页。
+- 搜索结果统一为紧凑的纵向列表；带图条目将来源文字保留在左侧，并把缩略图放在右侧。
+- 每个缩略图边框都跟随图片自身的宽高比，不再预留统一的横向空框，同时为竖向图片略微增加高度。
+- 悬停正文引用小上标时，图片与非图片结果都会同步高亮并平滑进入视野，同时尊重系统的减少动态效果设置。
+- 无法显示的缩略图会直接消失，卡片自然恢复为普通来源布局。
 
-下载文件名和 SHA-256 见 [v1.9.16 双语发布说明](docs/releases/v1.9.16.md)。
+下载文件名和 SHA-256 见 [v1.9.17 双语发布说明](docs/releases/v1.9.17.md)。
 
 ## 快速开始
 
@@ -65,7 +65,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-1.9.16-x64.exe`，安装器为 `ChatDeepSeek-Setup-1.9.16-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-1.9.17-x64.exe`，安装器为 `ChatDeepSeek-Setup-1.9.17-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 
