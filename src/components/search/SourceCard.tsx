@@ -24,8 +24,8 @@ export const SourceCard = ({
   anchorRef?: Ref<HTMLAnchorElement>
 }) => {
   const date = formatPublishedAt(source.publishedAt)
-  const [thumbnailFailed, setThumbnailFailed] = useState(false)
-  const showThumbnail = Boolean(thumbnailUrl) && !thumbnailFailed
+  const [thumbnailState, setThumbnailState] = useState<'loading' | 'ready' | 'failed'>('loading')
+  const showThumbnail = Boolean(thumbnailUrl) && thumbnailState !== 'failed'
   return (
     <a ref={anchorRef} className={styles.anchor} href={source.url} target="_blank" rel="noreferrer">
       <div className={clsx(styles.card, showThumbnail && styles.cardWithThumbnail, className)}>
@@ -40,7 +40,12 @@ export const SourceCard = ({
           {source.snippet ? <div className={styles.snippet}>{source.snippet}</div> : null}
         </div>
         {showThumbnail ? (
-          <div className={styles.thumbnailFrame}>
+          <div
+            className={clsx(
+              styles.thumbnailFrame,
+              thumbnailState === 'ready' && styles.thumbnailFrameReady
+            )}
+          >
             <img
               className={styles.thumbnail}
               src={thumbnailUrl}
@@ -48,7 +53,8 @@ export const SourceCard = ({
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              onError={() => setThumbnailFailed(true)}
+              onLoad={() => setThumbnailState('ready')}
+              onError={() => setThumbnailState('failed')}
             />
           </div>
         ) : null}
