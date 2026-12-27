@@ -74,7 +74,8 @@
     border-color var(--ds-transition-duration) var(--ds-ease-in-out),
     background-color var(--ds-transition-duration) var(--ds-ease-in-out);
 
-  &:hover {
+  &:hover,
+  &.imageCardActive {
     border-color: var(--dsw-alias-border-l3);
     background: var(--dsw-alias-interactive-bg-hover);
   }

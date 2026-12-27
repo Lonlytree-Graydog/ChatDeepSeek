@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Image-search results can now be browsed as a compact thumbnail grid in the existing search-results panel, with source links and automatic fallback when an image cannot load.
+- Image-search results can now be browsed as a compact thumbnail grid in the existing search-results panel, with source links, automatic load fallback, and linked citation hover highlights.
 
 ## 1.9.15 - 2026-12-26
 

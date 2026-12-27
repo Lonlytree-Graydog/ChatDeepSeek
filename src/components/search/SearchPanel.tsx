@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import clsx from 'clsx'
+import { useEffect, useRef, useState } from 'react'
 import type { Source } from '../../services/chat/view.js'
 import { hasImageResults } from '../../services/chat/imageSearchResults.js'
 import { useTranslate } from '../../i18n/index.js'
@@ -8,14 +9,26 @@ import { closeSearchPanel, useSearchPanel } from './searchPanelState.js'
 import { SourceCard } from './SourceCard.js'
 import styles from './SearchPanel.module.css'
 
-const ImageSourceCard = ({ source }: { source: Source }) => {
+const ImageSourceCard = ({ source, highlighted }: { source: Source; highlighted: boolean }) => {
   const [imageFailed, setImageFailed] = useState(false)
+  const cardRef = useRef<HTMLAnchorElement>(null)
   const imageUrl = source.imageUrl
+  useEffect(() => {
+    if (highlighted && imageUrl && !imageFailed) {
+      cardRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    }
+  }, [highlighted, imageFailed, imageUrl])
   if (!imageUrl || imageFailed) {
     return <SourceCard source={source} className={styles.gridSource} />
   }
   return (
-    <a className={styles.imageCard} href={source.url} target="_blank" rel="noreferrer">
+    <a
+      ref={cardRef}
+      className={clsx(styles.imageCard, highlighted && styles.imageCardActive)}
+      href={source.url}
+      target="_blank"
+      rel="noreferrer"
+    >
       <div className={styles.imageFrame}>
         <img
           className={styles.image}
@@ -40,6 +53,7 @@ export const SearchPanel = () => {
   const t = useTranslate()
   const entry = useSearchPanel((state) => state.entry)
   const sources = useSearchPanel((state) => state.sources)
+  const hoveredSourceUrl = useSearchPanel((state) => state.hoveredSourceUrl)
   if (!entry) {
     return null
   }
@@ -60,7 +74,11 @@ export const SearchPanel = () => {
         {showImageGrid ? (
           <div className={styles.imageGrid}>
             {sources.map((source) => (
-              <ImageSourceCard key={`${entry}-${source.url}-${source.imageUrl}`} source={source} />
+              <ImageSourceCard
+                key={`${entry}-${source.url}-${source.imageUrl}`}
+                source={source}
+                highlighted={source.url === hoveredSourceUrl}
+              />
             ))}
           </div>
         ) : (
