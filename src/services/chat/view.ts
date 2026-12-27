@@ -7,6 +7,7 @@ import type {
   WebSearchToolResultBlock,
 } from '../api/types.js'
 import type { AssistantMessage, ThinkingPart } from './types.js'
+import { normalizeImageUrl } from './imageSearchResults.js'
 
 /**
  * 由回复的内容块推导界面需要的结构：思考与工具步骤的时间线、带引用角标的正文、可引用的来源列表。
@@ -16,6 +17,8 @@ import type { AssistantMessage, ThinkingPart } from './types.js'
 export type Source = {
   url: string
   title: string
+  /** 图搜返回的原站图片地址；仅在来源面板展示，加载失败时回退为普通来源卡片 */
+  imageUrl: string | null
   /** 优先使用服务端站点名，没有时使用域名（去掉 www.） */
   siteName: string
   /** 搜索结果为 RFC 3339，阅读链接为爬虫提取的原始日期 */
@@ -113,11 +116,12 @@ class SourceRegistry {
     url: string,
     title: string | null,
     publishedAt: string | null,
-    metadata?: Pick<WebSearchResult, 'snippet' | 'site_icon' | 'site_name'>
+    metadata?: Pick<WebSearchResult, 'snippet' | 'site_icon' | 'site_name' | 'image_url'>
   ): Source {
     const siteName = metadata?.site_name?.trim() || getSiteName(url)
     const snippet = metadata?.snippet?.trim() || null
     const siteIcon = metadata?.site_icon?.trim() || null
+    const imageUrl = normalizeImageUrl(metadata?.image_url)
     const existing = this.byUrl.get(url)
     if (existing) {
       // 同一网页可能先被打开，或先返回不完整元数据；后续结果补齐，不覆盖已有正文信息。
@@ -130,11 +134,13 @@ class SourceRegistry {
       existing.publishedAt ||= publishedAt
       existing.snippet ||= snippet
       existing.siteIcon ||= siteIcon
+      existing.imageUrl ||= imageUrl
       return existing
     }
     const source: Source = {
       url,
       title: title || url,
+      imageUrl,
       siteName,
       publishedAt,
       snippet,

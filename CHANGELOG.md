@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- No unreleased changes.
+- Image-search results can now be browsed as a compact thumbnail grid in the existing search-results panel, with source links and automatic fallback when an image cannot load.
 
 ## 1.9.15 - 2026-12-26
 
