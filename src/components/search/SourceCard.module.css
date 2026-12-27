@@ -82,7 +82,7 @@
   box-sizing: border-box;
   width: fit-content;
   max-width: 88px;
-  max-height: 66px;
+  max-height: 76px;
   overflow: hidden;
 }
 
@@ -97,7 +97,7 @@
   width: auto;
   height: auto;
   max-width: 88px;
-  max-height: 66px;
+  max-height: 76px;
   object-fit: contain;
 }
 
@@ -109,11 +109,11 @@
 
   .thumbnailFrame {
     max-width: 76px;
-    max-height: 57px;
+    max-height: 66px;
   }
 
   .thumbnail {
     max-width: 76px;
-    max-height: 57px;
+    max-height: 66px;
   }
 }
