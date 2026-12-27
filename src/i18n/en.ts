@@ -111,6 +111,8 @@ export const en = {
   toolSearchIntro: 'Searching for',
   messageSearching: 'Searching...',
   imageSearching: 'Searching by image...',
+  imageSearchResult: 'Found 1 image',
+  imageSearchResults: 'Found {count} images',
   searchStopped: 'Search stopped',
   toolSearchFail: 'Search currently unavailable',
   toolSearchNoResult: 'No suitable results found',
