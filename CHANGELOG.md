@@ -4,6 +4,10 @@
 
 - No unreleased changes.
 
+## 1.9.16 - 2026-12-27
+
+- Image-search results can now be browsed as a compact thumbnail grid in the existing search-results panel, with source links, automatic load fallback, and linked citation hover highlights that smoothly reveal off-screen results.
+
 ## 1.9.15 - 2026-12-26
 
 - Fixed intermittent blank HTML previews by completing optional formula preparation before the preview iframe opens.

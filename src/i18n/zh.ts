@@ -104,6 +104,8 @@ export const zh = {
   toolSearchIntro: '搜索',
   messageSearching: '搜索中...',
   imageSearching: '图像搜索中...',
+  imageSearchResult: '找到 1 张图片',
+  imageSearchResults: '找到 {count} 张图片',
   searchStopped: '搜索已停止',
   toolSearchFail: '联网搜索暂不可用',
   toolSearchNoResult: '未搜索到合适内容',

@@ -1,6 +1,7 @@
 import type { MouseEvent } from 'react'
 import type { Source } from '../../services/chat/view.js'
 import { HoverCard, type HoverCardTrigger } from './HoverCard.js'
+import { setHoveredSearchSource } from './searchPanelState.js'
 import { SourceCard } from './SourceCard.js'
 
 /**
@@ -13,11 +14,29 @@ export const CitationLink = ({ source }: { source: Source }) => {
     event.stopPropagation()
     window.open(source.url, '_blank', 'noopener,noreferrer')
   }
-  const renderTrigger: HoverCardTrigger = ({ domRef, domProps }) => (
-    <span ref={domRef} className="ds-markdown-cite" {...domProps} role="link" onClick={open}>
-      {source.index}
-    </span>
-  )
+  const renderTrigger: HoverCardTrigger = ({ domRef, domProps }) => {
+    const enter = (event: MouseEvent<HTMLSpanElement>) => {
+      domProps?.onMouseEnter?.(event)
+      setHoveredSearchSource(source.url)
+    }
+    const leave = (event: MouseEvent<HTMLSpanElement>) => {
+      domProps?.onMouseLeave?.(event)
+      setHoveredSearchSource(null)
+    }
+    return (
+      <span
+        ref={domRef}
+        className="ds-markdown-cite"
+        {...domProps}
+        onMouseEnter={enter}
+        onMouseLeave={leave}
+        role="link"
+        onClick={open}
+      >
+        {source.index}
+      </span>
+    )
+  }
   return (
     <HoverCard renderTrigger={renderTrigger}>
       <SourceCard source={source} />
