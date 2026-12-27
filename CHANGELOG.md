@@ -4,6 +4,10 @@
 
 - No unreleased changes.
 
+## 1.9.17 - 2026-12-27
+
+- Search results now stay in one vertical list: image entries pair the usual source text with a compact thumbnail on the right whose frame follows the image's intrinsic aspect ratio and gives portrait images slightly more height, and citation hover highlighting and smooth scrolling also apply to results without images.
+
 ## 1.9.16 - 2026-12-27
 
 - Image-search results can now be browsed as a compact thumbnail grid in the existing search-results panel, with source links, automatic load fallback, and linked citation hover highlights that smoothly reveal off-screen results.

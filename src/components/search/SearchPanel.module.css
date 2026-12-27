@@ -49,90 +49,10 @@
   border-radius: 12px;
   transition: background-color var(--ds-transition-duration) var(--ds-ease-in-out);
 
-  &:hover {
-    background: var(--dsw-alias-interactive-bg-hover);
-  }
-}
-
-.imageGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  align-items: start;
-}
-
-.imageCard {
-  min-width: 0;
-  overflow: hidden;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  color: var(--dsw-alias-label-primary);
-  background: var(--dsw-alias-bg-base);
-  outline: none;
-  text-decoration: none;
-  transition:
-    border-color var(--ds-transition-duration) var(--ds-ease-in-out),
-    background-color var(--ds-transition-duration) var(--ds-ease-in-out);
-
   &:hover,
-  &.imageCardActive {
-    border-color: var(--dsw-alias-border-l3);
+  &.itemActive {
     background: var(--dsw-alias-interactive-bg-hover);
   }
-
-  &:focus-visible {
-    box-shadow: 0 0 0 2px var(--dsw-alias-brand-primary);
-  }
-}
-
-.imageFrame {
-  overflow: hidden;
-  aspect-ratio: 4 / 3;
-  border-bottom: 1px solid var(--dsw-alias-border-l2);
-  background: var(--dsw-alias-interactive-bg-hover);
-}
-
-.image {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.imageCopy {
-  padding: 9px 10px 11px;
-}
-
-.imageSite {
-  overflow: hidden;
-  font-size: 12px;
-  line-height: 17px;
-  color: var(--dsw-alias-label-tertiary);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.imageTitle {
-  display: -webkit-box;
-  margin-top: 4px;
-  overflow: hidden;
-  font-size: 13px;
-  font-weight: 500;
-  line-height: 19px;
-  color: var(--dsw-alias-label-primary);
-  line-clamp: 2;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-}
-
-.gridSource {
-  box-sizing: border-box;
-  width: 100%;
-  height: 100%;
-  padding: 12px;
-  border: 1px solid var(--dsw-alias-border-l2);
-  border-radius: 12px;
-  background: var(--dsw-alias-bg-base);
 }
 
 @media not all and (min-width: 768px) {
@@ -143,15 +63,5 @@
     width: auto;
     max-width: none;
     border-left: none;
-  }
-}
-
-@media (max-width: 520px) {
-  .imageGrid {
-    grid-template-columns: 1fr;
-  }
-
-  .imageFrame {
-    aspect-ratio: 16 / 9;
   }
 }

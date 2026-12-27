@@ -12,16 +12,16 @@ ChatDeepSeek is a Windows desktop app and locally hosted web app built with Reac
 
 This project began as an extension of the [original DeepSeek chat demo](https://deepseek-ai.github.io/chat-demo/) and now maintains its own desktop-focused codebase and release history.
 
-## Current release: v1.9.16
+## Current release: v1.9.17
 
-[ChatDeepSeek v1.9.16](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.16) improves image search:
+[ChatDeepSeek v1.9.17](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.17) refines search results:
 
-- Image-search results open as a compact thumbnail grid in the existing search-results panel, with a single-column layout on narrow screens.
-- Hovering a citation marker highlights the matching image card and smoothly scrolls off-screen results into view while respecting reduced-motion settings.
-- Unavailable thumbnails fall back to ordinary source cards, and non-image web searches keep their existing list layout.
-- Image-search status text now reports the number of images found instead of referring to web pages.
+- Search results now share one compact vertical list; entries with images keep their source text on the left and place the thumbnail on the right.
+- Each thumbnail frame follows the image's intrinsic aspect ratio instead of reserving a fixed landscape frame, with a little extra height for portrait images.
+- Citation-marker hover now highlights and smoothly reveals both image and non-image results while respecting reduced-motion settings.
+- Unavailable thumbnails disappear cleanly and leave the normal source-card layout.
 
-See the [bilingual v1.9.16 release notes](docs/releases/v1.9.16.md) for download names and SHA-256 values.
+See the [bilingual v1.9.17 release notes](docs/releases/v1.9.17.md) for download names and SHA-256 values.
 
 ## Quick start
 
@@ -65,7 +65,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-1.9.16-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-1.9.16-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
+Desktop builds are written to `release-electron/`. The portable executable is `ChatDeepSeek-1.9.17-x64.exe` and the Windows installer is `ChatDeepSeek-Setup-1.9.17-x64.exe`. Electron starts the included backend on a stable loopback origin, loads the built frontend from that backend, and stores API keys in the Electron user-data directory instead of the browser. The app and EXE use DeepSeek's official 512×512 icon from `fe-static.deepseek.com`.
 
 Published versions are immutable. Use GitHub Releases for the current stable download; each release keeps its own tagged source and Windows binaries.
 
@@ -84,7 +84,7 @@ In Settings → Models & chat → Media generation → ComfyUI compatibility lay
 
 - Multiple conversations with automatic titles, rename, pin, multi-select delete, message branches, edit, and regenerate; the sidebar collapses and `Ctrl+K` searches titles, content, and attachment names.
 - Streaming replies, deep thinking, smart search, link reading, and source citations, with stop and eligible continue actions. DeepSeek Flash enables the full web-tool set; V4 Pro requests are filtered through its capability profile and disable unsupported controls.
-- Image-search results can stay in the existing source panel as a compact thumbnail grid: citation hover highlights matching images, off-screen cards scroll smoothly into view, and unavailable thumbnails fall back to source cards.
+- Search results share one vertical source list. Image entries pair their source text with a compact, aspect-preserving thumbnail on the right, unavailable thumbnails leave the normal card layout, and citation hover highlights and smoothly reveals both image and non-image results.
 - LM Studio settings can hold multiple configured models, each with its own context window and image capability. The chat composer switches directly between DeepSeek and every configured local model; the current selection is stored locally, carried into new conversations, and restored after restarting the app. A dot beside the LM Studio settings title shows whether the configured service is reachable. LM Studio supports plain text and, for vision-enabled models, PNG/JPEG image input. It does not receive general documents, DeepSeek thinking data, attachment IDs, or server-side search tools; failed requests do not switch providers automatically.
 - Strata is a separate local text engine. Its default OpenAI-compatible address is `http://127.0.0.1:8080/v1`. Loading its model list imports context windows and image-input modalities, while keeping both editable. When Strata authentication is enabled, settings can store an optional API Key in the local backend without returning it to the interface. Strata models and saved chat targets are independent from LM Studio, and DeepSeek tools, attachment IDs, and server-side search data are not sent to Strata.
 - Optional 10–20 character time-based AI greetings generated by the provider selected for a new chat, using DeepSeek flash or the selected LM Studio / Strata model, plus a global text prompt, model-generated reply titles, and configurable document parsing. Paid features disclose their extra API usage.

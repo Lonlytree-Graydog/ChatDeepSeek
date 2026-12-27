@@ -12,16 +12,16 @@ ChatDeepSeek 是一个基于 React、TypeScript 和 Node.js 构建的 Windows �
 
 项目最初基于 [DeepSeek 官方聊天示例](https://deepseek-ai.github.io/chat-demo/)扩展，目前已经维护独立的桌面产品代码与发布历史。
 
-## 当前版本：v1.9.16
+## 当前版本：v1.9.17
 
-[ChatDeepSeek v1.9.16](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.16) 改进了图片搜索：
+[ChatDeepSeek v1.9.17](https://github.com/Lonlytree-Graydog/ChatDeepSeek/releases/tag/v1.9.17) 优化了搜索结果：
 
-- 图片搜索结果会在现有搜索结果面板中以紧凑缩略图网格展示，窄屏自动切换为单列。
-- 悬停正文引用小上标时，对应图片卡片会同步高亮；目标位于滚动区域外时会平滑滚动到可见位置，并尊重系统的减少动态效果设置。
-- 无法显示的缩略图会回退为普通来源卡片，非图片联网搜索继续使用原有列表布局。
-- 图片搜索状态文案现在显示找到的图片数量，不再误称为网页。
+- 搜索结果统一为紧凑的纵向列表；带图条目将来源文字保留在左侧，并把缩略图放在右侧。
+- 每个缩略图边框都跟随图片自身的宽高比，不再预留统一的横向空框，同时为竖向图片略微增加高度。
+- 悬停正文引用小上标时，图片与非图片结果都会同步高亮并平滑进入视野，同时尊重系统的减少动态效果设置。
+- 无法显示的缩略图会直接消失，卡片自然恢复为普通来源布局。
 
-下载文件名和 SHA-256 见 [v1.9.16 双语发布说明](docs/releases/v1.9.16.md)。
+下载文件名和 SHA-256 见 [v1.9.17 双语发布说明](docs/releases/v1.9.17.md)。
 
 ## 快速开始
 
@@ -65,7 +65,7 @@ pnpm desktop:dist
 pnpm desktop:installer
 ```
 
-桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-1.9.16-x64.exe`，安装器为 `ChatDeepSeek-Setup-1.9.16-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
+桌面构建输出到 `release-electron/`：便携版为 `ChatDeepSeek-1.9.17-x64.exe`，安装器为 `ChatDeepSeek-Setup-1.9.17-x64.exe`。Electron 会在稳定的本地 Origin 启动内置后端并加载构建产物，API Key 保存在 Electron 用户数据目录，不再进入浏览器存储。应用和 EXE 使用 DeepSeek 官方 `fe-static.deepseek.com` 提供的 512×512 图标。
 
 已发布版本不可覆盖。请从 GitHub Releases 获取当前稳定版；每个版本都保留对应的源码标签和 Windows 二进制文件。
 
@@ -84,7 +84,7 @@ Windows 桌面版默认统一使用 `%APPDATA%\ChatDeepSeek` 作为共享数据�
 
 - 多会话、自动标题、重命名、置顶、多选删除、消息分支、编辑和重新生成；侧边栏可收起，`Ctrl K` 可搜索标题、正文和附件名。
 - 流式回答、深度思考、智能搜索、链接阅读与来源引用；支持停止和符合条件的继续生成。DeepSeek Flash 开启完整联网工具；V4 Pro 请求会根据能力表过滤，并禁用当前不支持的入口。
-- 图片搜索结果可在现有来源面板中以紧凑缩略图网格展示：悬停引用时同步高亮对应图片，位于滚动区域外的卡片会平滑进入视野，无法显示的缩略图会回退为来源卡片。
+- 搜索结果统一使用纵向来源列表：带图条目在左侧来源文字旁显示保持原始宽高比的右侧紧凑缩略图，无法显示的缩略图会保留普通卡片布局；悬停引用时会高亮并平滑定位所有图片与非图片结果。
 - LM Studio 可配置多个本地模型，并分别设置上下文窗口和图片能力；对话输入框可直接在 DeepSeek 和各本地模型之间切换，当前选择会保存在本地，新建对话继续使用同一选择，应用重启后也会恢复。LM Studio 设置标题旁的圆点会指示配置的服务是否可访问。LM Studio 支持普通文本，并可为视觉模型启用 PNG/JPEG 图片输入；不接收通用文档、DeepSeek 思考信息、附件 ID 或服务端搜索工具，也不会在请求失败后自动替接。
 - Strata 是独立的本地文本引擎，默认连接 `http://127.0.0.1:8080/v1`。读取模型时会带入 Strata 公布的上下文窗口和图片输入模态，模型仍可手动调整；服务启用认证时可保存可选 API Key，密钥只由本地后端持有且不会返回界面。Strata 连接、模型配置和会话选择与 LM Studio 分开保存，也不会接收 DeepSeek 工具、附件 ID 或服务端搜索数据。
 - 可选 10–20 字分时 AI 问候语，跟随新对话当前选择的供应商，由 DeepSeek flash 或所选 LM Studio / Strata 本地模型生成；另提供全局文本提示词、模型生成回复标题和文档解析模式，均可按需启用并提示额外用量。
