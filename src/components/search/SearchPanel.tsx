@@ -15,7 +15,12 @@ const ImageSourceCard = ({ source, highlighted }: { source: Source; highlighted:
   const imageUrl = source.imageUrl
   useEffect(() => {
     if (highlighted && imageUrl && !imageFailed) {
-      cardRef.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      cardRef.current?.scrollIntoView({
+        behavior: reduceMotion ? 'auto' : 'smooth',
+        block: 'nearest',
+        inline: 'nearest',
+      })
     }
   }, [highlighted, imageFailed, imageUrl])
   if (!imageUrl || imageFailed) {
